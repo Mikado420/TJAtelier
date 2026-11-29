@@ -536,7 +536,7 @@ export class Editor {
     if (tool === 'gogo') return this.tapGogo(tick);
     if (tool === 'scroll') return this.tapScroll(tick);
     if (tool === 'bpm') return { point: { kind: 'bpm', tick } };
-    if (tool === 'measure') return { point: { kind: 'measure', tick } };
+    if (tool === 'measure') return { point: { kind: 'measure', tick: this.measureTapTick(rawTick, tick, tol) } };
 
     // 置いてあるノーツ（連打・風船はその範囲のどこでも）をタップしたら、選んでいる音符に関係なく消す
     // （風船の打数は長押しで変える）
@@ -921,6 +921,40 @@ export class Editor {
     this.mutate(() => { n.hits = Math.round(hits); });
   }
 
+  /**
+   * #MEASURE の道具でタップした位置。近く（tol の中）に #MEASURE か小節線があれば、その小節の頭（そこの #MEASURE を変える）。
+   * 短い小節では、グリッドにそろえた位置が小節の頭から外れやすく、変えるつもりが小節の途中に置いてしまうため
+   */
+  private measureTapTick(rawTick: number, tick: number, tol: number): number {
+    const ms = measures(this.course, rawTick + tol + 1);
+    let best = tick;
+    let bd = Infinity;
+    const cand = [...ms.map((m) => m.start), ...this.course.events.filter((e) => e.kind === 'measure').map((e) => e.tick)];
+    for (const t of cand) {
+      const d = Math.abs(t - rawTick);
+      if (d <= tol && d < bd) { bd = d; best = t; }
+    }
+    return best;
+  }
+
+  /**
+   * #MEASURE を置いた・変えた後で、after より後ろの次の #MEASURE が小節の頭に来るようにする（その手前の小節を短くする）。
+   * 来ないと、次の #MEASURE が次の小節の頭へ押し出され（alignMeasures）、その先の小節線と音符がずれる
+   */
+  private keepNextMeasure(after: number) {
+    const c = this.course;
+    const next = c.events.filter((e) => e.kind === 'measure' && e.tick > after).sort((a, b) => a.tick - b.tick)[0];
+    if (!next) return;
+    c.events.sort((a, b) => a.tick - b.tick);
+    const ms = measures(c, next.tick);
+    if (ms.some((m) => m.start === next.tick)) return;
+    // next の手前の小節の頭のうち、next までが TINY_TICKS 以上あるいちばん後ろのもの
+    let m = ms.filter((x) => x.start < next.tick && next.tick - x.start >= TINY_TICKS).pop();
+    if (!m) m = ms[0];
+    const head = { tick: m.start, kind: 'measure' as const, ...measureFrac(next.tick - m.start, m.den) };
+    c.events = [...c.events.filter((e) => !(e.kind === 'measure' && e.tick === m!.start)), head];
+  }
+
   // ---------- イベント ----------
 
   addEvent(ev: EEvent) {
@@ -938,11 +972,21 @@ export class Editor {
         const ev2 = ev;
         this.mutate(() => {
           this.course.events = this.course.events.filter((e) => !(e.kind === 'measure' && (e.tick === m.start || e.tick === ev2.tick)));
-          this.course.events.push(head, ev2);
+          // 前の部分と同じ長さの小節なら、続けて書かない（頭の 1 つで足りる）
+          this.course.events.push(head);
+          if (measureTicks(head.num, head.den) !== measureTicks(ev2.num, ev2.den)) this.course.events.push(ev2);
+          this.keepNextMeasure(ev2.tick);
         });
         return;
       }
       ev = { ...ev, tick: m.start };
+      const ev3 = ev;
+      this.mutate(() => {
+        this.course.events = this.course.events.filter((e) => !(e.tick === ev3.tick && e.kind === 'measure'));
+        this.course.events.push(ev3);
+        this.keepNextMeasure(ev3.tick);
+      });
+      return;
     }
     // グラデの範囲（始点・終点を含む）に置く #SCROLL は、その位置のグラデの値の代わりにする（グラデを置き直しても消さない）
     if (ev.kind === 'scroll') {

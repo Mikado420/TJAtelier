@@ -86,3 +86,36 @@ describe('小節の途中に #MEASURE を置いたあと', () => {
     });
   }
 });
+
+describe('#MEASURE を変えても、次の #MEASURE から先はずれない', () => {
+  const T = 'TITLE:t\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n1111,\n#MEASURE 1/4\n1,\n#MEASURE 4/4\n1111,\n1111,\n#END\n';
+  const body = (ed: Editor) => writeTJA(ed.chart).split('#START\n')[1].split('#END')[0].trim();
+  const M = TPB * 4;
+  it('1/4 を 1/16 にすると、1/16 が 4 つ（小節の頭で変えたとき）', () => {
+    const ed = new Editor(parseTJA(T));
+    ed.addEvent({ tick: M, kind: 'measure', num: 1, den: 16 });
+    expect(body(ed)).toBe('1111,\n#MEASURE 1/16\n1,\n0,\n0,\n0,\n#MEASURE 4/4\n1111,\n1111,');
+  });
+  it('割り切れない拍子にしても、最後の小節を短くして、次の #MEASURE 4/4 は同じ位置のまま', () => {
+    const ed = new Editor(parseTJA(T));
+    ed.addEvent({ tick: M, kind: 'measure', num: 1, den: 6 });
+    expect(body(ed)).toBe('1111,\n#MEASURE 1/6\n1,\n#MEASURE 1/12\n0,\n#MEASURE 4/4\n1111,\n1111,');
+  });
+  for (const off of [840, 1120, 2240, 4480, 5600]) {
+    it(`小節の途中（${off} tick）に置いても、その先の小節線と音符はずれない`, () => {
+      const ed = new Editor(parseTJA(T));
+      const notes = ed.course.notes.map((n) => n.tick);
+      ed.addEvent({ tick: M + off, kind: 'measure', num: 1, den: 16 });
+      expect(body(ed).endsWith('#MEASURE 4/4\n1111,\n1111,')).toBe(true);
+      expect(ed.course.notes.map((n) => n.tick)).toEqual(notes);
+    });
+  }
+  it('#MEASURE の道具で小節の頭の近くをタップすると、その小節の #MEASURE を変える', () => {
+    const ed = new Editor(parseTJA(T));
+    ed.tool = 'measure';
+    const r = ed.tap(M + 1120, 1500);
+    expect(r.point).toEqual({ kind: 'measure', tick: M });
+    // 遠くなら、その位置（小節の途中に置く）
+    expect(ed.tap(M + 1120, 200).point?.tick).not.toBe(M);
+  });
+});
