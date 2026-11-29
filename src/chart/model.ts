@@ -122,6 +122,21 @@ export function shiftCourse(c: ECourse, at: number, d: number) {
   if (c.endTick !== undefined) c.endTick = mv(c.endTick);
 }
 
+/** 譜面の中の tick（音符・命令・分岐の区間・グラデ・#END の位置）を、mv で置き換える */
+export function remapCourse(c: ECourse, mv: (t: number) => number) {
+  const f = (t: number) => (Number.isFinite(t) ? mv(t) : t);
+  const notes = (ns: ENote[]) => { for (const n of ns) { n.tick = f(n.tick); if (n.endTick !== undefined) n.endTick = f(n.endTick); } };
+  notes(c.notes);
+  for (const e of c.events) e.tick = f(e.tick);
+  for (const b of c.branches ?? []) {
+    b.start = f(b.start);
+    b.end = f(b.end);
+    for (const part of [b.e, b.m]) { notes(part.notes); for (const e of part.events) e.tick = f(e.tick); }
+  }
+  for (const g of c.grads ?? []) { g.start = f(g.start); g.end = f(g.end); }
+  if (c.endTick !== undefined) c.endTick = f(c.endTick);
+}
+
 /** 分岐しても全部の譜面で同じにする命令（時間の流れ・小節線を出すか） */
 export const SHARED_KINDS = new Set<EEvent['kind']>(['bpm', 'measure', 'delay', 'barline']);
 

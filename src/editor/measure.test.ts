@@ -119,3 +119,31 @@ describe('#MEASURE を変えても、次の #MEASURE から先はずれない', 
     expect(ed.tap(M + 1120, 200).point?.tick).not.toBe(M);
   });
 });
+
+describe('とても短い小節（1/1024 など）に変えても、時刻はずれない', () => {
+  const BODY = '1111,\n#MEASURE 1/8\n#BPMCHANGE 114\n1,\n#MEASURE 5/32\n1,\n#MEASURE 3/32\n1,\n#MEASURE 2/4\n1,\n#MEASURE 1/8\n1,\n#MEASURE 4/4\n1,\n';
+  const T = `TITLE:t\nBPM:213\nCOURSE:Oni\nLEVEL:1\n#START\n${BODY}#END\n`;
+  const body = (ed: Editor) => writeTJA(ed.chart).split('#START\n')[1].split('#END')[0];
+  const times = (ed: Editor) => ed.course.notes.map((n) => ed.timing.tickToTime(n.tick));
+  const M = TPB * 4;
+  it('1/8 を 1/1024 にすると、1/1024 が 128 個（1/8 と同じ長さ）。音符の時刻は変わらない', () => {
+    const ed = new Editor(parseTJA(T));
+    const before = times(ed);
+    ed.addEvent({ tick: M, kind: 'measure', num: 1, den: 1024 });
+    expect(body(ed)).toBe('1111,\n#MEASURE 1/1024\n#BPMCHANGE 114\n1,\n' + '0,\n'.repeat(127) + '#MEASURE 5/32\n1,\n#MEASURE 3/32\n1,\n#MEASURE 2/4\n1,\n#MEASURE 1/8\n1,\n#MEASURE 4/4\n1,\n');
+    times(ed).forEach((t, i) => expect(t).toBeCloseTo(before[i], 9));
+    // 1/8 に戻すと元どおり
+    ed.addEvent({ tick: M, kind: 'measure', num: 1, den: 8 });
+    expect(body(ed)).toBe(BODY);
+    times(ed).forEach((t, i) => expect(t).toBeCloseTo(before[i], 9));
+  });
+  it('1/8 を 1/4（長い拍子）にすると、その 1 小節が 1/4 になり、その先は 0.5 拍うしろへ', () => {
+    const ed = new Editor(parseTJA(T));
+    const before = times(ed);
+    ed.addEvent({ tick: M, kind: 'measure', num: 1, den: 4 });
+    expect(body(ed)).toBe(BODY.replace('#MEASURE 1/8\n#BPMCHANGE', '#MEASURE 1/4\n#BPMCHANGE'));
+    const after = times(ed);
+    const beat = 60 / 114;
+    after.forEach((t, i) => expect(t).toBeCloseTo(i <= 4 ? before[i] : before[i] + beat / 2, 9));
+  });
+});

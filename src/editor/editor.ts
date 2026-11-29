@@ -1,5 +1,5 @@
 import {
-  alignMeasures, branchPath, forcedOf, SHARED_KINDS, measureAt, measureTicks, TINY_TICKS, preMeasureOf, PRE_MEASURE, shiftCourse, measures, newChart, newCourse, setBranchPath, sortCourse, Timing, TPB, contentEnd, isLong,
+  alignMeasures, branchPath, remapCourse, forcedOf, SHARED_KINDS, measureAt, measureTicks, TINY_TICKS, preMeasureOf, PRE_MEASURE, shiftCourse, measures, newChart, newCourse, setBranchPath, sortCourse, Timing, TPB, contentEnd, isLong,
   type BranchNo, type BranchPart, type EBranch, type EChart, type ECourse, type EEvent, type ENote, type Measure,
 } from '../chart/model';
 import type { NoteType } from '../chart/types';
@@ -937,28 +937,10 @@ export class Editor {
     return best;
   }
 
-  /**
-   * #MEASURE を置いた・変えた後で、after より後ろの次の #MEASURE が小節の頭に来るようにする（その手前の小節を短くする）。
-   * 来ないと、次の #MEASURE が次の小節の頭へ押し出され（alignMeasures）、その先の小節線と音符がずれる
-   */
-  private keepNextMeasure(after: number) {
-    const c = this.course;
-    const next = c.events.filter((e) => e.kind === 'measure' && e.tick > after).sort((a, b) => a.tick - b.tick)[0];
-    if (!next) return;
-    c.events.sort((a, b) => a.tick - b.tick);
-    const ms = measures(c, next.tick);
-    if (ms.some((m) => m.start === next.tick)) return;
-    // next の手前の小節の頭のうち、next までが TINY_TICKS 以上あるいちばん後ろのもの
-    let m = ms.filter((x) => x.start < next.tick && next.tick - x.start >= TINY_TICKS).pop();
-    if (!m) m = ms[0];
-    const head = { tick: m.start, kind: 'measure' as const, ...measureFrac(next.tick - m.start, m.den) };
-    c.events = [...c.events.filter((e) => !(e.kind === 'measure' && e.tick === m!.start)), head];
-  }
-
   // ---------- イベント ----------
 
   addEvent(ev: EEvent) {
-    // 小節の途中に置いた #MEASURE: そこから新しい小節が始まるように、前の小節の長さ（#MEASURE）をそこまでにする
+    // #MEASURE: 本当の長さ（拍）で置き直す（retimeMeasure）。小節の途中なら、そこから新しい小節が始まる
     if (ev.kind === 'measure') {
       let m = this.measureOf(ev.tick);
       // 小節の長さは TINY_TICKS より短くできないので、頭・終わりの近くなら頭・終わりに置く
@@ -967,24 +949,11 @@ export class Editor {
         ev = { ...ev, tick: ev.tick - m.start < end - ev.tick ? m.start : end };
         m = this.measureOf(ev.tick);
       }
-      if (ev.tick > m.start) {
-        const head = { tick: m.start, kind: 'measure' as const, ...measureFrac(ev.tick - m.start, m.den) };
-        const ev2 = ev;
-        this.mutate(() => {
-          this.course.events = this.course.events.filter((e) => !(e.kind === 'measure' && (e.tick === m.start || e.tick === ev2.tick)));
-          // 前の部分と同じ長さの小節なら、続けて書かない（頭の 1 つで足りる）
-          this.course.events.push(head);
-          if (measureTicks(head.num, head.den) !== measureTicks(ev2.num, ev2.den)) this.course.events.push(ev2);
-          this.keepNextMeasure(ev2.tick);
-        });
-        return;
-      }
-      ev = { ...ev, tick: m.start };
-      const ev3 = ev;
+      const em = { ...ev, tick: Math.max(ev.tick, m.start) };
       this.mutate(() => {
-        this.course.events = this.course.events.filter((e) => !(e.tick === ev3.tick && e.kind === 'measure'));
-        this.course.events.push(ev3);
-        this.keepNextMeasure(ev3.tick);
+        // 玄人・達人を開いていても、#MEASURE はどの分岐も同じなので、難易度の譜面そのものを変える
+        this.path = null;
+        retimeMeasure(this.mainCourse, em);
       });
       return;
     }
@@ -1078,6 +1047,114 @@ export function measureFrac(len: number, den: number): { num: number; den: numbe
   const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
   const g = gcd(Math.round(len), whole);
   return { num: Math.round(len) / g, den: whole / g };
+}
+
+/** 全音符に対する長さ x（例 0.125）を、num/den にする（den はなるべく pref の倍数・2 の累乗） */
+function fracOfWhole(x: number, pref: number): { num: number; den: number } {
+  const tries = [pref, pref * 2, pref * 4, pref * 8, pref * 16];
+  for (let d = 1; d <= 1 << 20; d *= 2) tries.push(d, d * 3);
+  for (const d of tries) {
+    const n = x * d;
+    if (d > 0 && Math.abs(n - Math.round(n)) < 1e-9 && Math.round(n) > 0) return { num: Math.round(n), den: d };
+  }
+  // 割り切れない長さ（連分数でいちばん近い分数）
+  let [h0, h1, k0, k1, v] = [0, 1, 1, 0, x];
+  for (let i = 0; i < 40; i++) {
+    const a = Math.floor(v);
+    [h0, h1] = [h1, a * h1 + h0];
+    [k0, k1] = [k1, a * k1 + k0];
+    if (Math.abs(h1 / k1 - x) < 1e-12 || k1 > 1e7) break;
+    v = 1 / (v - a);
+  }
+  return { num: Math.max(1, h1), den: Math.max(1, k1) };
+}
+
+/**
+ * tick の位置に #MEASURE num/den を置く・変える。音符・命令の時刻は変えない（本当の長さ＝拍で数える）。
+ * - 小節の途中なら、その小節の頭からそこまでを 1 つの小節にし、そこから新しい拍子の小節を始める
+ * - 次の #MEASURE（無ければ譜面の終わりまで）までを新しい拍子の小節で埋め、割り切れない余りは短い小節にする。
+ *   次の #MEASURE から先は同じ時刻のまま
+ * - 小節の頭で変えて、新しい拍子の 1 小節が次の #MEASURE までより長ければ、その 1 小節にして、その先は後ろへ下がる
+ *   （.tja の行を書き換えたときと同じ）
+ * とても短い小節（1/1024 など）は、本当の長さより長い tick（TINY_TICKS）で持つので、tick の幅は本当の長さに比例しない。
+ * そのため、tick ではなく拍で置き直し、その先の音符・命令の tick をずらす
+ */
+function retimeMeasure(c: ECourse, ev: { tick: number; num: number; den: number }) {
+  c.events.sort((a, b) => a.tick - b.tick);
+  const isM = (e: EEvent) => e.kind === 'measure';
+  const nextEv = c.events.filter((e) => isM(e) && e.tick > ev.tick)[0];
+  const N = nextEv ? nextEv.tick : Infinity;
+  // 今の小節の並びと、各小節の頭の拍
+  let maxTick = Math.max(ev.tick, contentEnd(c), c.endTick ?? 0, ...(c.grads ?? []).map((g) => g.end));
+  for (const b of c.branches ?? []) for (const part of [b.e, b.m]) for (const n of part.notes) maxTick = Math.max(maxTick, n.endTick ?? n.tick);
+  const old = measures(c, Number.isFinite(N) ? Math.max(N, maxTick) : maxTick);
+  const beat0: number[] = [];
+  let acc = 0;
+  for (const m of old) { beat0.push(acc); acc += (4 * m.num) / m.den; }
+  const beatOf = (t: number) => {
+    let lo = 0;
+    let hi = old.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (old[mid].start <= t) lo = mid;
+      else hi = mid - 1;
+    }
+    const i = lo;
+    const m = old[i];
+    return beat0[i] + ((t - m.start) * ((4 * m.num) / m.den)) / m.length;
+  };
+  const m = measureAt(old, ev.tick);
+  const R0 = m.start;
+  const bR0 = beatOf(R0);
+  // 新しい並び: [頭（小節の途中に置いたとき）] + 新しい拍子 × k + [余り]
+  const segs: { beats: number; num: number; den: number; ticks: number }[] = [];
+  if (ev.tick > R0) {
+    const f = fracOfWhole((beatOf(ev.tick) - bR0) / 4, m.den);
+    segs.push({ beats: (4 * f.num) / f.den, ...f, ticks: measureTicks(f.num, f.den) });
+  }
+  const b = (4 * ev.num) / ev.den;
+  const L = measureTicks(ev.num, ev.den);
+  const hb = segs.length ? segs[0].beats : 0;
+  const total = Number.isFinite(N) ? beatOf(N) - bR0 - hb : Infinity;
+  let k = Number.isFinite(total) ? Math.floor(total / b + 1e-9) : Infinity;
+  let rem = Number.isFinite(total) ? total - k * b : 0;
+  // 小節の頭で変えて、新しい拍子の 1 小節のほうが長いときだけ、その 1 小節にして後ろへ下げる（途中に置いたときは余りの小節にする）
+  if (Number.isFinite(total) && k === 0 && !segs.length) { k = 1; rem = 0; }
+  if (rem < 1e-9) rem = 0;
+  const remF = rem > 0 ? fracOfWhole(rem / 4, ev.den) : null;
+  const remTicks = remF ? measureTicks(remF.num, remF.den) : 0;
+  const headTicks = segs.length ? segs[0].ticks : 0;
+  const newEnd = Number.isFinite(N) ? R0 + headTicks + k * L + remTicks : Infinity;
+  const shift = Number.isFinite(N) ? newEnd - N : 0;
+  const fullBeats = Number.isFinite(k) ? k * b : Infinity;
+  const mv = (t: number) => {
+    if (t < R0) return t;
+    if (t >= N) return t + shift;
+    const u = beatOf(t) - bR0;
+    if (u < hb) return Math.round(R0 + (u / hb) * headTicks);
+    const v = u - hb;
+    if (v < fullBeats - 1e-12) {
+      const i = Math.floor(v / b + 1e-9);
+      return Math.round(R0 + headTicks + i * L + ((v - i * b) / b) * L);
+    }
+    // 余りの小節（新しい拍子が長いときは、その 1 小節の中）
+    const w = v - fullBeats;
+    return remF ? Math.round(R0 + headTicks + k * L + (w / rem) * remTicks) : Math.round(R0 + headTicks + (v / b) * L);
+  };
+  remapCourse(c, mv);
+  // #MEASURE を置き直す（頭・新しい拍子・余り。次の #MEASURE は mv で同じ時刻の所へ動いている）
+  const at = R0 + headTicks;
+  const drop = new Set([R0, at]);
+  c.events = c.events.filter((e) => !(isM(e) && drop.has(e.tick)));
+  if (segs.length) c.events.push({ tick: R0, kind: 'measure', num: segs[0].num, den: segs[0].den });
+  // 頭と同じ長さの拍子なら、続けて書かない
+  if (!segs.length || segs[0].ticks !== L || Math.abs(segs[0].beats - b) > 1e-9) c.events.push({ tick: at, kind: 'measure', num: ev.num, den: ev.den });
+  if (remF) {
+    const t = at + k * L;
+    c.events = c.events.filter((e) => !(isM(e) && e.tick === t));
+    c.events.push({ tick: t, kind: 'measure', ...remF });
+  }
+  c.events.sort((a, b2) => a.tick - b2.tick);
 }
 
 /** グラデに、#DELAY で重なって別の段に出ている所（holes）を付けたもの */
