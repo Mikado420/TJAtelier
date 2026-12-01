@@ -101,8 +101,8 @@ describe('#MEASURE を変えても、次の #MEASURE から先はずれない', 
     ed.addEvent({ tick: M, kind: 'measure', num: 1, den: 6 });
     expect(body(ed)).toBe('1111,\n#MEASURE 1/6\n1,\n#MEASURE 1/12\n0,\n#MEASURE 4/4\n1111,\n1111,');
   });
-  for (const off of [840, 1120, 2240, 4480, 5600]) {
-    it(`小節の途中（${off} tick）に置いても、その先の小節線と音符はずれない`, () => {
+  for (const off of [840, 1120, 2240, 4480, 5600].map((x) => (x * TPB) / 6720)) {
+    it(`小節の途中（${(off * 6720) / TPB}/6720 拍）に置いても、その先の小節線と音符はずれない`, () => {
       const ed = new Editor(parseTJA(T));
       const notes = ed.course.notes.map((n) => n.tick);
       ed.addEvent({ tick: M + off, kind: 'measure', num: 1, den: 16 });
@@ -113,10 +113,10 @@ describe('#MEASURE を変えても、次の #MEASURE から先はずれない', 
   it('#MEASURE の道具で小節の頭の近くをタップすると、その小節の #MEASURE を変える', () => {
     const ed = new Editor(parseTJA(T));
     ed.tool = 'measure';
-    const r = ed.tap(M + 1120, 1500);
+    const r = ed.tap(M + TPB / 6, (TPB * 1500) / 6720);
     expect(r.point).toEqual({ kind: 'measure', tick: M });
     // 遠くなら、その位置（小節の途中に置く）
-    expect(ed.tap(M + 1120, 200).point?.tick).not.toBe(M);
+    expect(ed.tap(M + TPB / 6, (TPB * 200) / 6720).point?.tick).not.toBe(M);
   });
 });
 

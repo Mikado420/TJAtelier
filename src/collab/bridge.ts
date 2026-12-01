@@ -5,7 +5,7 @@
  * 編集のたびに、前の状態と比べて変わった音符・命令・グラデ・ヘッダーだけを Op にして送る。
  * ほかの人の変更が届いたら、レーンから譜面を作り直してエディタに入れる。
  */
-import { sortCourse, type EChart, type ECourse, type EEvent, type ENote } from '../chart/model';
+import { sortCourse, TICK_VER, type EChart, type ECourse, type EEvent, type ENote } from '../chart/model';
 import type { Grad } from '../editor/grad';
 import type { CollabDoc, EventVal, GradVal, Lane, LaneHead, NoteVal, Op, SongMetaC } from './protocol';
 
@@ -149,5 +149,5 @@ export function courseToLane(chart: EChart, c: ECourse, base: Pick<Lane, 'id' | 
   for (const [k, v] of st.events) events[k] = JSON.parse(v);
   const grads: Record<string, GradVal> = {};
   for (const [k, v] of st.grads) grads[k] = JSON.parse(v);
-  return { ...base, course: c.name, head: headOf(chart, c), notes, events, grads };
+  return { ...base, course: c.name, head: headOf(chart, c), notes, events, grads, tv: TICK_VER };
 }

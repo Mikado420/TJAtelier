@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseTJA } from './tja';
 import { writeTJA } from './tjaWrite';
-import { measures, TICK_VER, TINY_TICKS, toPlayable, TPB, upgradeTicks, type EChart, type ENote } from './model';
+import { measures, TICK_VER, TINY_TICKS, toPlayable, TPB, TPB_V2, upgradeTicks, type EChart, type ENote } from './model';
 
 const tja = (body: string) => `TITLE:t\nBPM:120\nCOURSE:Oni\nLEVEL:1\n#START\n${body}\n#END\n`;
 const GIMMICK = '1111,\n#MEASURE 1/9999\n#SCROLL 2\n1\n#SCROLL 3\n2\n#SCROLL 4\n1\n#SCROLL 5\n2,\n1000200010002000,\n#SCROLL 1\n1,\n#MEASURE 4/4\n1111,';
@@ -40,14 +40,14 @@ describe('#MEASURE 1/9999 のとても短い小節', () => {
 
   it('前の版で保存した譜面（とても短い小節が 3 tick）を今の tick に直す', () => {
     const now = parseTJA(tja('1111,\n#MEASURE 1/9999\n1,\n2,\n#MEASURE 4/4\n1212,'));
-    const M = TPB * 4;
+    const M = TPB_V2 * 4;
     // 前の版: 1/9999 の小節は round(26880 / 9999) = 3 tick
     const old: EChart = {
       ...now, tv: undefined,
       courses: [{
         ...now.courses[0],
         notes: ([] as ENote[]).concat(
-          [0, 1, 2, 3].map((k) => ({ tick: (k * M) / 4, type: 'don' })),
+          [0, 1, 2, 3].map((k) => ({ tick: (k * M) / 4, type: 'don' as const })),
           [{ tick: M, type: 'don' }, { tick: M + 3, type: 'ka' }],
           [0, 1, 2, 3].map((k) => ({ tick: M + 6 + (k * M) / 4, type: k % 2 ? 'ka' : 'don' })),
         ),
@@ -58,7 +58,7 @@ describe('#MEASURE 1/9999 のとても短い小節', () => {
     expect(old.tv).toBe(TICK_VER);
     expect(old.courses[0].notes).toEqual(now.courses[0].notes);
     expect(old.courses[0].events).toEqual(now.courses[0].events);
-    const ms = measures(now.courses[0], M * 3);
+    const ms = measures(now.courses[0], TPB * 4 * 3);
     expect(ms[1].length).toBe(TINY_TICKS);
   });
 

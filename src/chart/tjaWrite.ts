@@ -1,5 +1,5 @@
 import type { NoteType } from './types';
-import { alignMeasures, branchPath, contentEnd, measures, scrollText, SHARED_KINDS, sortCourse, type EBranch, type EChart, type ECourse, type EEvent, type ENote, type Measure } from './model';
+import { alignMeasures, branchPath, contentEnd, measures, scrollText, SHARED_KINDS, sortCourse, TPB, TPB_V2, type EBranch, type EChart, type ECourse, type EEvent, type ENote, type Measure } from './model';
 
 /** 編集用モデル → TJA テキスト */
 
@@ -9,15 +9,34 @@ const TYPE_TO_CHAR: Record<NoteType, string> = {
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
+/** 1 小節に書く文字の数の上限 */
+const DIV_MAX = 100000;
+/** ぴったり表せないとき、位置のずれをどこまで許すか（前の版の 1 tick） */
+const DIV_TOL = TPB / TPB_V2;
+
 /**
  * 1 小節を何文字で書くか: 全部の位置 p が「k 文字目 = round(k × len ÷ d)」で表せる、いちばん小さい d。
- * 13 分割・17 分割のように tick で割り切れない分割（位置は丸めてある）も、その分割数で書ける。
- * exact（tick の最大公約数で割った数）なら必ず表せるので、それより小さい d だけ探す
+ * 17 分割・1000 分割のように tick で割り切れない分割（位置は丸めてある）も、その分割数で書ける。
+ * exact（tick の最大公約数で割った数）なら必ず表せるが、tick が細かいのでとても大きくなることがある。
+ * DIV_MAX までに無ければ、DIV_TOL までのずれを許して（別の位置が同じ文字にならないように）探す
  */
 export function measureDiv(len: number, positions: number[], exact: number): number {
   const fits = (d: number) => positions.every((p) => Math.round((Math.round((p * d) / len) * len) / d) === p);
-  for (let d = 1; d < exact; d++) if (fits(d)) return d;
-  return exact;
+  const lim = Math.min(exact, DIV_MAX + 1);
+  for (let d = 1; d < lim; d++) if (fits(d)) return d;
+  if (exact <= DIV_MAX) return exact;
+  const ps = [...new Set(positions)].sort((a, b) => a - b);
+  const near = (d: number) => {
+    let last = -1;
+    for (const p of ps) {
+      const k = Math.round((p * d) / len);
+      if (Math.abs((k * len) / d - p) > DIV_TOL || k === last || k >= d) return false;
+      last = k;
+    }
+    return true;
+  };
+  for (let d = 1; d <= DIV_MAX; d++) if (near(d)) return d;
+  return DIV_MAX;
 }
 const num = (v: number) => String(Number(v.toFixed(6)));
 
@@ -182,16 +201,25 @@ function measureLines(m: Measure, chars: Map<number, string>, events: EEvent[]):
   for (const p of positions) g = gcd(g, p);
   const div = measureDiv(m.length, positions, Math.round(m.length / g));
 
+  // 音符・命令を、いちばん近い文字（k 文字目）に入れる。読み込むときは k 文字目 = round(k × len ÷ div) の tick（tja.ts の tickOf）
+  const slot = (t: number) => Math.min(div - 1, Math.max(0, Math.round(((t - m.start) * div) / m.length)));
+  const charAt = new Map<number, string>();
+  for (const [t, ch] of chars) if (t >= m.start && t < mEnd) charAt.set(slot(t), ch);
+  const evAt = new Map<number, EEvent[]>();
+  for (const e of evs) {
+    const k = slot(e.tick);
+    const l = evAt.get(k);
+    if (l) l.push(e);
+    else evAt.set(k, [e]);
+  }
   let cur = '';
   for (let k = 0; k < div; k++) {
-    // 読み込むときと同じ丸め方（tja.ts の tickOf）。13 分割のように tick で割り切れない分割も、元の位置に戻る
-    const t = m.start + Math.round((k * m.length) / div);
-    const here = evs.filter((e) => e.tick === t);
-    if (here.length) {
+    const here = evAt.get(k);
+    if (here) {
       if (cur) { lines.push(cur); cur = ''; }
       for (const e of here) lines.push(eventLine(e));
     }
-    cur += chars.get(t) ?? '0';
+    cur += charAt.get(k) ?? '0';
   }
   lines.push(cur + ',');
   return lines;

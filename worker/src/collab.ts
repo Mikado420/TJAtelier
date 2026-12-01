@@ -9,7 +9,7 @@
  * - だれも入らないまま 2 週間たった部屋は消す（Durable Object の目覚ましで）
  */
 import {
-  applyOp, canApply, CHAT_KEEP, COLORS, emptyDoc, MAX_MEMBERS, newCollabId, ROOM_DAYS, TRASH_DAYS,
+  applyOp, canApply, CHAT_KEEP, COLORS, emptyDoc, MAX_MEMBERS, newCollabId, ROOM_DAYS, TICK_VER, TRASH_DAYS, upgradeLane,
   type BarRange, type CollabDoc, type Group, type Lane, type Member, type Op, type RoomInfo, type RoomSettings,
 } from '../../src/collab/protocol';
 import type { Conn } from './core';
@@ -101,6 +101,8 @@ export interface JoinQuery {
   watch: boolean;
   /** 作るときだけ: 部屋の設定 */
   create?: RoomSettings;
+  /** アプリの tick の版（TICK_VER。前の版のアプリは送らない） */
+  tv?: number;
 }
 
 const DAY = 86400_000;
@@ -210,8 +212,19 @@ export class CollabCore {
     this.info = info;
     const lanes = await this.store.list<Lane>('lane:');
     this.doc = { meta: info.meta, members: info.members, leader: info.leader, trash: info.trash, groups: info.groups, lanes: {} };
-    for (const l of lanes.values()) this.doc.lanes[l.id] = l;
+    // 前の版（1 拍 6720 tick）のレーンは、今の tick に直す（1 回だけ。直したレーンには版の印が付く）
+    const moved = new Map<string, (t: number) => number>();
+    for (const l of lanes.values()) {
+      const mv = upgradeLane(l);
+      if (mv) { moved.set(l.id, mv); this.dirtyLanes.add(l.id); }
+      this.doc.lanes[l.id] = l;
+    }
     this.chat = (await this.store.get<ChatMsg[]>('chat')) ?? [];
+    if (moved.size) {
+      // チャットの 📍 の位置も
+      for (const c of this.chat) if (c.at && moved.has(c.at.l)) { c.at = { ...c.at, tick: moved.get(c.at.l)!(c.at.tick) }; this.dirtyChat = true; }
+      this.schedule();
+    }
     this.vers = (await this.store.get<VerInfo[]>('vers')) ?? [];
     // ごみ箱の古いものを消す
     const old = this.doc.trash.filter((t) => this.now() - t.at > TRASH_DAYS * 86400_000);
@@ -276,6 +289,8 @@ export class CollabCore {
       };
     }
     if (cid && this.info.banned?.includes(cid)) return 'この部屋には入れません';
+    // 前の版のアプリ（tick が違う）は入れない
+    if ((q.tv ?? 0) < TICK_VER) return 'アプリを更新してください';
     // メンバーの端末ならそのまま。ちがえば、あいことば（見学なら見学できる部屋か）
     const known = !!cid && !!this.info.cids[cid] && !!this.doc.members[this.info.cids[cid]];
     let role: 'edit' | 'view';
@@ -551,6 +566,7 @@ export class CollabCore {
         if (!t) return;
         const lane = await this.store.get<Lane>(`trash:${t.id}`);
         if (!lane) return;
+        upgradeLane(lane);
         if (lane.main && !leader) return this.err(conn, '本譜面を戻せるのはリーダーだけです');
         if (!lane.main && lane.owner !== mid && !leader) return this.err(conn, 'ほかの人のレーンは戻せません');
         // 同じ難易度の本譜面がもうあるなら、下書きとして戻す
@@ -585,6 +601,7 @@ export class CollabCore {
       case 'trashLane': {
         // ごみ箱の中身を見る
         const lane = await this.store.get<Lane>(`trash:${String(m.id)}`);
+        if (lane) upgradeLane(lane);
         this.send(conn, { t: 'trashLane', id: m.id, lane: lane ?? null });
         return;
       }
@@ -849,7 +866,9 @@ export class CollabCore {
       parts.push(p);
     }
     try {
-      return JSON.parse(parts.join(''));
+      const snap = JSON.parse(parts.join('')) as { meta: CollabDoc['meta']; lanes: Record<string, Lane> };
+      for (const l of Object.values(snap.lanes ?? {})) upgradeLane(l);
+      return snap;
     } catch {
       return null;
     }

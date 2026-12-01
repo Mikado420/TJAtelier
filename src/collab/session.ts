@@ -8,7 +8,7 @@
  * - プロジェクトと送っていない変更は端末にも保存し、オフラインでも開いて編集できる
  */
 import { serverBase } from '../online/net';
-import { applyOp, type CollabDoc, type Lane, type Member, type Op, type RoomInfo, type RoomSettings } from './protocol';
+import { applyOp, TICK_VER, type CollabDoc, type Lane, type Member, type Op, type RoomInfo, type RoomSettings } from './protocol';
 
 export interface ChatMsg {
   id: string;
@@ -220,8 +220,9 @@ export class CollabSession {
 
   /** 端末に保存したプロジェクトから開く（オフラインでも開けるように） */
   async loadCache(): Promise<boolean> {
-    const c = await idbGet<{ doc: CollabDoc; me: string; role: 'edit' | 'view'; pending: Pending[]; chat: ChatMsg[]; room?: RoomSettings }>(`doc:${this.link.id}`);
-    if (!c?.doc) return false;
+    const c = await idbGet<{ doc: CollabDoc; me: string; role: 'edit' | 'view'; pending: Pending[]; chat: ChatMsg[]; room?: RoomSettings; tv?: number }>(`doc:${this.link.id}`);
+    // 前の版（tick が違う）の控えは使わない（まだ送っていない変更ごと。サーバーから取り直す）
+    if (!c?.doc || c.tv !== TICK_VER) return false;
     this.doc = c.doc;
     this.doc.groups ??= {};
     if (c.room) this.room = c.room;
@@ -237,7 +238,7 @@ export class CollabSession {
     clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => {
       if (!this.doc || !this.me) return;
-      void idbPut(`doc:${this.link.id}`, { doc: this.doc, me: this.me, role: this.role, pending: this.pending, chat: this.chat.slice(-200), room: this.room });
+      void idbPut(`doc:${this.link.id}`, { doc: this.doc, me: this.me, role: this.role, pending: this.pending, chat: this.chat.slice(-200), room: this.room, tv: TICK_VER });
     }, 800);
   }
 
@@ -245,7 +246,7 @@ export class CollabSession {
     this.closed = false;
     clearTimeout(this.retryTimer);
     const base = serverBase().replace(/^http/, 'ws');
-    const q = new URLSearchParams({ cid: collabCid(), name: this.profile.name, color: this.profile.color });
+    const q = new URLSearchParams({ cid: collabCid(), name: this.profile.name, color: this.profile.color, tv: String(TICK_VER) });
     const j = this.join;
     if (j.pass) q.set('pass', j.pass);
     if (j.watch) q.set('watch', '1');

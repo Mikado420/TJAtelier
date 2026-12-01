@@ -31,10 +31,10 @@ describe('#DELAY の段', () => {
     const ln = make('1111,\n#DELAY 1\n1111,');
     expect(ln.rows).toBe(1);
     const m2 = TPB * 4;
-    expect(ln.disp(m2)).toBeCloseTo(m2 + TPB * 2);
+    expect(ln.disp(m2)).toBeCloseTo(m2 + TPB * 2, -1);
     expect(ln.tickAt(m2 + TPB, 0)).toBeNull();
-    expect(ln.dispOfTime(2.5)).toBeCloseTo(m2 + TPB);
-    expect(ln.dispOfTime(3.5)).toBeCloseTo(m2 + TPB * 3);
+    expect(ln.dispOfTime(2.5)).toBeCloseTo(m2 + TPB, -1);
+    expect(ln.dispOfTime(3.5)).toBeCloseTo(m2 + TPB * 3, -1);
     expect(ln.timeOfDisp(m2 + TPB)).toBeCloseTo(2.5);
   });
   it('DELAY・BPM・MEASURE が混ざっても、どの段の音符も鳴る時刻の位置に出る（再生の位置・波形とずれない）', () => {

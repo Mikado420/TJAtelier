@@ -6,7 +6,9 @@
  *   → 違う位置を触っている限り、変更がぶつからない。同じ所はサーバーに後から届いた方が残る
  * - 変更（Op）は「その値にする（null なら消す）」だけなので、何度当てても同じ結果になる（入り直しで送り直しても大丈夫）
  */
-import { measureTicks } from '../chart/model';
+import { measureTicks, TICK_VER, ticksV2toV3 } from '../chart/model';
+
+export { TICK_VER };
 
 /** レーンに置く音符（tick は鍵の方に持つ） */
 export interface NoteVal {
@@ -69,6 +71,8 @@ export interface Lane {
   grads: Record<string, GradVal>;
   /** 本譜面の小節が、だれの案から来たか（鍵は小節の頭の tick） */
   prov?: Record<string, ProvVal>;
+  /** tick の決め方の版（TICK_VER。無ければ 2 = 1 拍 6720 tick のころ） */
+  tv?: number;
 }
 
 /** 本譜面の小節の出どころ */
@@ -260,6 +264,48 @@ export function barStarts(lane: Lane, upto: number): number[] {
 }
 
 /** その tick が何小節目か（1 から） */
+/**
+ * 前の版（1 拍 6720 tick）のレーンを、今の tick に直す（サーバーが読み込むとき・ごみ箱や版から戻すとき）。
+ * 直したら、そのレーンの tick を置き直す関数を返す（チャットの 📍 の位置を直すため）。もう今の版なら null
+ */
+export function upgradeLane(lane: Lane): ((t: number) => number) | null {
+  if ((lane.tv ?? 2) >= TICK_VER) return null;
+  const ticks: number[] = [];
+  for (const [k, v] of Object.entries(lane.notes ?? {})) { ticks.push(Number(k)); if (v.endTick !== undefined) ticks.push(v.endTick); }
+  for (const e of Object.values(lane.events ?? {})) ticks.push(e.tick);
+  for (const g of Object.values(lane.grads ?? {})) ticks.push(g.start, g.end);
+  for (const [k, p] of Object.entries(lane.prov ?? {})) ticks.push(Number(k), p.end);
+  const fin = ticks.filter((t) => Number.isFinite(t));
+  const ms = Object.values(lane.events ?? {}).filter((e) => e.kind === 'measure').sort((a, b) => a.tick - b.tick) as { tick: number; num: number; den: number }[];
+  const mv = ticksV2toV3(ms, Math.max(0, ...fin), fin);
+  const notes: Record<string, NoteVal> = {};
+  for (const [k, v] of Object.entries(lane.notes ?? {})) {
+    const n = { ...v };
+    if (n.endTick !== undefined) n.endTick = mv(n.endTick);
+    notes[String(mv(Number(k)))] = n;
+  }
+  const events: Record<string, EventVal> = {};
+  for (const [k, e] of Object.entries(lane.events ?? {})) {
+    const i = k.indexOf(':');
+    const t = mv(e.tick);
+    events[`${i >= 0 ? Math.round(mv(Number(k.slice(0, i)))) : Math.round(t)}${i >= 0 ? k.slice(i) : ''}`] = { ...e, tick: t } as EventVal;
+  }
+  const grads: Record<string, GradVal> = {};
+  for (const g of Object.values(lane.grads ?? {})) {
+    const start = mv(g.start), end = mv(g.end);
+    const id = `${Math.round(start)}-${Math.round(end)}`;
+    grads[id] = { ...g, id, start, end };
+  }
+  const prov: Record<string, ProvVal> = {};
+  for (const [k, p] of Object.entries(lane.prov ?? {})) prov[String(mv(Number(k)))] = { ...p, end: mv(p.end) };
+  lane.notes = notes;
+  lane.events = events;
+  lane.grads = grads;
+  if (lane.prov) lane.prov = prov;
+  lane.tv = TICK_VER;
+  return mv;
+}
+
 export function barAt(lane: Lane, tick: number): number {
   let upto = 64;
   for (;;) {
@@ -462,6 +508,8 @@ export function applyOp(doc: CollabDoc, op: Op): boolean {
         id: l.id, course: String(l.course || 'Oni').slice(0, 20), name: String(l.name || '').slice(0, 40), owner: String(l.owner), color: String(l.color || COLORS[0]),
         main: !!l.main, order: Number(l.order) || 0, head: cleanHead(l.head, emptyHead()),
         notes: { ...(l.notes ?? {}) }, events: { ...(l.events ?? {}) }, grads: { ...(l.grads ?? {}) }, prov: { ...(l.prov ?? {}) },
+        // 部屋に入れるのは今の版のアプリだけなので、足すレーンは今の tick
+        tv: TICK_VER,
       };
       return true;
     }

@@ -4,9 +4,12 @@ import type { Grad } from '../editor/grad';
 /**
  * 編集用の譜面モデル。
  * 時刻（秒）ではなく「tick（拍の分割）」で位置を持つので、BPM を変えてもノーツが拍からずれない。
- * TPB = 1拍（4分音符）あたりの tick 数。1〜8, 12, 16, 24, 32, 48, 64 分割や 5・7 連符も整数で表せる値。
+ * TPB = 1拍（4分音符）あたりの tick 数。1 小節 = 2^10・3^2・5・7・11・13 tick なので、
+ * 1〜16, 18, 20, 22, 24, 26, 28, 32, 48, 64, 96, 192, 384, 512, 768, 1024 分割や 5・7・9・11・13 連符も整数で表せる。
  */
-export const TPB = 6720;
+export const TPB = 11531520;
+/** 前の版（TICK_VER 2 まで）の 1 拍の tick */
+export const TPB_V2 = 6720;
 
 export interface ENote {
   tick: number;
@@ -323,37 +326,98 @@ export interface Measure {
  */
 export const TINY_TICKS = (TPB * 4) / 192;
 
-/** #MEASURE num/den の 1 小節の tick（整数。とても短い小節は TINY_TICKS） */
-export const measureTicks = (num: number, den: number) => {
-  const len = (TPB * 4 * num) / den;
-  return len < TINY_TICKS ? TINY_TICKS : Math.round(len);
+/** 1 拍が tpb tick のときの、#MEASURE num/den の 1 小節の tick（整数。とても短い小節は 1/192 小節ぶん） */
+const ticksFor = (tpb: number) => (num: number, den: number) => {
+  const len = (tpb * 4 * num) / den;
+  const tiny = (tpb * 4) / 192;
+  return len < tiny ? tiny : Math.round(len);
 };
+
+/** #MEASURE num/den の 1 小節の tick（整数。とても短い小節は TINY_TICKS） */
+export const measureTicks = ticksFor(TPB);
 
 /** 小節の中の 1 拍の tick（とても短い小節では、本来の長さではなく持っている tick で数える） */
 export const beatTicks = (m: Pick<Measure, 'length' | 'num'>) => m.length / m.num;
 
-/** tick の決め方の版（2 = とても短い小節を TINY_TICKS で持つ） */
-export const TICK_VER = 2;
+/**
+ * tick の決め方の版
+ * - 2: とても短い小節を 1/192 小節ぶんで持つ
+ * - 3: 1 拍を 11531520 tick にした（前は 6720）。1 小節 = 2^10・3^2・5・7・11・13 tick なので、
+ *      1000・512・1024・9・11・13 分割などもぴったり置け、細かい音符が同じ tick に重ならない
+ */
+export const TICK_VER = 3;
 
 /**
- * 前の版（とても短い小節を本来の長さの数 tick で持っていた）の譜面を、今の tick に直す。
- * 保存してあった譜面を読み込むときに使う
+ * 前の版の譜面を、今の tick に直す。保存してあった譜面を読み込むときに使う
  */
 export function upgradeTicks<T extends EChart | null | undefined>(chart: T): T {
   if (!chart || (chart.tv ?? 1) >= TICK_VER) return chart;
-  for (const c of chart.courses ?? []) upgradeCourse(c);
+  const v = chart.tv ?? 1;
+  for (const c of chart.courses ?? []) {
+    // 版 1: とても短い小節を本来の長さの数 tick で持っていた
+    if (v < 2) remapCourse(c, measureMap(measureEvents(c.events), courseEnd(c), (n, d) => Math.max(1, Math.round((TPB_V2 * 4 * n) / d)), ticksFor(TPB_V2)));
+    if (v < 3) remapCourse(c, ticksV2toV3(measureEvents(c.events), courseEnd(c), courseTicks(c)));
+  }
   chart.tv = TICK_VER;
   return chart;
 }
 
-function upgradeCourse(c: ECourse) {
-  const oldTicks = (num: number, den: number) => Math.max(1, Math.round((TPB * 4 * num) / den));
-  const ms = (c.events.filter((e) => e.kind === 'measure') as Extract<EEvent, { kind: 'measure' }>[]).sort((a, b) => a.tick - b.tick);
-  if (!ms.some((e) => oldTicks(e.num, e.den) !== measureTicks(e.num, e.den))) return;
+const measureEvents = (es: readonly { tick: number; kind: string }[]) =>
+  (es.filter((e) => e.kind === 'measure') as unknown as { tick: number; num: number; den: number }[]).slice().sort((a, b) => a.tick - b.tick);
+
+/** 譜面の中の tick を全部（音符・命令・分岐・グラデ・#END） */
+function courseTicks(c: ECourse): number[] {
+  const out: number[] = [];
+  const notes = (ns: ENote[]) => { for (const n of ns) { out.push(n.tick); if (n.endTick !== undefined) out.push(n.endTick); } };
+  notes(c.notes);
+  for (const e of c.events) out.push(e.tick);
+  for (const b of c.branches ?? []) {
+    out.push(b.start, b.end);
+    for (const part of [b.e, b.m]) { notes(part.notes); for (const e of part.events) out.push(e.tick); }
+  }
+  for (const g of c.grads ?? []) out.push(g.start, g.end);
+  if (c.endTick !== undefined) out.push(c.endTick);
+  return out.filter((t) => Number.isFinite(t));
+}
+
+/** 譜面の中でいちばん後ろの tick */
+function courseEnd(c: ECourse) {
   let end = contentEnd(c);
   for (const g of c.grads ?? []) end = Math.max(end, g.end);
   if (c.endTick !== undefined) end = Math.max(end, c.endTick);
-  // 前の版の小節の並び（頭・長さ）と、今の版の頭・長さ
+  for (const b of c.branches ?? []) {
+    if (Number.isFinite(b.end)) end = Math.max(end, b.end);
+    for (const part of [b.e, b.m]) {
+      for (const n of part.notes) end = Math.max(end, n.endTick ?? n.tick);
+      for (const e of part.events) end = Math.max(end, e.tick);
+    }
+  }
+  for (const e of c.events) end = Math.max(end, e.tick);
+  return end;
+}
+
+/**
+ * 版 2 の tick → 版 3 の tick。
+ * ms: 版 2 の #MEASURE（tick の順）、end: 版 2 でいちばん後ろの tick、ticks: 譜面の中の tick 全部。共同編集のレーンの変換にも使う。
+ * 小節ごとに、版 2 の位置が「何文字中の何文字目」（.tja に書くときの分け方）だったかを求め、新しい tick ではその割合の所に置く。
+ * こうすると、元のテキストを新しい tick で読み直したのと同じ位置になる（割り切れない 1/9 の小節なども）
+ */
+export function ticksV2toV3(ms: { tick: number; num: number; den: number }[], end: number, ticks: number[] = []) {
+  return measureMap(ms, end, ticksFor(TPB_V2), measureTicks, ticks);
+}
+
+/** 小節の中の位置 rel が全部「k 文字目 = round(k × len ÷ d)」で表せる、いちばん小さい d（無ければ 0） */
+function textDiv(len: number, rel: number[]) {
+  if (!rel.length || len > 1e6) return 0;
+  for (let d = 1; d <= len; d++) if (rel.every((p) => Math.round((Math.round((p * d) / len) * len) / d) === p)) return d;
+  return 0;
+}
+
+/**
+ * 小節の長さの決め方 oldT → newT で、tick を置き直す関数（ms は古い tick の #MEASURE。tick の順）。
+ * ticks を渡すと、小節の中の位置を「何文字中の何文字目」で置き直す（渡さなければ長さの割合）
+ */
+function measureMap(ms: { tick: number; num: number; den: number }[], end: number, oldT: (n: number, d: number) => number, newT: (n: number, d: number) => number, ticks: number[] = []) {
   const os: number[] = [];
   const ol: number[] = [];
   const ns: number[] = [];
@@ -365,13 +429,12 @@ function upgradeCourse(c: ECourse) {
   let mi = 0;
   for (let i = 0; i < 1000000; i++) {
     while (mi < ms.length && ms[mi].tick <= o) { num = ms[mi].num; den = ms[mi].den; mi++; }
-    os.push(o); ol.push(oldTicks(num, den)); ns.push(n); nl.push(measureTicks(num, den));
+    os.push(o); ol.push(oldT(num, den)); ns.push(n); nl.push(newT(num, den));
     o += ol[i];
     n += nl[i];
     if (o > end) break;
   }
-  const mv = (t: number) => {
-    if (!(t > 0) || !Number.isFinite(t)) return t;
+  const at = (t: number) => {
     let lo = 0;
     let hi = os.length - 1;
     while (lo < hi) {
@@ -379,18 +442,32 @@ function upgradeCourse(c: ECourse) {
       if (os[mid] <= t) lo = mid;
       else hi = mid - 1;
     }
-    return ns[lo] + Math.round(((t - os[lo]) * nl[lo]) / ol[lo]);
+    return lo;
   };
-  const notes = (xs: ENote[]) => { for (const x of xs) { x.tick = mv(x.tick); if (x.endTick !== undefined) x.endTick = mv(x.endTick); } };
-  notes(c.notes);
-  for (const e of c.events) e.tick = mv(e.tick);
-  for (const b of c.branches ?? []) {
-    b.start = mv(b.start);
-    b.end = mv(b.end);
-    for (const part of [b.e, b.m]) { notes(part.notes); for (const e of part.events) e.tick = mv(e.tick); }
+  // 小節ごとの分け方
+  const rels = new Map<number, Set<number>>();
+  for (const t of ticks) {
+    if (!(t > 0)) continue;
+    const i = at(t);
+    const r = t - os[i];
+    if (r <= 0 || r >= ol[i]) continue;
+    let set = rels.get(i);
+    if (!set) rels.set(i, (set = new Set()));
+    set.add(r);
   }
-  for (const g of c.grads ?? []) { g.start = mv(g.start); g.end = mv(g.end); }
-  if (c.endTick !== undefined) c.endTick = mv(c.endTick);
+  const divs = new Map<number, number>();
+  for (const [i, set] of rels) divs.set(i, textDiv(ol[i], [...set]));
+  return (t: number) => {
+    if (!(t > 0) || !Number.isFinite(t)) return t;
+    const lo = at(t);
+    const r = t - os[lo];
+    const d = divs.get(lo) ?? 0;
+    if (d) {
+      const k = Math.round((r * d) / ol[lo]);
+      if (Math.round((k * ol[lo]) / d) === r) return ns[lo] + Math.round((k * nl[lo]) / d);
+    }
+    return ns[lo] + Math.round((r * nl[lo]) / ol[lo]);
+  };
 }
 
 /**

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseTJA } from '../chart/tja';
 import { courseToLane, diff, laneToChart, stateOf } from './bridge';
 import { applyOp, barAt, canApply, canEditLane, emptyDoc, type CollabDoc } from './protocol';
+import { TPB } from '../chart/model';
 
 const TJA = `TITLE:t
 BPM:150
@@ -51,9 +52,9 @@ describe('合作: レーン ⇔ 譜面', () => {
     const chart = laneToChart(doc, doc.lanes.L);
     const prev = stateOf(chart, chart.courses[0]);
     const c = chart.courses[0];
-    c.notes.push({ tick: 6720 * 3, type: 'ka' });
+    c.notes.push({ tick: TPB * 3, type: 'ka' });
     c.notes.splice(0, 1);
-    c.events.push({ tick: 6720 * 2, kind: 'scroll', value: 2 });
+    c.events.push({ tick: TPB * 2, kind: 'scroll', value: 2 });
     chart.offset = -1.25;
     const next = stateOf(chart, c);
     const { ops, inverse } = diff('L', prev, next, chart);
@@ -76,12 +77,12 @@ describe('合作: レーン ⇔ 譜面', () => {
     applyOp(doc, { o: 'new', lane: { ...structuredClone(doc.lanes.L), id: 'P', main: false, owner: 'b' } });
     expect(canEditLane(doc, 'b', 'P', [100])).toBe(true);
     expect(canEditLane(doc, 'a', 'P', [100])).toBe(false);
-    expect(barAt(doc.lanes.L, 6720 * 4 + 10)).toBe(2);
+    expect(barAt(doc.lanes.L, TPB * 4 + 10)).toBe(2);
   });
 
   it('本譜面の小節の出どころは、本譜面を編集できる人だけ付けられる', () => {
     const doc = docWith();
-    const op = { o: 'pv', l: 'L', k: '0', v: { end: 6720 * 4, by: 'b', color: '#8fd18f' } } as const;
+    const op = { o: 'pv', l: 'L', k: '0', v: { end: TPB * 4, by: 'b', color: '#8fd18f' } } as const;
     expect(canApply(doc, 'b', op)).toBe(false);
     expect(canApply(doc, 'a', op)).toBe(true);
     expect(applyOp(doc, op)).toBe(true);

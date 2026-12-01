@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollabCore, CollabLobbyCore, MemoryStore } from './collab';
-import { emptyHead, type Lane } from '../../src/collab/protocol';
+import { emptyHead, TICK_VER, type Lane } from '../../src/collab/protocol';
 
 type Msg = Record<string, any>;
 function conn() {
@@ -11,7 +11,7 @@ const last = (c: ReturnType<typeof conn>, t: string) => [...c.got].reverse().fin
 const lane = (id: string, owner: string, main: boolean, course = 'Oni'): Lane => ({ id, course, name: id, owner, color: '#fff', main, order: 0, head: emptyHead(), notes: {}, events: {}, grads: {} });
 const PASS = 'たいこ';
 const ROOM = { name: '部屋', pass: PASS, unlisted: false, watch: true };
-const q = (cid: string, extra: Record<string, unknown> = {}) => ({ cid, name: cid.toUpperCase(), color: '', pass: '', watch: false, ...extra });
+const q = (cid: string, extra: Record<string, unknown> = {}) => ({ cid, name: cid.toUpperCase(), color: '', pass: '', watch: false, tv: TICK_VER, ...extra });
 
 describe('合作プロジェクト（サーバー）', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -132,6 +132,45 @@ describe('合作プロジェクト（サーバー）', () => {
     expect(core2.state.doc.lanes.M.notes['0']).toBeUndefined();
     // 戻す前の版も残る
     expect(core2.state.vers.some((x) => x.name.includes('戻す前'))).toBe(true);
+  });
+
+  it('前の版のアプリ（tick の版を送らない）は入れない', async () => {
+    const { core } = await setup();
+    expect(await core.join(conn(), q('b', { pass: PASS, tv: undefined }))).toBe('アプリを更新してください');
+    expect(await core.join(conn(), q('b', { pass: PASS, tv: 2 }))).toBe('アプリを更新してください');
+  });
+
+  it('前の版（1 拍 6720 tick）で保存したレーンとチャットの 📍 は、読み込んだときに 1 回だけ今の tick に直す', async () => {
+    const { store, core, ca, send } = await setup();
+    await send(ca, { t: 'ops', c: 1, ops: [{ o: 'new', lane: lane('M', 'x', true) }] });
+    await send(ca, { t: 'chat', x: 'ここ', at: { l: 'M', tick: 26880 } });
+    await core.flush();
+    // 前の版のまま保存されていた形にする（版の印なし・1 拍 6720 tick）
+    const old = (await store.get<Lane>('lane:M'))!;
+    delete old.tv;
+    old.events = { '26880:measure': { tick: 26880, kind: 'measure', num: 1, den: 9 }, '29867:measure': { tick: 29867, kind: 'measure', num: 4, den: 4 } };
+    old.notes = { '0': { type: 'don' }, '26880': { type: 'ka' }, '27876': { type: 'don' }, '29867': { type: 'roll', endTick: 29867 + 6720 } };
+    old.grads = { '0-26880': { id: '0-26880', start: 0, end: 26880, from: 1, to: 2, mode: 'linear', digits: 2 } };
+    await store.put({ 'lane:M': old });
+    const chat = (await store.get<Record<string, any>[]>('chat'))!;
+    await store.put({ chat });
+    const core2 = new CollabCore('P', store);
+    await core2.join(conn(), q('a'));
+    const l = core2.state.doc.lanes.M;
+    const M = 26880 * 1716;
+    const L9 = M / 9;
+    expect(l.tv).toBe(TICK_VER);
+    expect(Object.keys(l.notes).map(Number).sort((a, b) => a - b)).toEqual([0, M, M + Math.round(L9 / 3), M + L9]);
+    expect(l.notes[String(M + L9)].endTick).toBe(M + L9 + 6720 * 1716);
+    expect(l.events[`${M + L9}:measure`].tick).toBe(M + L9);
+    expect(l.grads[`0-${M}`].end).toBe(M);
+    expect(core2.state.chat.find((c) => c.at)!.at!.tick).toBe(M);
+    // もう一度読み込んでも、二重に直さない
+    await core2.flush();
+    const core3 = new CollabCore('P', store);
+    await core3.join(conn(), q('a'));
+    expect(Object.keys(core3.state.doc.lanes.M.notes).map(Number).sort((a, b) => a - b)).toEqual([0, M, M + Math.round(L9 / 3), M + L9]);
+    expect(core3.state.chat.find((c) => c.at)!.at!.tick).toBe(M);
   });
 
   it('チャット・リアクション・同時再生・時刻合わせ', async () => {

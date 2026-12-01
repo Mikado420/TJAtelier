@@ -420,7 +420,7 @@ export class CollabRoom extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server);
     const conn = this.connOf(server);
     const r = await core.join(conn, {
-      cid: q.get('cid') ?? '', name: q.get('name') ?? '', color: q.get('color') ?? '', pass: q.get('pass') ?? '', watch: q.get('watch') === '1',
+      cid: q.get('cid') ?? '', name: q.get('name') ?? '', color: q.get('color') ?? '', pass: q.get('pass') ?? '', watch: q.get('watch') === '1', tv: Number(q.get('tv') ?? 0),
       create: q.get('create') === '1' ? { name: q.get('rname') ?? '', pass: q.get('pass') ?? '', unlisted: q.get('unlisted') === '1', watch: q.get('rwatch') === '1' } : undefined,
     });
     if (typeof r === 'string') {
