@@ -111,7 +111,7 @@ jobs:
             const out = [];
             const done = (ok, m) => { console.log((ok ? "::notice" : "::error") + " title=合作::" + m + " / " + out.join(" ")); process.exit(ok ? 0 : 1); };
             setTimeout(() => done(false, "timeout"), 30000);
-            const a = new WebSocket(`${base}/collab/ws/${id}?cid=ca&name=A&pass=check&create=1&rname=check&unlisted=1`);
+            const a = new WebSocket(`${base}/collab/ws/${id}?cid=ca&name=A&pass=check&create=1&rname=check&unlisted=1&tv=3`);
             a.onmessage = async (e) => {
               if (e.data === "pong") return;
               const m = JSON.parse(e.data); out.push("A:" + m.t);
@@ -125,7 +125,7 @@ jobs:
               const listed = await (await fetch(`${http}/collab/rooms?ids=${id}`)).json();
               out.push("rooms:" + listed.length);
               if (!listed.length) return done(false, "not listed");
-              const b = new WebSocket(`${base}/collab/ws/${id}?cid=cb&name=B&pass=check`);
+              const b = new WebSocket(`${base}/collab/ws/${id}?cid=cb&name=B&pass=check&tv=3`);
               b.onmessage = (e2) => {
                 const n = JSON.parse(e2.data); out.push("B:" + n.t);
                 if (n.t === "ready") a.send(JSON.stringify({ t: "ops", c: 1, ops: [{ o: "m", v: { title: "check" } }] }));
