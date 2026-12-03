@@ -5,7 +5,6 @@ import { drawEndFx, END_HOLD, type EndKind } from './endfx';
 /** TNDE スキンが自分で演出する終わり方 */
 const TNDE_END = new Set<string>(['clear', 'fc', 'allgood']);
 import { pixelRatio } from '../orient';
-import { paintStage } from '../ui/stage';
 import { TndeSkin, TW, TH, type TndeInfo, type PlateStyle } from './tnde';
 import { BIG_SCALE, clearTextCache, drawCachedText, drawAny, drawBalloon, drawNoteHead, isBig, outlinedText } from './notes';
 
@@ -50,24 +49,11 @@ const GAUGE_BASE = { x0: 757, top: 247, tabTop: 212, bottom: 298, stepTop: 1611,
 /** 魂の字の枠（叩いたノーツはこの中心へ飛んでいく） */
 const SOUL = { x0: 1875, x1: 1946, y0: 225, y1: 287 };
 const FLOWER = { x: (SOUL.x0 + SOUL.x1) / 2, y: (SOUL.y0 + SOUL.y1) / 2 };
-const DRUM = { x: 416, y: 417, r: 88 };
-/** 太鼓を少し下から見上げた形: 面の中心は胴がのぞくぶん上にある */
-const DRUM_DEPTH = 19.6;
-const DRUM_FACE_Y = DRUM.y - DRUM_DEPTH / 2;
-const DRUM_FACE_R = 68.5;
-/** 左のパネルのスコアの枠 */
-const SCORE_BOX = { x: 8, y: 303, w: 321, h: 63 };
+const DRUM = { x: 417, y: 418, r: 76 };
 /** 動画用の画面: レーン（左のパネルも）をこれだけ下へずらす（上は曲の情報、下は帯） */
 export const BC_DY = 380;
 const BALLOON_X = 690; // ふくらむ風船の吹き口（参考動画では判定枠の少し右） // 左パネルのコンボ太鼓
-const FONT = "'ACS', 'Makinas 4 Flat', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif";
-/** 背景の基準（960×540）からこの画面の座標（2000×1125）への倍率 */
-const STAGE_K = REF_W / 960;
-/** レーンと左のパネルの縁の水色の線（上・音符文字の帯の上・下） */
-const EDGE = '#9fe4ff';
-const EDGE_TOP = LANE_TOP - 4;
-const EDGE_MID = LANE_BOTTOM + 2;
-const EDGE_BOTTOM = TEXT_BOTTOM + 2;
+const FONT = "'Makinas 4 Flat', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif";
 
 const JUDGE_TEXT: Record<Judge, string> = { good: '良', ok: '可', bad: '不可' };
 const COURSE_LABEL: Record<string, [string, string]> = {
@@ -172,111 +158,6 @@ function paintPanelBg(ctx: CanvasRenderingContext2D, x: number, w: number, top: 
   for (let ly = y; ly < y + h; ly += 6) ctx.fillRect(x, ly, w, 1.5);
   ctx.fillStyle = '#93cde2';
   ctx.fillRect(x, y + h - 5, w, 5);
-}
-
-/**
- * コンボ太鼓の胴と面（墨紺。下から見上げて胴が少しのぞく。左右を分ける水色の細い線）。
- * 寸法は太鼓の縁の半径を 40.5 とした単位で決めて、DRUM.r に合わせて拡大する
- */
-function paintDrumBody(c: CanvasRenderingContext2D) {
-  const u = DRUM.r / 40.5;
-  const cx = DRUM.x;
-  const cy = DRUM_FACE_Y;
-  const R = DRUM.r;
-  const dep = DRUM_DEPTH;
-  const fr = DRUM_FACE_R;
-  const lower = (y: number, rx: number, ry: number) => {
-    c.beginPath();
-    c.ellipse(cx, y, rx, ry, 0, 0, Math.PI);
-  };
-  c.save();
-  // 下の影
-  c.filter = `blur(${3 * u}px)`;
-  c.fillStyle = 'rgba(0,0,0,0.6)';
-  c.beginPath();
-  c.ellipse(cx, cy + dep + 5 * u, 39 * u, R, 0, 0, Math.PI * 2);
-  c.fill();
-  c.filter = 'none';
-  // 胴（左右の端は暗く、真ん中は明るい）
-  const bg = c.createLinearGradient(cx - R, 0, cx + R, 0);
-  bg.addColorStop(0, '#05090e');
-  bg.addColorStop(0.3, '#1c2836');
-  bg.addColorStop(0.5, '#2c3b4b');
-  bg.addColorStop(0.7, '#1c2836');
-  bg.addColorStop(1, '#05090e');
-  c.beginPath();
-  c.moveTo(cx - R, cy);
-  c.lineTo(cx - R, cy + dep);
-  c.ellipse(cx, cy + dep, R, R, 0, Math.PI, 0, true);
-  c.lineTo(cx + R, cy);
-  c.closePath();
-  c.fillStyle = bg;
-  c.fill();
-  c.lineWidth = u;
-  c.strokeStyle = '#03060a';
-  c.stroke();
-  // 胴の下の水色の線（左右の端へ行くほど消える）
-  const band = c.createLinearGradient(cx - 40 * u, 0, cx + 40 * u, 0);
-  band.addColorStop(0, 'rgba(159,228,255,0)');
-  band.addColorStop(0.22, 'rgba(159,228,255,0.6)');
-  band.addColorStop(0.78, 'rgba(159,228,255,0.6)');
-  band.addColorStop(1, 'rgba(159,228,255,0)');
-  lower(cy + dep * 0.75, R, R);
-  c.globalAlpha = 0.9;
-  c.strokeStyle = band;
-  c.stroke();
-  c.globalAlpha = 1;
-  // 縁
-  const rg = c.createLinearGradient(0, cy - R, 0, cy + R);
-  rg.addColorStop(0, '#3b4a59');
-  rg.addColorStop(0.55, '#26323e');
-  rg.addColorStop(1, '#151d26');
-  c.beginPath();
-  c.arc(cx, cy, R, 0, Math.PI * 2);
-  c.fillStyle = rg;
-  c.fill();
-  c.strokeStyle = '#03060a';
-  c.stroke();
-  // 縁の上の光
-  const hg = c.createLinearGradient(0, cy - R, 0, cy);
-  hg.addColorStop(0, 'rgba(255,255,255,0.22)');
-  hg.addColorStop(1, 'rgba(255,255,255,0)');
-  c.beginPath();
-  c.ellipse(cx, cy - 3 * u, 36 * u, 36 * u, 0, Math.PI, 0);
-  c.lineWidth = 2 * u;
-  c.strokeStyle = hg;
-  c.stroke();
-  // 面（縁から一段へこむ）
-  c.beginPath();
-  c.arc(cx, cy + u, fr + u, 0, Math.PI * 2);
-  c.fillStyle = 'rgba(3,6,10,0.8)';
-  c.fill();
-  const fg = c.createRadialGradient(cx, cy - fr + fr * 2 * 0.72, 0, cx, cy - fr + fr * 2 * 0.72, fr * 2 * 0.8);
-  fg.addColorStop(0, '#344354');
-  fg.addColorStop(0.7, '#1a2430');
-  fg.addColorStop(1, '#0d141c');
-  c.beginPath();
-  c.arc(cx, cy, fr, 0, Math.PI * 2);
-  c.fillStyle = fg;
-  c.fill();
-  c.beginPath();
-  c.ellipse(cx, cy - 3 * u, 30 * u, 30 * u, 0, Math.PI, 0);
-  c.lineWidth = 2.5 * u;
-  c.strokeStyle = 'rgba(0,0,0,0.5)';
-  c.stroke();
-  c.beginPath();
-  c.arc(cx, cy, 30.6 * u, 0, Math.PI * 2);
-  c.lineWidth = 0.7 * u;
-  c.strokeStyle = 'rgba(159,228,255,0.4)';
-  c.stroke();
-  // 左右を分ける線
-  c.beginPath();
-  c.moveTo(cx, cy - R);
-  c.lineTo(cx, cy + R);
-  c.lineWidth = 0.8 * u;
-  c.strokeStyle = 'rgba(159,228,255,0.55)';
-  c.stroke();
-  c.restore();
 }
 
 /** ゲージが満タンのときの虹色（毎フレーム色の文字列を作らないよう前もって作っておく） */
@@ -612,30 +493,14 @@ export class Renderer {
       c.fillRect(LANE_X, TEXT_BOTTOM, right - LANE_X, 4);
     } else {
       c.fillRect(LANE_X - 6, LANE_TOP - 8, right - LANE_X + 6, TEXT_BOTTOM - LANE_TOP + 12);
-      c.fillStyle = this.laneGrad(c, top);
+      c.fillStyle = '#1b2025';
       c.fillRect(LANE_X, top, right - LANE_X, LANE_BOTTOM - top);
     }
-    // 音符文字の帯（エディタの見本では、目立たない暗い色にする）
-    c.fillStyle = this.preview ? '#242a30' : '#05080e';
+    // エディタの見本では、音符文字の帯を目立たない暗い色にする
+    c.fillStyle = this.preview ? '#242a30' : '#5d6f7a';
     c.fillRect(LANE_X, LANE_BOTTOM, right - LANE_X, TEXT_BOTTOM - LANE_BOTTOM);
     c.fillStyle = '#000';
     c.fillRect(LANE_X, LANE_BOTTOM, right - LANE_X, 4);
-    c.fillRect(LANE_X, TEXT_BOTTOM - 2, right - LANE_X, 8);
-    // 縁の水色の線（左のパネルの線と同じ高さ）
-    if (!this.preview) {
-      c.fillStyle = EDGE;
-      c.fillRect(LANE_X, EDGE_TOP - 1.5, right - LANE_X, 3);
-      c.fillRect(LANE_X, EDGE_MID - 1.5, right - LANE_X, 3);
-      c.fillRect(LANE_X, EDGE_BOTTOM - 1.5, right - LANE_X, 3);
-    }
-  }
-
-  /** レーン本体の色（上は少し明るい紺、下は黒に近い紺） */
-  private laneGrad(c: CanvasRenderingContext2D, top: number) {
-    const g = c.createLinearGradient(0, top, 0, LANE_BOTTOM);
-    g.addColorStop(0, '#0a1626');
-    g.addColorStop(1, '#030810');
-    return g;
   }
 
   /** 後ろに動画・画像があるとき、音符が流れる所を薄くする（不透明度） */
@@ -723,12 +588,52 @@ export class Renderer {
     c.clearRect(V.x0, TEXT_BOTTOM, V.x1 - V.x0, V.y1 - TEXT_BOTTOM);
   }
 
-  /** 夜空のグラデーションに線だけの多面体と塵（src/ui/stage.ts） */
   private paintPlainBackground(c: CanvasRenderingContext2D, V: Rect) {
-    c.save();
-    c.scale(STAGE_K, STAGE_K);
-    paintStage(c, 'play', V.x0 / STAGE_K, V.x1 / STAGE_K, V.y0 / STAGE_K, V.y1 / STAGE_K);
-    c.restore();
+    // 上: 濃紺
+    const tg = c.createLinearGradient(0, V.y0, 0, LANE_TOP);
+    tg.addColorStop(0, '#172a37');
+    tg.addColorStop(1, '#0e1820');
+    c.fillStyle = tg;
+    c.fillRect(V.x0, V.y0, V.x1 - V.x0, LANE_TOP - V.y0);
+    // 下: 暗い夜の床に、青い光の地平線と奥へ続くグリッド
+    const top = TEXT_BOTTOM;
+    const bot = V.y1;
+    const g = c.createLinearGradient(0, top, 0, bot);
+    g.addColorStop(0, '#0f1b24');
+    g.addColorStop(1, '#070a0d');
+    c.fillStyle = g;
+    c.fillRect(V.x0, top, V.x1 - V.x0, bot - top);
+    const hz = top + 40;
+    const glow = c.createLinearGradient(0, hz - 60, 0, hz + 60);
+    glow.addColorStop(0, 'rgba(90,180,214,0)');
+    glow.addColorStop(0.5, 'rgba(90,180,214,0.28)');
+    glow.addColorStop(1, 'rgba(90,180,214,0)');
+    c.fillStyle = glow;
+    c.fillRect(V.x0, hz - 60, V.x1 - V.x0, 120);
+    c.fillStyle = 'rgba(147,205,226,0.8)';
+    c.fillRect(V.x0, hz - 1, V.x1 - V.x0, 2);
+    const vx = (V.x0 + V.x1) / 2;
+    c.strokeStyle = 'rgba(77,159,190,0.32)';
+    c.lineWidth = 2;
+    c.beginPath();
+    for (let k = -14; k <= 14; k++) {
+      c.moveTo(vx + k * 40, hz);
+      c.lineTo(vx + k * 260, bot);
+    }
+    for (let k = 1; k < 12; k++) {
+      const y = hz + (bot - hz) * Math.pow(k / 11, 1.8);
+      c.moveTo(V.x0, y);
+      c.lineTo(V.x1, y);
+    }
+    c.stroke();
+    // ぼんやりした青い光
+    for (const [x, y, r] of [[V.x0 + 260, hz + 10, 260], [V.x1 - 380, hz + 30, 320], [vx, hz - 20, 200]] as const) {
+      const lg = c.createRadialGradient(x, y, 8, x, y, r);
+      lg.addColorStop(0, 'rgba(90,180,214,0.18)');
+      lg.addColorStop(1, 'rgba(90,180,214,0)');
+      c.fillStyle = lg;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
   }
 
   private finishBackground(c: CanvasRenderingContext2D, bg: HTMLCanvasElement) {
@@ -1321,7 +1226,7 @@ export class Renderer {
     if (see && !gogo) {
       ctx.save();
       ctx.globalAlpha *= LANE_SEE_ALPHA;
-      ctx.fillStyle = this.laneGrad(ctx, opp ? LANE_TOP : this.laneTop);
+      ctx.fillStyle = '#1b2025';
       const gt = opp ? LANE_TOP : this.laneTop;
       ctx.fillRect(LANE_X, gt, right - LANE_X, LANE_BOTTOM - gt);
       ctx.restore();
@@ -1430,15 +1335,15 @@ export class Renderer {
     else {
       ctx.beginPath();
       ctx.arc(this.jx, JY, NR - 2, 0, Math.PI * 2);
-      ctx.fillStyle = '#060b12';
+      ctx.fillStyle = '#1d1d1d';
       ctx.fill();
       ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(223,246,255,0.75)';
+      ctx.strokeStyle = '#6b6b6b';
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(this.jx, JY, 73, 0, Math.PI * 2);
       ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(159,228,255,0.35)';
+      ctx.strokeStyle = '#5e5e5e';
       ctx.stroke();
     }
     if (!opp) this.drawJudgeGlow(wall);
@@ -1817,7 +1722,24 @@ export class Renderer {
 
   /** コンボ太鼓（相手用。スプライトを使わずに描く） */
   private paintComboDrum(combo: number, scale: number) {
-    paintDrumBody(this.ctx);
+    const ctx = this.ctx;
+    const { x, y, r } = DRUM;
+    ctx.fillStyle = '#1d2b4a';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 26, r, r * 0.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#34507f';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 18, r * 0.98, r * 0.88, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#16203a';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.93, 0, Math.PI * 2);
+    ctx.fillStyle = '#f3e3c6';
+    ctx.fill();
     this.paintComboNumber(combo, scale);
   }
 
@@ -1993,91 +1915,62 @@ export class Renderer {
 
   private drawPanel(score: number, combo: number, info: { course: string; level: number }, wall: number) {
     const x0 = Math.min(0, this.vis.x0);
-    // 動かない部分（パネル・スコアの枠・難易度・名札）
-    this.drawSprite(`panel:${info.course}:${info.level}:${this.plate.title}:${this.plate.name}`, x0, LANE_TOP - 10, LANE_X - x0, TEXT_BOTTOM - LANE_TOP + 20, () => {
+    // 動かない部分（パネル・スコア欄の帯・難易度・名札）
+    this.drawSprite(`panel:${info.course}:${info.level}:${this.plate.title}:${this.plate.name}`, x0, LANE_TOP - 6, LANE_X - x0, TEXT_BOTTOM - LANE_TOP + 12, () => {
       const ctx = this.ctx;
       const x0 = Math.min(0, this.vis.x0);
-      // パネルの背景: 左は暗く、右（レーン側）へ行くほど透ける
-      const bg = ctx.createLinearGradient(x0, 0, LANE_X, 0);
-      bg.addColorStop(0, 'rgba(2,5,10,0.9)');
-      bg.addColorStop(1, 'rgba(2,5,10,0.2)');
-      ctx.fillStyle = bg;
-      ctx.fillRect(x0, EDGE_TOP, LANE_X - x0, EDGE_BOTTOM - EDGE_TOP);
-      // 上と下の縁（黒の上に水色の線。レーンの線と同じ高さ）
-      for (const y of [EDGE_TOP, EDGE_BOTTOM]) {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(x0, y - 4, LANE_X - x0, 8);
-        ctx.fillStyle = EDGE;
-        ctx.fillRect(x0, y - 1.5, LANE_X - x0, 3);
-      }
-      // スコアの枠（数字は毎フレーム描く）
-      const S = SCORE_BOX;
-      ctx.fillStyle = '#000';
-      ctx.fillRect(S.x - 4, S.y - 4, S.w + 8, S.h + 8);
-      ctx.fillStyle = '#05080e';
-      ctx.fillRect(S.x, S.y, S.w, S.h);
-      ctx.strokeStyle = 'rgba(159,228,255,0.7)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(S.x + 1, S.y + 1, S.w - 2, S.h - 2);
+      // パネルの背景（深い青と光の帯）
+      paintPanelBg(ctx, x0, LANE_X - x0, '#2f80a6', '#1c5371', '#10304a');
+      // スコア欄（左上の暗い帯）
+      ctx.fillStyle = 'rgba(0,12,30,0.5)';
+      ctx.fillRect(x0, LANE_TOP - 6, 316 - x0, 62);
 
-      // 難易度（光るひし形にレベル、右に難易度名と星）。ひし形の左の角は名札の左の端に合わせる
+      // 難易度（光沢のあるひし形にレベル、右に難易度名と星）
       const [label, col] = COURSE_LABEL[info.course] ?? [info.course, '#7b3fd1'];
-      const cx = 57;
-      const cy = 415;
-      const half = 34.5;
+      const cx = 74;
+      const cy = 404;
+      const r = 52;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(Math.PI / 4);
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 28;
-      const dg = ctx.createLinearGradient(-half, -half, half, half);
-      dg.addColorStop(0, shade(col, 0.55));
+      ctx.fillStyle = '#0f1820';
+      roundRect(ctx, -r * 0.74, -r * 0.74, r * 1.48, r * 1.48, 8);
+      ctx.fill();
+      const dg = ctx.createLinearGradient(-r, -r, r, r);
+      dg.addColorStop(0, shade(col, 0.35));
       dg.addColorStop(0.5, col);
-      dg.addColorStop(1, shade(col, -0.55));
+      dg.addColorStop(1, shade(col, -0.4));
       ctx.fillStyle = dg;
-      ctx.fillRect(-half, -half, half * 2, half * 2);
-      ctx.shadowBlur = 0;
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = shade(col, 0.7);
-      ctx.strokeRect(-half + 1, -half + 1, half * 2 - 2, half * 2 - 2);
+      roundRect(ctx, -r * 0.66, -r * 0.66, r * 1.32, r * 1.32, 6);
+      ctx.fill();
+      // 上の光沢
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(-r * 0.66, -r * 0.66, r * 1.32, r * 0.4);
       ctx.restore();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fff';
-      ctx.font = `400 ${info.level >= 10 ? 32 : 38}px ${FONT}`;
-      ctx.fillText(String(info.level), cx, cy + 2);
+      ctx.font = `900 ${info.level >= 10 ? 38 : 44}px ${FONT}`;
+      outlinedText(ctx, String(info.level), cx, cy + 3, '#fff', shade(col, -0.55), 6);
       ctx.textAlign = 'left';
-      ctx.font = `400 25px ${FONT}`;
-      ctx.fillText(label, 142, 403);
+      ctx.font = `900 24px ${FONT}`;
+      outlinedText(ctx, label, cx + 58, cy - 12, '#fff', '#0f1820', 6);
       // 星はレベルの数だけ（11〜20 は 1〜10 の位置を赤い星に）
       const slots = starSlots(Math.max(1, info.level)).filter((k) => k !== 'off');
-      ctx.font = `400 ${slots.length > 8 ? 17 : 19}px ${FONT}`;
+      ctx.font = `900 ${slots.length > 8 ? 16 : 18}px ${FONT}`;
       const sw = ctx.measureText('★').width;
       slots.forEach((k, i) => {
         ctx.fillStyle = k === 'red' ? STAR_RED : '#fff';
-        ctx.fillText('★', 142 + i * sw, 433);
+        ctx.fillText('★', cx + 58 + i * sw, cy + 20);
       });
 
       // 名札（1P・称号・名前）
       this.drawNameplate('1P', undefined, this.plate.title, this.plate.name);
     });
     const ctx = this.ctx;
-    // つなぎ目のひし形（パネルとレーンの線の境目）
-    ctx.fillStyle = '#e6fbff';
-    for (const y of [EDGE_TOP, EDGE_BOTTOM]) {
-      ctx.beginPath();
-      ctx.moveTo(LANE_X, y - 12);
-      ctx.lineTo(LANE_X + 12, y);
-      ctx.lineTo(LANE_X, y + 12);
-      ctx.lineTo(LANE_X - 12, y);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.font = `400 50px ${FONT}`;
+    ctx.font = `900 50px ${FONT}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff';
-    ctx.fillText(String(score), SCORE_BOX.x + SCORE_BOX.w - 14, SCORE_BOX.y + SCORE_BOX.h / 2 + 2);
+    outlinedText(ctx, String(score), 282, LANE_TOP + 28, '#fff', '#111', 9);
     this.drawScoreAdd(wall);
 
     // コンボ太鼓
@@ -2095,8 +1988,7 @@ export class Renderer {
     const fall = ms > 450 ? ((ms - 450) / 250) * 26 : 0;
     ctx.save();
     ctx.globalAlpha = ms > 450 ? 1 - (ms - 450) / 250 : 1;
-    // 右の端はスコアの数字の右の端にそろえる
-    ctx.translate(SCORE_BOX.x + SCORE_BOX.w - 14, LANE_TOP - 34 + fall);
+    ctx.translate(276, LANE_TOP - 34 + fall);
     ctx.scale(pop, pop);
     ctx.font = `900 46px ${FONT}`;
     ctx.textAlign = 'right';
@@ -2108,51 +2000,63 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** 名札（左に 1P の四角いタブ、右に半透明の称号の帯と名前の欄） */
+  /** 名札（左に 1P の四角いタブ、右に水色の称号の帯と白い名前の欄。黒い縁の長方形 1 枚） */
   private drawNameplate(badge = '1P', badgeColor = Renderer.PLAYER_COLOR[1][2], title = 'TJAtelier テストプレイ', name = 'プレイヤー') {
     const ctx = this.ctx;
+    const OUT = '#14141c';
     const y0 = 466;
-    const th = 29;
+    const th = 30;
     const nh = 44;
     const H = th + nh;
-    const L = 8; // 左の端（スコアの枠・ひし形の左の角と同じ）
-    const R = 329; // 右の端（スコアの枠の右の端と同じ）
-    const tw = 73; // 1P のタブの幅
-    const x = L + tw; // 帯の左の端
+    const L = 8; // 左の端
+    const R = 330; // 右の端（コンボの太鼓の手前）
+    const tw = 74; // 1P のタブの幅
+    const x = L + tw + 4; // 帯の左の端
     ctx.save();
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
-    // 1P のタブ（プレイヤーの色）
+    // 縁
+    ctx.fillStyle = OUT;
+    ctx.fillRect(L - 5, y0 - 5, R - L + 10, H + 10);
+    // 1P のタブ（プレイヤーの色。上につや）
     const bg = ctx.createLinearGradient(0, y0, 0, y0 + H);
-    bg.addColorStop(0, shade(badgeColor, 0.25));
-    bg.addColorStop(1, shade(badgeColor, -0.45));
+    bg.addColorStop(0, shade(badgeColor, 0.45));
+    bg.addColorStop(1, shade(badgeColor, -0.3));
     ctx.fillStyle = bg;
     ctx.fillRect(L, y0, tw, H);
-    ctx.fillStyle = '#fff';
-    ctx.font = `400 ${badge.length > 2 ? 26 : 31}px ${FONT}`;
-    ctx.fillText(badge, L + tw / 2, y0 + H / 2 + 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(L, y0, tw, H * 0.35);
+    ctx.font = `900 ${badge.length > 2 ? 28 : 34}px ${FONT}`;
+    outlinedText(ctx, badge, L + tw / 2, y0 + H / 2 + 2, '#fff', OUT, 7);
     // 称号の帯
-    ctx.fillStyle = 'rgba(111,211,255,0.35)';
+    const g = ctx.createLinearGradient(0, y0, 0, y0 + th);
+    g.addColorStop(0, '#bff2ff');
+    g.addColorStop(0.45, '#5fd0ea');
+    g.addColorStop(1, '#2a8fc4');
+    ctx.fillStyle = g;
     ctx.fillRect(x, y0, R - x, th);
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.fillRect(x + 6, y0 + 4, R - x - 12, 3);
+    ctx.fillStyle = OUT;
+    ctx.fillRect(x, y0 + th, R - x, 4);
     // 名前の欄
-    ctx.fillStyle = 'rgba(255,255,255,0.1)';
-    ctx.fillRect(x, y0 + th, R - x, nh);
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 1, y0 + th + 1, R - x - 2, nh - 2);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x, y0 + th + 4, R - x, nh - 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    ctx.fillRect(x, y0 + th + 4 + (nh - 4) * 0.62, R - x, (nh - 4) * 0.38);
     // 文字は帯の真ん中。入らないときは横に縮めず、文字を小さくする
     const mid = (x + R) / 2;
     const room = R - x - 14;
     const fit = (text: string, max: number, min: number) => {
       let fs = max;
-      ctx.font = `400 ${fs}px ${FONT}`;
-      while (fs > min && ctx.measureText(text).width > room) ctx.font = `400 ${--fs}px ${FONT}`;
+      ctx.font = `900 ${fs}px ${FONT}`;
+      while (fs > min && ctx.measureText(text).width > room) ctx.font = `900 ${--fs}px ${FONT}`;
     };
-    ctx.fillStyle = '#fff';
     fit(title, 19, 11);
+    ctx.fillStyle = '#0d3550';
     ctx.fillText(title, mid, y0 + th / 2 + 1);
     fit(name, 27, 14);
-    ctx.fillText(name, mid, y0 + th + nh / 2 + 1);
+    outlinedText(ctx, name, mid, y0 + th + 2 + nh / 2, '#1b1f23', '#fff', 6);
     ctx.restore();
   }
 
@@ -2188,10 +2092,29 @@ export class Renderer {
 
   private drawComboDrum(combo: number, wall: number) {
     const ctx = this.ctx;
-    const { x, r } = DRUM;
-    const y = DRUM_FACE_Y;
+    const { x, y, r } = DRUM;
     // 胴と面（動かないので一度だけ描いて貼る）
-    this.drawSprite('drum', x - r - 16, y - r - 16, r * 2 + 32, r * 2 + DRUM_DEPTH + 40, () => paintDrumBody(this.ctx));
+    this.drawSprite('drum', x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 34, () => {
+      const c = this.ctx;
+      // 胴
+      c.fillStyle = '#16203a';
+      c.beginPath();
+      c.ellipse(x, y + 26, r, r * 0.9, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#34507f';
+      c.beginPath();
+      c.ellipse(x, y + 18, r * 0.98, r * 0.88, 0, 0, Math.PI * 2);
+      c.fill();
+      // 面
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fillStyle = '#121a2c';
+      c.fill();
+      c.beginPath();
+      c.arc(x, y, r * 0.93, 0, Math.PI * 2);
+      c.fillStyle = '#f3e3c6';
+      c.fill();
+    });
 
     // 叩いた場所が光る（面＝ドン、縁＝カッ）
     for (const f of this.flashes) {
@@ -2201,13 +2124,13 @@ export class Renderer {
       ctx.beginPath();
       if (f.kind === 'don') {
         ctx.moveTo(x, y);
-        ctx.arc(x, y, DRUM_FACE_R, start, start + Math.PI);
-        ctx.fillStyle = `rgba(255,80,40,${0.6 * a})`;
+        ctx.arc(x, y, r * 0.93, start, start + Math.PI);
+        ctx.fillStyle = `rgba(255,80,40,${0.75 * a})`;
         ctx.fill();
       } else {
-        ctx.arc(x, y, (r + DRUM_FACE_R) / 2, start, start + Math.PI);
-        ctx.lineWidth = r - DRUM_FACE_R;
-        ctx.strokeStyle = `rgba(70,200,240,${0.75 * a})`;
+        ctx.arc(x, y, r * 0.97, start, start + Math.PI);
+        ctx.lineWidth = 12;
+        ctx.strokeStyle = `rgba(70,200,240,${a})`;
         ctx.stroke();
       }
     }
@@ -2220,29 +2143,34 @@ export class Renderer {
   private paintComboNumber(combo: number, scale: number) {
     if (combo < 10) return;
     const ctx = this.ctx;
-    const { x } = DRUM;
-    const digits = String(combo);
-    const size = digits.length >= 4 ? 52 : digits.length === 3 ? 64 : 78;
+    const { x, y } = DRUM;
+    const digits = String(combo);    const size = digits.length >= 4 ? 50 : digits.length === 3 ? 64 : 76;
     ctx.save();
-    ctx.translate(x, DRUM_FACE_Y + 3);
+    ctx.translate(x, y - 8);
     ctx.scale(1, scale);
-    ctx.font = `400 ${size}px ${FONT}`;
+    ctx.font = `900 ${size}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    let fill: string | CanvasGradient = '#fff';
+    // 100 未満は銀色、100 以上は金色
+    const sg = ctx.createLinearGradient(0, -size / 2, 0, size / 2);
+    sg.addColorStop(0, '#ffffff');
+    sg.addColorStop(0.55, '#e6edf6');
+    sg.addColorStop(1, '#a9bad0');
+    let fill: string | CanvasGradient = sg;
+    let edge = '#1c2638';
     if (combo >= 100) {
+      edge = '#3a1606';
       const g = ctx.createLinearGradient(0, -size / 2, 0, size / 2);
       g.addColorStop(0, '#fff7c2');
       g.addColorStop(0.5, '#ffd23a');
       g.addColorStop(1, '#ff9a12');
       fill = g;
     }
-    ctx.shadowColor = 'rgba(0,0,0,0.6)';
-    ctx.shadowBlur = 4 * this.s * this.dpr;
-    ctx.shadowOffsetY = 2 * this.s * this.dpr;
-    ctx.fillStyle = fill;
-    ctx.fillText(digits, 0, 0);
+    outlinedText(ctx, digits, 0, 0, fill, edge, 11);
     ctx.restore();
+    ctx.font = `900 26px ${FONT}`;
+    ctx.textAlign = 'center';
+    outlinedText(ctx, 'コンボ', x, y + 44, '#fff', '#1c2638', 6);
   }
 
   private drawGauge(gauge: number, wall: number) {
@@ -2264,9 +2192,9 @@ export class Renderer {
       c.lineTo(right + 10, B.tabTop);
       c.lineTo(right + 10, B.bottom);
       c.closePath();
-      c.fillStyle = 'rgba(3,8,16,0.93)';
+      c.fillStyle = '#0b1015';
       c.fill();
-      c.strokeStyle = EDGE;
+      c.strokeStyle = '#1d3a4a';
       c.lineWidth = 3;
       c.lineJoin = 'round';
       c.stroke();
