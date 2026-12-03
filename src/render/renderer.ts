@@ -1,3 +1,4 @@
+import { paintMesh } from '../ui/mesh';
 import { beatAt, jposAt, lyricAt, scrollAhead, scrollBase, type Course, type Note } from '../chart/types';
 import { CLEAR_LINE, type Game, type HitKind, type Judge, type JudgeEvent, type NoteState } from '../engine/game';
 import { starSlots, STAR_RED } from '../chart/stars';
@@ -351,7 +352,7 @@ export class Renderer {
   /** 観戦（自分のレーンを描かず、参加している人だけを上から並べる） */
   spectate = false;
 
-  /** 背景の動画（BGMOVIE）を流している。ゴーゴーの上の点滅と舞う塵を出さない（花火は出す） */
+  /** 背景の動画（BGMOVIE）を流している。ゴーゴーの上の点滅を出さない（花火は出す） */
   movie = false;
 
   /** エディタのプレビュー（レーンの帯だけを幅いっぱいに出す）。変えたら resize() */
@@ -595,7 +596,7 @@ export class Renderer {
     tg.addColorStop(1, '#0e1820');
     c.fillStyle = tg;
     c.fillRect(V.x0, V.y0, V.x1 - V.x0, LANE_TOP - V.y0);
-    // 下: 暗い夜の床に、青い光の地平線と奥へ続くグリッド
+    // 下: 暗い床
     const top = TEXT_BOTTOM;
     const bot = V.y1;
     const g = c.createLinearGradient(0, top, 0, bot);
@@ -603,30 +604,11 @@ export class Renderer {
     g.addColorStop(1, '#070a0d');
     c.fillStyle = g;
     c.fillRect(V.x0, top, V.x1 - V.x0, bot - top);
-    const hz = top + 40;
-    const glow = c.createLinearGradient(0, hz - 60, 0, hz + 60);
-    glow.addColorStop(0, 'rgba(90,180,214,0)');
-    glow.addColorStop(0.5, 'rgba(90,180,214,0.28)');
-    glow.addColorStop(1, 'rgba(90,180,214,0)');
-    c.fillStyle = glow;
-    c.fillRect(V.x0, hz - 60, V.x1 - V.x0, 120);
-    c.fillStyle = 'rgba(147,205,226,0.8)';
-    c.fillRect(V.x0, hz - 1, V.x1 - V.x0, 2);
-    const vx = (V.x0 + V.x1) / 2;
-    c.strokeStyle = 'rgba(77,159,190,0.32)';
-    c.lineWidth = 2;
-    c.beginPath();
-    for (let k = -14; k <= 14; k++) {
-      c.moveTo(vx + k * 40, hz);
-      c.lineTo(vx + k * 260, bot);
-    }
-    for (let k = 1; k < 12; k++) {
-      const y = hz + (bot - hz) * Math.pow(k / 11, 1.8);
-      c.moveTo(V.x0, y);
-      c.lineTo(V.x1, y);
-    }
-    c.stroke();
+    // 全体に三角メッシュ（曲えらびと同じ模様。画面 1px ≒ 2.9）
+    paintMesh(c, V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0, 200, 2.9);
     // ぼんやりした青い光
+    const hz = top + 40;
+    const vx = (V.x0 + V.x1) / 2;
     for (const [x, y, r] of [[V.x0 + 260, hz + 10, 260], [V.x1 - 380, hz + 30, 320], [vx, hz - 20, 200]] as const) {
       const lg = c.createRadialGradient(x, y, 8, x, y, r);
       lg.addColorStop(0, 'rgba(90,180,214,0.18)');
@@ -1008,7 +990,6 @@ export class Renderer {
     }
     // オンライン対戦では下は相手のレーンなので、花びら・花火は描かない
     if (!this.opponents.length && !bc && !pv) {
-      if (!this.movie) this.drawBottom(V, wall, now, bars);
       this.drawFireworks(wall);
     }
     this.drawLane(V, game, bars, now, gogo, wall);
@@ -1137,82 +1118,6 @@ export class Renderer {
       ctx.fillRect(V.x0, LANE_TOP - 8, LANE_X - 6 - V.x0, 8);
     }
   }
-
-  /** 舞う塵（いちばん奥・奥・中の 3 層。位置は 0〜1、z で層を決める） */
-  private dust: { x: number; y: number; z: number; r: number; ph: number }[] = [];
-  /** 塵の流れた量（BPM 120 で 1 秒に 1 進む。BPM が変わっても位置は飛ばずに速さだけ変わる） */
-  private dustPhase = 0;
-  private dustWall = 0;
-
-  /** 下の背景は前もって描いてあるので、ここでは舞う塵だけ描く（タッチ用の太鼓の上には描かない）。流れる速さは今の BPM に合わせる */
-  private drawBottom(V: Rect, wall: number, now: number, bars: Course['bars']) {
-    const ctx = this.ctx;
-    const top = TEXT_BOTTOM;
-    const W = V.x1 - V.x0;
-    const H = V.y1 - top;
-    if (W <= 0 || H <= 0) return;
-    if (!this.dust.length) {
-      let seed = 7;
-      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 140; i++) this.dust.push({ x: rnd(), y: rnd(), z: rnd(), r: rnd(), ph: rnd() * Math.PI * 2 });
-    }
-    // 今の BPM（小節線の BPM。曲の前は最初の小節の BPM）
-    let bpm = bars[0]?.bpm ?? 120;
-    for (const b of bars) {
-      if (b.time > now) break;
-      bpm = b.bpm;
-    }
-    if (!(bpm > 0)) bpm = 120;
-    const dt = this.dustWall ? Math.min(0.1, Math.max(0, (wall - this.dustWall) / 1000)) : 0;
-    this.dustWall = wall;
-    this.dustPhase += dt * Math.min(4, bpm / 120);
-    const P = this.dustPhase;
-    const wrap = (v: number) => ((v % 1) + 1) % 1;
-    const SPEED = [0.012, 0.025, 0.06];
-    const SIZE = [1.2, 2.2, 4.6];
-    const ALPHA = [0.3, 0.35, 0.5];
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(V.x0, top, W, H);
-    // タッチ用の太鼓（面と縁）の上には描かない（太鼓は画面 px なので、この座標に直してくり抜く）
-    if (this.touch && this.padVisible) {
-      const D = this.drum();
-      ctx.ellipse((D.cx - this.ox) / this.s, (D.cy - this.oy) / this.s, (D.rx + D.rim * 2) / this.s, (D.ry + D.rim * 2) / this.s, 0, 0, Math.PI * 2);
-    }
-    ctx.clip('evenodd');
-    // 1 粒ずつ丸を描くと命令が多いので、丸の絵を貼る。濃さは細かい段に分け、同じ段の粒をまとめて貼る
-    // （色はどの粒も同じなので、貼る順が変わっても見た目は同じ）
-    const NB = Renderer.DUST_LEVELS;
-    const buckets = this.dustBuckets;
-    for (let i = 0; i < NB; i++) buckets[i].length = 0;
-    const sprites = [0, 1, 2].map((l) => this.particle('dot', 'rgb(220,236,250)', SIZE[l] * 1.3));
-    for (const d of this.dust) {
-      const layer = d.z < 0.4 ? 0 : d.z < 0.75 ? 1 : 2;
-      const x = V.x0 + wrap(d.x - P * SPEED[layer]) * W;
-      const y = top + wrap(d.y + Math.sin(P * 0.4 + d.ph) * 0.015) * H;
-      const r = SIZE[layer] * (0.7 + d.r * 0.6);
-      const a = ALPHA[layer] * (0.6 + 0.4 * Math.sin(wall / 700 + d.ph));
-      if (a <= 0) continue;
-      // 濃さは 0〜0.5
-      const b = Math.min(NB - 1, Math.round((a / 0.5) * (NB - 1)));
-      if (b <= 0) continue;
-      buckets[b].push(layer, x, y, r);
-    }
-    for (let b = 1; b < NB; b++) {
-      const list = buckets[b];
-      if (!list.length) continue;
-      ctx.globalAlpha = (b / (NB - 1)) * 0.5;
-      for (let i = 0; i < list.length; i += 4) {
-        const sp = sprites[list[i]];
-        const side = sp.unit * list[i + 3];
-        ctx.drawImage(sp.c, list[i + 1] - side / 2, list[i + 2] - side / 2, side, side);
-      }
-    }
-    ctx.restore();
-  }
-  /** 塵の濃さの段の数 */
-  private static readonly DUST_LEVELS = 49;
-  private dustBuckets: number[][] = Array.from({ length: Renderer.DUST_LEVELS }, () => []);
 
   /** opp を渡すと、オンライン対戦の相手のレーンとして描く（相手が叩いた音符を消す・叩いた光は出さない） */
   private drawLane(V: Rect, game: Game, bars: Course['bars'], now: number, gogo: boolean, wall: number, opp?: Opponent) {

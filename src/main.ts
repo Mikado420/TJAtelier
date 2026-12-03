@@ -3384,7 +3384,7 @@ const online = new OnlineScreen({
   })(),
 });
 
-mountGridBg($('result'), false);
+mountGridBg($('result'));
 mountGridBg($('home'));
 const home = new Home({
   audio,
