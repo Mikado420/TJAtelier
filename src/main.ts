@@ -303,6 +303,10 @@ try {
   const ff = new FontFace('Makinas 4 Flat', 'url(fonts/Makinas-4-Flat.woff)', { display: 'swap' });
   document.fonts.add(ff);
   void ff.load().catch(() => {});
+  // 英字と数字（いつものスキンの選曲・プレイ・リザルト）
+  const acs = new FontFace('ACS', 'url(fonts/ACSFONT00000001.otf)', { display: 'swap', weight: '100 900' });
+  document.fonts.add(acs);
+  void acs.load().catch(() => {});
 } catch { /* FontFace が使えない */ }
 
 let playable: Note[] = [];

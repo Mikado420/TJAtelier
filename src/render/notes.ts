@@ -21,8 +21,8 @@ export const COLOR = {
 
 export const isBig = (t: NoteType) => t === 'bigDon' || t === 'bigKa' || t === 'bigRoll';
 
-/** 大音符は通常の 1.45 倍 */
-export const BIG_SCALE = 1.45;
+/** 大音符は通常の約 1.51 倍（TNDE スキンの音符の絵の大きさ 106 / 70 と同じ） */
+export const BIG_SCALE = 106 / 70;
 
 function colorsOf(t: NoteType): [string, string] {
   switch (t) {
