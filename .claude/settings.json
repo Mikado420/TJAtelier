@@ -43,7 +43,9 @@
       "mcp__claude-code-remote__list_triggers",
       "mcp__claude-code-remote__send_later",
       "mcp__claude-code-remote__watch_url",
-      "mcp__claude-code-remote__unwatch_url"
+      "mcp__claude-code-remote__unwatch_url",
+      "mcp__claude-code-remote__subscribe_pr_activity",
+      "mcp__claude-code-remote__unsubscribe_pr_activity"
     ]
   }
 }
