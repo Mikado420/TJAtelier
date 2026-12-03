@@ -187,7 +187,7 @@ export function stageImage(kind: StageKind, w: number, h: number): string {
   const url = cv.toDataURL('image/jpeg', 0.9);
   cv.width = 0;
   cv.height = 0;
-  if (urls.size >= 4) urls.clear();
+  if (urls.size >= 6) urls.clear();
   urls.set(key, url);
   return url;
 }

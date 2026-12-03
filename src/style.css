@@ -3707,3 +3707,78 @@ body.tnde-ui .busy { background: rgba(6, 8, 14, 0.72); }
 body.tnde-ui .busy-panel { background: #1f2433; border: 2px solid #323a50; border-radius: 16px; clip-path: none; }
 body.tnde-ui .busy-bar { background: #11141c; border-radius: 3px; }
 body.tnde-ui .busy-bar i { background: #4d9fbe; }
+
+/* ========== いつものスキン: 選曲・難易度選択・リザルトの見た目（夜空と多面体の背景・暗い半透明の面） ========== */
+body:not(.tnde-ui) {
+  --glass: linear-gradient(160deg, rgba(40, 70, 110, 0.35), rgba(4, 10, 22, 0.62) 55%, rgba(2, 6, 14, 0.7));
+  --glass-line: rgba(180, 225, 255, 0.28);
+  --glass-sh: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 30px rgba(0, 0, 0, 0.45);
+  --go: linear-gradient(160deg, #9fe4ff, #3aa6e0);
+}
+body:not(.tnde-ui) #home, body:not(.tnde-ui) #result {
+  --fd: 'ACS', 'Makinas 4 Flat', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  --ff: 'ACS', 'Makinas 4 Flat', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  font-family: var(--ff);
+  font-synthesis: none;
+}
+/* 背景（src/ui/stage.ts で描いた絵） */
+body:not(.tnde-ui) #home { background: #040a18; }
+body:not(.tnde-ui) #home > canvas.grid-bg, body:not(.tnde-ui) #home > .grid-streaks { display: none; }
+body:not(.tnde-ui) #home .home-bg { background: var(--stage-sel, #040a18) center / cover no-repeat; }
+body:not(.tnde-ui) #home .home-diff { background: var(--stage-dif, #040a18) center / cover no-repeat; }
+body:not(.tnde-ui) #result .res-bg { background: var(--stage-res, #040a18) center / cover no-repeat; }
+body:not(.tnde-ui) #result .res-bg::before, body:not(.tnde-ui) #result .res-obj { display: none; }
+
+/* 面: 暗い半透明で、縁はぼんやり光る */
+body:not(.tnde-ui) #home .home-nav { background: rgba(2, 6, 14, 0.35); border-right: 1px solid rgba(180, 225, 255, 0.2); }
+body:not(.tnde-ui) #home .cst,
+body:not(.tnde-ui) #home .hr.hfb,
+body:not(.tnde-ui) #home .hr.in:not(.on),
+body:not(.tnde-ui) #home .home-navb button,
+body:not(.tnde-ui) #home .hdf-box,
+body:not(.tnde-ui) #home .home-diff .hdf-acts button,
+body:not(.tnde-ui) #home .hdf-opt button,
+body:not(.tnde-ui) #home .hdf-auto,
+body:not(.tnde-ui) #home .hdf-jk,
+body:not(.tnde-ui) #home .hdf-side button,
+body:not(.tnde-ui) #home .hdf-st,
+body:not(.tnde-ui) #result .res-card,
+body:not(.tnde-ui) #result .res.res-calib .res-side,
+body:not(.tnde-ui) #result .res:not(.res-calib) .res-side .buttons,
+body:not(.tnde-ui) #result .res-counts li,
+body:not(.tnde-ui) #result .rr,
+body:not(.tnde-ui) #result .res-tim,
+body:not(.tnde-ui) #result .buttons button {
+  background: var(--glass) !important;
+  border: 1px solid var(--glass-line) !important;
+  box-shadow: var(--glass-sh) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #fff;
+}
+body:not(.tnde-ui) #home .home-mh { background: rgba(2, 6, 14, 0.35); border-bottom: 1px solid rgba(180, 225, 255, 0.35); }
+/* いちばん大事なボタンは明るい水色 */
+body:not(.tnde-ui) #home .home-navb button:first-child,
+body:not(.tnde-ui) #home .hdf-go:not(:disabled),
+body:not(.tnde-ui) #result #retry { background: var(--go) !important; color: #04223a !important; border-color: rgba(255, 255, 255, 0.5) !important; }
+body:not(.tnde-ui) #home .home-navb button:first-child svg { stroke: #04223a; }
+/* フォルダ: 開いているものは水色の光 */
+body:not(.tnde-ui) #home .hr.hfb { box-shadow: var(--glass-sh), inset 4px 0 0 var(--fc) !important; }
+body:not(.tnde-ui) #home .hr.hfb.open { background: linear-gradient(90deg, rgba(111, 211, 255, 0.35), rgba(4, 10, 22, 0.5)) !important; }
+/* 選んでいる曲は明るく */
+body:not(.tnde-ui) #home .hr.in.on { background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(205, 236, 255, 0.9)) !important; box-shadow: 0 0 30px rgba(140, 210, 255, 0.55), inset 0 1px 0 #fff !important; }
+
+/* 難易度選択 */
+body:not(.tnde-ui) #home .hdf-box { box-shadow: var(--glass-sh) !important; }
+body:not(.tnde-ui) #home .hdf-head, body:not(.tnde-ui) #home .home-diff.ura .hdf-head { background: transparent; text-shadow: 0 0 16px rgba(140, 210, 255, 0.9); }
+body:not(.tnde-ui) #home .hdf-card { background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 70%, transparent), rgba(4, 10, 22, 0.65)) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 16px color-mix(in srgb, var(--cc) 40%, transparent); border: 1px solid rgba(255, 255, 255, 0.45); }
+body:not(.tnde-ui) #home .hdf-card.on { box-shadow: 0 0 0 2px #fff, 0 0 34px var(--cc), inset 0 1px 0 #fff; }
+body:not(.tnde-ui) #home .hdf-card.none { background: var(--glass) !important; border-color: var(--glass-line); box-shadow: var(--glass-sh); }
+
+/* リザルト */
+body:not(.tnde-ui) #result .res-top { background: rgba(2, 6, 14, 0.62); box-shadow: none; border-bottom: 1px solid rgba(180, 225, 255, 0.4); color: #fff; }
+body:not(.tnde-ui) #result .res-title { text-shadow: 0 0 14px rgba(140, 210, 255, 0.9); }
+body:not(.tnde-ui) #result .res-head { background: transparent; }
+body:not(.tnde-ui) #result .res-score { background: linear-gradient(160deg, rgba(160, 225, 255, 0.5), rgba(40, 120, 200, 0.4)); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 0; box-shadow: none; }
+body:not(.tnde-ui) #result .res-score b { -webkit-text-stroke: 0; text-shadow: 0 0 14px rgba(160, 225, 255, 0.9); }
+body:not(.tnde-ui) #result .res-acc, body:not(.tnde-ui) #result .res-counts b { color: #fff; }

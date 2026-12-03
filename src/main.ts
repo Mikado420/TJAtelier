@@ -1,4 +1,5 @@
 import { setUiSound } from './ui/curtain';
+import { stageImage } from './ui/stage';
 import { audioKey, loadDrums, saveDrums } from './audio/drumCache';
 import { mountGridBg } from './ui/gridBg';
 import { OnlineScreen } from './online/online';
@@ -308,6 +309,22 @@ try {
   document.fonts.add(acs);
   void acs.load().catch(() => {});
 } catch { /* FontFace が使えない */ }
+
+// いつものスキンの選曲・難易度選択・リザルトの背景（夜空と多面体）。画面の大きさが変わったら描き直す
+function applyStage() {
+  const k = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.round(window.innerWidth * k);
+  const h = Math.round(window.innerHeight * k);
+  if (w < 2 || h < 2) return;
+  const root = document.documentElement.style;
+  for (const kind of ['sel', 'dif', 'res'] as const) root.setProperty(`--stage-${kind}`, `url("${stageImage(kind, w, h)}")`);
+}
+applyStage();
+let stageTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(stageTimer);
+  stageTimer = window.setTimeout(applyStage, 300);
+});
 
 let playable: Note[] = [];
 let playing = false;
