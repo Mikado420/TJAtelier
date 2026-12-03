@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./worker/node_modules/**)",
+      "Read(./dist/**)",
+      "Read(./.git/**)",
+      "Read(./package-lock.json)",
+      "Read(./worker/package-lock.json)",
+      "Read(./tools/**/__pycache__/**)",
+      "Read(./public/**/*.webp)",
+      "Read(./public/**/*.onnx)",
+      "Read(./public/**/*.ogg)",
+      "Read(./public/**/*.mp3)",
+      "Read(./public/**/*.wav)",
+      "Read(./public/**/*.otf)",
+      "Read(./public/**/*.woff)",
+
+      "mcp__Claude_Docs",
+
+      "mcp__claude-code-remote__create_environment",
+      "mcp__claude-code-remote__update_environment",
+      "mcp__claude-code-remote__switch_environment",
+      "mcp__claude-code-remote__list_environments",
+      "mcp__claude-code-remote__request_credential",
+      "mcp__claude-code-remote__create_session",
+      "mcp__claude-code-remote__send_message",
+      "mcp__claude-code-remote__list_sessions",
+      "mcp__claude-code-remote__list_events",
+      "mcp__claude-code-remote__get_event",
+      "mcp__claude-code-remote__archive_session",
+      "mcp__claude-code-remote__unarchive_session",
+      "mcp__claude-code-remote__interrupt_session",
+      "mcp__claude-code-remote__set_session_tags",
+      "mcp__claude-code-remote__set_session_title",
+      "mcp__claude-code-remote__resolve_project_session",
+      "mcp__claude-code-remote__create_trigger",
+      "mcp__claude-code-remote__update_trigger",
+      "mcp__claude-code-remote__delete_trigger",
+      "mcp__claude-code-remote__fire_trigger",
+      "mcp__claude-code-remote__get_trigger",
+      "mcp__claude-code-remote__list_triggers",
+      "mcp__claude-code-remote__send_later",
+      "mcp__claude-code-remote__watch_url",
+      "mcp__claude-code-remote__unwatch_url"
+    ]
+  }
+}
