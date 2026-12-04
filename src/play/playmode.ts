@@ -1,3 +1,4 @@
+import { FrameCap } from './frameCap';
 import type { AudioEngine } from '../audio/audio';
 import type { Course } from '../chart/types';
 import { CLEAR_LINE, Game } from '../engine/game';
@@ -85,6 +86,11 @@ export interface PlaySettings {
   pauseButton?: boolean;
   /** 左上に FPS を出す */
   showFps?: boolean;
+  /**
+   * フレームレートを 60 にする。絵を描く時刻を 1/60 秒の目盛りにそろえ（判定・音はそのまま）、
+   * 目盛りが進んだときだけ描く（120Hz の画面なら 2 回に 1 回）。ストロボが止まって見えるように
+   */
+  fps60?: boolean;
   /** コマが落ちるときは、絵の細かさを自動で下げる */
   autoRes?: boolean;
   /** プレイ画面の絵: いつもの / TNDE スキン */
@@ -619,6 +625,7 @@ export class PlayMode {
     const { course, info, endAt } = this.cur!;
     cancelAnimationFrame(this.raf);
     this.perf.last = 0;
+    this.cap.reset();
     const loop = () => {
       // 描くところなどで失敗しても、画面が止まったままにならないようにする（オンラインは結果へ進める）
       try {
@@ -642,12 +649,20 @@ export class PlayMode {
         if (gap > 34) P.slow++;
       }
       P.last = t0;
-      this.tickFps(t0);
       this.watchRes(t0);
       // 続けた直後は音が出るまで時計が少し戻ることがあるので、止めた時刻より前には戻さない
       const now = Math.max(this.time(), this.timeFloor);
+      // 60fps のとき: 描く時刻は 1/60 秒の目盛り。目盛りが進んだとき（止まっていれば 1/60 秒ごと）だけ描く
+      let drawAt = now;
+      let draw = true;
+      if (this.settings.fps60) {
+        const at = this.cap.next(now, t0);
+        if (at === null) draw = false;
+        else drawAt = at;
+      }
+      if (draw) this.tickFps(t0);
       this.syncVideo();
-      this.paintBlur();
+      if (draw) this.paintBlur();
       if (this.auto && !this.calibrating) {
         this.scheduleSounds(now);
         this.autoPlay(game, now);
@@ -655,12 +670,14 @@ export class PlayMode {
       game.update(now);
       if (this.compare.length && !this.online && !this.calibrating) this.stepCompare(now);
       if (this.online && !this.spectating) this.sendOnline(game);
-      this.renderer.draw(game, course, now, info);
-      if (this.firstFrame) {
-        this.firstFrame = false;
-        this.canvasEl.style.visibility = '';
+      if (draw) {
+        this.renderer.draw(game, course, drawAt, info);
+        if (this.firstFrame) {
+          this.firstFrame = false;
+          this.canvasEl.style.visibility = '';
+        }
+        if (this.renderer.broadcast) this.bc.update(drawAt);
       }
-      if (this.renderer.broadcast) this.bc.update(now);
       this.watchGogo(course, now);
       const w = performance.now() - t0;
       P.frames++;
@@ -919,6 +936,9 @@ export class PlayMode {
     R.at = t;
     R.gaps = [];
   }
+
+  /** フレームレート 60 のときの、描くコマの決め方 */
+  private readonly cap = new FrameCap();
 
   /** FPS の表示（0.5 秒ごとに数え直す） */
   private fpsEl: HTMLElement | null = null;

@@ -26,6 +26,7 @@ import { meterAt as meterAtTick, moveBoundary, nudge, removeSection, sectionAtTi
 import { applyGrad, gradValid, type Grad } from './editor/grad';
 import { applySim, tileClip } from './editor/gimmick';
 import { applyStrobe, strobeInfo, strobeN, strobeValid, type StrobeOpts } from './editor/strobe';
+import { FrameCap } from './play/frameCap';
 import { writeCourseBody } from './chart/tjaWrite';
 
 import { DIVISORS, Editor, type Tool } from './editor/editor';
@@ -99,6 +100,8 @@ const settings = {
   broadcast: false,
   /** プレイ中に左上へ FPS を出す */
   showFps: false,
+  /** フレームレートを 60 にする（無制限なら画面の更新ごとに描く） */
+  fps60: false,
   /** プレイ中にコマが落ちるときは、絵の細かさを自動で下げる */
   autoRes: true,
   /** プレイ画面の絵: いつもの / TNDE スキン */
@@ -537,10 +540,15 @@ function pvBuild(now: number) {
   pv = { course, game, events, idx, t: now };
   pvDirty = false;
 }
+/** フレームレート 60 のときの、エディタの見本の描くコマの決め方 */
+const pvCap = new FrameCap();
 function pvFrame(force: boolean) {
   pvSync();
   if (pvBox.classList.contains('hidden')) return;
   const now = playing && view.posTime !== null ? view.posTime : ed.timing.tickToTime(view.pos);
+  // フレームレート 60 のとき: 再生中は、描く時刻を 1/60 秒のコマにそろえ、コマが進んだときだけ描く
+  const cap = settings.fps60 && playing;
+  const want = force;
   if (!pv || pvDirty || now < pv.t - 1e-4) pvBuild(now);
   else if (now > pv.t) {
     const p = pv;
@@ -556,6 +564,12 @@ function pvFrame(force: boolean) {
   }
   if (pvResized) { force = true; pvResized = false; }
   if (!force && performance.now() > pvActiveUntil) return;
+  let drawAt = now;
+  if (cap) {
+    const at = pvCap.next(now, performance.now());
+    if (at === null && !want) return;
+    if (at !== null) drawAt = at;
+  } else pvCap.reset();
   pvRenderer.speed = settings.speed;
   // ネームプレートはプロフィールのとおり（変わったときだけ入れ直す）
   const pfKey = JSON.stringify(settings.profile);
@@ -563,7 +577,7 @@ function pvFrame(force: boolean) {
     pvPlateKey = pfKey;
     pvRenderer.plate = { name: settings.profile.name || 'プレイヤー', title: settings.profile.title, profile: { ...settings.profile } };
   }
-  pvRenderer.draw(pv!.game, pv!.course, now, { title: ed.chart.title, course: ed.course.name, level: ed.course.level });
+  pvRenderer.draw(pv!.game, pv!.course, drawAt, { title: ed.chart.title, course: ed.course.name, level: ed.course.level });
 }
 ed.onChange(() => { pvDirty = true; });
 
@@ -2315,6 +2329,7 @@ function viewRows(heads = false) {
     ${heads ? '<h4 class="st-h">画面</h4>' : ''}
     ${stSwitch('broadcast', '動画用の画面', settings.broadcast)}
     ${stSwitch('showFps', 'FPS を表示', settings.showFps)}
+    <div class="st-row"><span>フレームレート</span><div class="st-seg two">${([['0', '無制限'], ['1', '60']] as const).map(([v, l]) => `<button data-fpscap="${v}" class="${(settings.fps60 ? '1' : '0') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${stSwitch('autoRes', '重いときは画質を下げる', settings.autoRes)}
     <div class="st-row"><span>背景の動画</span><div class="st-seg four">${VIDEO_MODES.map(([v, l]) => `<button data-vmode="${v}" class="${settings.videoMode === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${stRange('videoDim', '全面の明るさ', 0.1, 1, 0.05, settings.videoDim, 100, '%')}
@@ -2375,6 +2390,11 @@ function onHitModeClick(b: HTMLButtonElement) {
   b.parentElement!.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
 }
 
+function onFpsCapClick(b: HTMLButtonElement) {
+  settings.fps60 = b.dataset.fpscap === '1';
+  saveSettings();
+  b.parentElement!.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+}
 /** 背景の動画（全面 / 下だけ / 出さない）のボタン */
 function onVideoFrameClick(b: HTMLButtonElement) {
   settings.videoFrame = b.dataset.vframe === 'black' ? 'black' : 'white';
@@ -2516,6 +2536,8 @@ $('sheetBody').addEventListener('click', (e) => {
   if (v) onVideoModeClick(v);
   const vf = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-vframe]');
   if (vf) onVideoFrameClick(vf);
+  const fc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-fpscap]');
+  if (fc) onFpsCapClick(fc);
   const sk = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-skin]');
   if (sk) onSkinClick(sk);
   const br = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-brmode]');
@@ -3289,6 +3311,8 @@ $('pauseSettings').addEventListener('click', (e) => {
   if (vm) onVideoModeClick(vm);
   const vf = t.closest<HTMLButtonElement>('[data-vframe]');
   if (vf) onVideoFrameClick(vf);
+  const fc = t.closest<HTMLButtonElement>('[data-fpscap]');
+  if (fc) onFpsCapClick(fc);
   const sk = t.closest<HTMLButtonElement>('[data-skin]');
   if (sk) onSkinClick(sk);
   const br = t.closest<HTMLButtonElement>('[data-brmode]');
