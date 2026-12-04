@@ -7,36 +7,37 @@
  */
 export function boostWithLimiter(chs: Float32Array[], sr: number, gain: number, ceiling = 0.95, inPlace = false): Float32Array[] {
   const n = chs[0]?.length ?? 0;
-  // その所で必要な音量（1 = 下げなくてよい）
-  const need = new Float64Array(n);
+  // その所で下げる量（0 = 下げなくてよい、音量は 1 − cut）。曲の長さぶんあるので、音と同じ Float32Array にする
+  // （Float64Array だと音の 2 倍のメモリ）。音量そのものでなく下げる量で持つのは、0 に近い所まで細かく表せて、
+  // 戻りきった所がちょうど 0（= ちょうど gain 倍）になるように
+  const cut = new Float32Array(n);
   let any = false;
   for (let i = 0; i < n; i++) {
     let p = 0;
     for (const c of chs) { const v = Math.abs(c[i]); if (v > p) p = v; }
     const q = p * gain;
-    if (q > ceiling) { need[i] = ceiling / q; any = true; } else need[i] = 1;
+    if (q > ceiling) { cut[i] = 1 - ceiling / q; any = true; }
   }
-  const g = need;
   if (any) {
     // 後ろから: ピークの少し前から下げ始める（ピークで急に下がらないように）
-    const atk = 1 - Math.exp(-1 / (0.003 * sr));
+    const atk = Math.exp(-1 / (0.003 * sr));
     for (let i = n - 2; i >= 0; i--) {
-      let back = g[i + 1] + (1 - g[i + 1]) * atk;
-      if (back > 0.999999) back = 1; // 戻りきったら、ちょうど 1（下げていない所は正確に gain 倍）
-      if (back < g[i]) g[i] = back;
+      let back = cut[i + 1] * atk;
+      if (back < 0.000001) back = 0; // 戻りきったら、ちょうど 0（下げていない所は正確に gain 倍）
+      if (back > cut[i]) cut[i] = back;
     }
     // 前から: 下げたあと、ゆっくり戻す
-    const rel = 1 - Math.exp(-1 / (0.08 * sr));
+    const rel = Math.exp(-1 / (0.08 * sr));
     for (let i = 1; i < n; i++) {
-      let fwd = g[i - 1] + (1 - g[i - 1]) * rel;
-      if (fwd > 0.999999) fwd = 1;
-      if (fwd < g[i]) g[i] = fwd;
+      let fwd = cut[i - 1] * rel;
+      if (fwd < 0.000001) fwd = 0;
+      if (fwd > cut[i]) cut[i] = fwd;
     }
   }
   // inPlace なら渡した配列をそのまま書き換える（曲の長さぶんの配列を新しく作らない）
   return chs.map((c) => {
     const o = inPlace ? c : new Float32Array(n);
-    for (let i = 0; i < n; i++) o[i] = c[i] * gain * g[i];
+    for (let i = 0; i < n; i++) o[i] = c[i] * gain * (1 - cut[i]);
     return o;
   });
 }

@@ -4661,7 +4661,7 @@ function bindTempoDrag(
 /** キャンバスの大きさを画面に合わせる */
 function fitCanvas(cv: HTMLCanvasElement) {
   // 3 倍の画面でも 2 倍で描く（見た目はほぼ同じで、キャンバスのメモリは半分以下）
-  const dpr = Math.min(3, pixelRatio());
+  const dpr = Math.min(2, pixelRatio());
   const W = Math.max(1, cv.clientWidth);
   const H = Math.max(1, cv.clientHeight);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
@@ -5938,24 +5938,37 @@ function renderCutSheet(body: HTMLElement) {
   }));
 }
 
+/**
+ * 並べた音を .ogg にする。曲の長さぶんの配列はこの中だけで持つ（終わったら手放せるように）。
+ * 確認再生と同じ所に書いて使い（メモリを 2 つぶん使わない）、作業用は書いたらすぐ手放す。
+ * トラックを重ねて大きくなった所は、音割れしないようにリミッターで抑える（1 トラックだけなら何もしない）。
+ * リミッターはその配列のまま書き換えるので、書いた後は確認再生には使わない
+ */
+async function encodeArrangement(progress: (p: number) => void): Promise<ArrayBuffer> {
+  const sr = arrSources[0].buf.sampleRate;
+  const multi = new Set(arrState.clips.map((c) => c.track)).size > 1;
+  const shared = arrRenderShared().chs;
+  arrWork = null;
+  if (arrCache) arrCache.key = '';
+  const chs = multi ? boostWithLimiter(shared, sr, 1, 0.99, true) : shared;
+  return pcmToOgg(chs, sr, progress);
+}
+
 /** 反映: 並べた音を .ogg にして音源を入れ替え、譜面の 1 小節目の所に OFFSET を、DEMOSTART もその音の所に合わせる */
 async function applyCut() {
   const a = arrState;
   if (!arrSources.length) return;
   const c0 = a.clips[0];
   if (a.clips.length === 1 && arrSources.length === 1 && c0.pos === 0 && c0.src === 0 && Math.abs(c0.len - a.dur) < 0.002 && !c0.env.length) return; // 変えていない
-  const sr = arrSources[0].buf.sampleRate;
-  // トラックを重ねて大きくなった所は、音割れしないようにリミッターで抑える（1 トラックだけなら何もしない）
-  const multi = new Set(a.clips.map((c) => c.track)).size > 1;
-  // 確認再生と同じ所に書いて使う（メモリを 2 つぶん使わない）。リミッターはその配列のまま書き換えるので、
-  // 書いた後は確認再生には使わない
-  const shared = arrRenderShared().chs;
-  arrWork = null;
-  if (arrCache) arrCache.key = '';
-  const chs = multi ? boostWithLimiter(shared, sr, 1, 0.99, true) : shared;
   try {
     busy('切り貼りした音源を .ogg にしています…', 0);
-    const data = await pcmToOgg(chs, sr, (p) => busy('切り貼りした音源を .ogg にしています…', p));
+    const data = await encodeArrangement((p) => busy('切り貼りした音源を .ogg にしています…', p));
+    // 並べた音・作業用・元の音源はもう使わないので、新しい音源を読む前に手放す
+    // （曲の長さぶんの音をいくつも同時に持つと、iPhone では反映の途中でアプリが落ちる）
+    arrCache = null;
+    arrWork = null;
+    arrSources = [];
+    await audio.loadMusic(null);
     const name = oggName(ed.audio?.name ?? `${safeName(ed.chart.title)}.ogg`);
     const shift = refShift(a.clips, -ed.chart.offset);
     const start = arrangeStart(a.clips);
