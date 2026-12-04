@@ -92,6 +92,22 @@ describe('音源の切り貼り', () => {
     expect(Array.from(out[1])).toEqual([2, 2, 2, 2, 2, 12, 12, 12, 12, 12]);
   });
 
+  it('長めの書き先・前の中身が残った作業用を渡して使い回しても、同じ音になる', () => {
+    const main = [new Float32Array(10).fill(1), new Float32Array(10).fill(2)];
+    const other = [new Float32Array(10).fill(10)];
+    const cs = [clip(0, 1, 0), clip(0, 0.5, 0.5, [], 1, 1)];
+    const big = [new Float32Array(14), new Float32Array(14)];
+    const work = [new Float32Array(14).fill(99), new Float32Array(14).fill(99)];
+    const out = big.map((b) => b.subarray(0, 10));
+    renderClips([main, other], 10, cs, out, work);
+    expect(Array.from(out[0])).toEqual([1, 1, 1, 1, 1, 11, 11, 11, 11, 11]);
+    expect(Array.from(out[1])).toEqual([2, 2, 2, 2, 2, 12, 12, 12, 12, 12]);
+    expect(Array.from(big[0].subarray(10))).toEqual([0, 0, 0, 0]);
+    // 足りない作業用は使わない（自分で作る）
+    const out2 = renderClips([main, other], 10, cs, undefined, [new Float32Array(3), new Float32Array(3)]);
+    expect(Array.from(out2[0])).toEqual([1, 1, 1, 1, 1, 11, 11, 11, 11, 11]);
+  });
+
   it('トラックを指定して上のクリップを探す。譜面の頭のずれは譜面の音源のクリップだけで決める', () => {
     const cs = [clip(0, 10, 0), clip(0, 10, 2, [], 1, 1)];
     expect(clipAt(cs, 5, 0)).toBe(0);

@@ -1771,8 +1771,14 @@ function openSheet(kind: SheetKind) {
 }
 /** 切り貼りで使う音源（0 = 譜面の音源、ほかは足した音源） */
 let arrSources: ArrSource[] = [];
-/** 切り貼りの確認再生用に作った音（並べ方が同じなら使い回す） */
+/**
+ * 切り貼りの確認再生・反映で並べた音を書く所（並べ方が同じなら作り直さない）。
+ * 曲の長さぶんあるので、並べ方が変わっても新しく作らずに上書きする（足りないときだけ作り直す）。
+ * 編集して再生するたびに作ると、iPhone では古いものがすぐに片付かずに溜まって、アプリが落ちる
+ */
 let arrCache: { key: string; buf: AudioBuffer } | null = null;
+/** トラックを重ねるときの作業用（arrCache と同じく使い回す） */
+let arrWork: Float32Array[] | null = null;
 
 /**
  * 画面から外したキャンバスのメモリをすぐ空ける。
@@ -1812,6 +1818,7 @@ function closeSheet() {
   stopArrPlay();
   // 切り貼りで作った音・足した音源（曲の長さぶん）は持ち続けない
   arrCache = null;
+  arrWork = null;
   if (sheet === 'cut') arrSources = [];
   // 閉じた画面のキャンバスも空ける
   $('sheetBody').querySelectorAll('canvas').forEach(releaseCanvas);
@@ -4961,6 +4968,7 @@ function openCut() {
     undo: [], redo: [], gridMenu: false, markHold: false, cutDrag: -1, tool: 'move',
   });
   arrCache = null;
+  arrWork = null;
   openSheet('cut');
 }
 
@@ -5048,8 +5056,38 @@ function arrQuantize(t: number, tol: number, except = -1, withMark = true): numb
   return e !== t && Math.abs(e - t) < gd ? e : g;
 }
 
-/** 並べた音（チャンネルごと） */
-const arrRender = () => renderClips(arrSources.map((s) => bufferChannels(s.buf)), arrSources[0].buf.sampleRate, arrState.clips);
+/**
+ * 並べた音を arrCache に書いて（並べ方が変わっていなければ前のまま）、その音と、チャンネルごとの中身（長さ n）を返す。
+ * 入れ物は少し長めに作り、後ろは無音（再生は並べた長さで止める）
+ */
+function arrRenderShared(): { buf: AudioBuffer; chs: Float32Array[] } {
+  const sr = arrSources[0].buf.sampleRate;
+  const srcs = arrSources.map((s) => bufferChannels(s.buf));
+  const { n, nch } = renderSize(srcs, sr, arrState.clips);
+  const key = JSON.stringify(arrState.clips) + arrSources.length;
+  const view = (b: AudioBuffer) => Array.from({ length: nch }, (_, i) => b.getChannelData(i).subarray(0, n));
+  if (arrCache?.key === key) return { buf: arrCache.buf, chs: view(arrCache.buf) };
+  let b = arrCache?.buf;
+  if (!b || b.numberOfChannels !== nch || b.length < n) {
+    // 足りないときだけ作り直す（前のものを先に手放す）
+    arrCache = null;
+    b = audio.ctx.createBuffer(nch, Math.ceil(n * 1.2), sr);
+  } else {
+    for (let i = 0; i < nch; i++) b.getChannelData(i).fill(0);
+  }
+  arrCache = { key, buf: b };
+  let work: Float32Array[] | undefined;
+  if (new Set(arrState.clips.map((c) => c.track)).size > 1) {
+    if (!arrWork || arrWork.length < nch || arrWork[0].length < n) {
+      arrWork = null;
+      arrWork = Array.from({ length: nch }, () => new Float32Array(Math.ceil(n * 1.2)));
+    }
+    work = arrWork;
+  }
+  const chs = view(b);
+  renderClips(srcs, sr, arrState.clips, chs, work);
+  return { buf: b, chs };
+}
 
 function stopArrPlay() {
   if (!arrPlay.on) return;
@@ -5061,20 +5099,10 @@ async function startArrPlay(from: number) {
   if (!arrSources.length) return;
   stopPlayback();
   stopArrPlay();
-  const key = JSON.stringify(arrState.clips) + arrSources.length;
-  if (!arrCache || arrCache.key !== key) {
-    // 前に作った音を先に手放してから作る（曲の長さぶんの音を 2 つ同時に持たない）。
-    // 鳴らす音（AudioBuffer）の中に直接書くので、コピーも作らない
-    arrCache = null;
-    const sr = arrSources[0].buf.sampleRate;
-    const srcs = arrSources.map((s) => bufferChannels(s.buf));
-    const { n, nch } = renderSize(srcs, sr, arrState.clips);
-    const b = audio.ctx.createBuffer(nch, n, sr);
-    renderClips(srcs, sr, arrState.clips, Array.from({ length: nch }, (_, i) => b.getChannelData(i)));
-    arrCache = { key, buf: b };
-  }
+  // 鳴らす音（AudioBuffer）の中に直接書くので、コピーも作らない
+  const { buf } = arrRenderShared();
   const origin = arrangeStart(arrState.clips);
-  await audio.startAt(from - origin, 1, arrCache.buf);
+  await audio.startAt(from - origin, 1, buf);
   Object.assign(arrPlay, { on: true, until: arrangeLength(arrState.clips), origin });
 }
 function tickArrPlay() {
@@ -5919,9 +5947,12 @@ async function applyCut() {
   const sr = arrSources[0].buf.sampleRate;
   // トラックを重ねて大きくなった所は、音割れしないようにリミッターで抑える（1 トラックだけなら何もしない）
   const multi = new Set(a.clips.map((c) => c.track)).size > 1;
-  // 確認再生用に作った音は手放してから作る（メモリを 2 つぶん使わない）。リミッターはその配列のまま書き換える
-  arrCache = null;
-  const chs = multi ? boostWithLimiter(arrRender(), sr, 1, 0.99, true) : arrRender();
+  // 確認再生と同じ所に書いて使う（メモリを 2 つぶん使わない）。リミッターはその配列のまま書き換えるので、
+  // 書いた後は確認再生には使わない
+  const shared = arrRenderShared().chs;
+  arrWork = null;
+  if (arrCache) arrCache.key = '';
+  const chs = multi ? boostWithLimiter(shared, sr, 1, 0.99, true) : shared;
   try {
     busy('切り貼りした音源を .ogg にしています…', 0);
     const data = await pcmToOgg(chs, sr, (p) => busy('切り貼りした音源を .ogg にしています…', p));

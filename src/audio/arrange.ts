@@ -168,14 +168,15 @@ export function renderSize(sources: Float32Array[][], sr: number, clips: Clip[])
 /**
  * 並べた音を作る。out を渡すと、そこ（0 で埋まった、renderSize の大きさの配列）に書く。
  * 曲の長さぶんの配列はとても大きい（3 分のステレオで約 70MB）ので、余計に作らない:
- * トラックが 1 つなら out に直接、2 つ以上なら作業用を 1 組だけ使い回して足していく
+ * トラックが 1 つなら out に直接、2 つ以上なら作業用を 1 組だけ使い回して足していく。
+ * work を渡すと、その配列（renderSize の大きさ以上）を作業用に使う（呼ぶたびに作らない）
  */
-export function renderClips(sources: Float32Array[][], sr: number, clips: Clip[], outArg?: Float32Array[]): Float32Array[] {
+export function renderClips(sources: Float32Array[][], sr: number, clips: Clip[], outArg?: Float32Array[], work?: Float32Array[]): Float32Array[] {
   const origin = arrangeStart(clips);
   const { n, nch } = renderSize(sources, sr, clips);
   const out = outArg ?? Array.from({ length: nch }, () => new Float32Array(n));
   const tracks = [...new Set(clips.map((c) => c.track))].sort((x, y) => x - y);
-  let tb: Float32Array[] | null = null;
+  let tb: Float32Array[] | null = work && work.length >= nch && work.every((w) => w.length >= n) ? work : null;
   for (const tr of tracks) {
     const mine = clips.filter((c) => c.track === tr);
     if (tracks.length === 1) {
