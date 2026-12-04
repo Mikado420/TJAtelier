@@ -1149,7 +1149,8 @@ gimMenu.addEventListener('click', (e) => {
     openSheet('sim');
   } else if (k === 'strobe') {
     const n = strobeN(ed.timing.bpmAt(ed.sel.start), strobeLast.fps > 0 ? strobeLast.fps : 60);
-    strobeEdit = { start: ed.sel.start, end: ed.sel.end, o: { ...strobeLast, from: n, to: n } };
+    const v = strobeLast.mode === 'count' ? 1 : n;
+    strobeEdit = { start: ed.sel.start, end: ed.sel.end, o: { ...strobeLast, from: v, to: v } };
     openSheet('strobe');
   } else if (k === 'fill' && ed.clip) {
     gimEdit = { kind: 'fill', start: ed.sel.start, end: ed.sel.end, digits: 3, fill: 'replace' };
@@ -1271,8 +1272,13 @@ function renderStrobeSheet(body: HTMLElement) {
     const chips: string[] = [];
     if (info) {
       chips.push(info.ns.map((n) => `1/${n}`).join('・'));
-      const [c0, c1] = info.count.map(fmt);
-      chips.push(c0 === c1 ? `${c0}本` : `${c0} → ${c1}本`);
+      if (o.mode === 'count') {
+        const [v0, v1] = info.scroll.map((v) => String(Number(v.toFixed(Math.min(6, o.digits)))));
+        chips.push(v0 === v1 ? `#SCROLL ${v0}` : `#SCROLL ${v0} → ${v1}`);
+      } else {
+        const [c0, c1] = info.count.map(fmt);
+        chips.push(c0 === c1 ? `${c0}本` : `${c0} → ${c1}本`);
+      }
       const [d0, d1] = info.drift.map((d) => d.toFixed(1));
       chips.push(d0 === d1 ? `ずれ ${d0}px` : `ずれ ${d0} → ${d1}px`);
       if (info.delay) chips.push('#DELAY');
@@ -1298,7 +1304,19 @@ function renderStrobeSheet(body: HTMLElement) {
   body.querySelectorAll<HTMLButtonElement>('[data-sset]').forEach((b) => b.addEventListener('click', () => {
     const key = b.dataset.sset!;
     if (key === 'kind') o.kind = b.dataset.v as StrobeOpts['kind'];
-    if (key === 'mode') o.mode = b.dataset.v as StrobeOpts['mode'];
+    if (key === 'mode') {
+      const m = b.dataset.v as StrobeOpts['mode'];
+      // 本数とほかを切り替えたら、開始値・終了値を #SCROLL ⇔ 本数（N ÷ 値）に直す
+      if ((m === 'count') !== (o.mode === 'count')) {
+        const n = strobeN(ed.timing.bpmAt(st.start), o.fps > 0 ? o.fps : 60);
+        const conv = (v: number) => (v ? Number((n / v).toFixed(3)) : v);
+        o.from = conv(o.from);
+        o.to = conv(o.to);
+        body.querySelector<HTMLInputElement>('input[data-s="from"]')!.value = String(o.from);
+        body.querySelector<HTMLInputElement>('input[data-s="to"]')!.value = String(o.to);
+      }
+      o.mode = m;
+    }
     body.querySelectorAll<HTMLButtonElement>(`[data-sset="${key}"]`).forEach((x) => x.classList.toggle('primary', x === b));
     preview();
   }));

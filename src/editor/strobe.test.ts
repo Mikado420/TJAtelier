@@ -67,13 +67,14 @@ describe('ストロボ', () => {
     expect(noteTimes(ch)).toEqual(before);
   });
 
-  it('グラデ（本数）: 見える本数が一定の割合で減る', () => {
+  it('本数: 開始値・終了値は見える本数。#SCROLL = N ÷ 本数で、本数は等差', () => {
     const ch = parseTJA(`${head}1000000000000000,\n#END\n`);
     const c = ch.courses[0];
-    applyStrobe(c, 0, M, 120, opt({ from: 60, to: 120, mode: 'count', digits: 6 }));
+    applyStrobe(c, 0, M, 120, opt({ from: 2, to: 1, mode: 'count', digits: 6 }));
     const vs = c.events.filter((e) => e.kind === 'scroll').map((e) => (e as { value: number }).value);
-    // 左の端の音符（元の値 1）を除いて、本数（N ÷ #SCROLL）は等差
+    // 左の端の音符（元の値 1）と、後ろで戻す値を除く
     const ks = vs.slice(1, -1).map((v) => 120 / v);
+    expect(ks[ks.length - 1]).toBeCloseTo(1, 6);
     const d1 = ks[1] - ks[0];
     const d2 = ks[ks.length - 1] - ks[ks.length - 2];
     expect(d1).toBeCloseTo(d2, 6);

@@ -25,6 +25,7 @@ export type StrobeMode = 'linear' | 'geometric' | 'count';
 export interface StrobeOpts {
   kind: StrobeKind;
   fps: number;
+  /** 開始値・終了値（等差・等比は #SCROLL の値。本数は見える本数で、#SCROLL = N ÷ 本数） */
   from: number;
   to: number;
   mode: StrobeMode;
@@ -42,16 +43,17 @@ export const strobeN = (bpm: number, fps: number) => Math.max(1, Math.round((240
 
 export function strobeValid(o: StrobeOpts): boolean {
   if (!(o.fps > 0) || !Number.isFinite(o.from) || !Number.isFinite(o.to) || !o.from || !o.to) return false;
-  if (o.mode !== 'linear' && !(o.from * o.to > 0)) return false;
+  if (o.mode === 'geometric' && !(o.from * o.to > 0)) return false;
+  if (o.mode === 'count' && !(o.from > 0 && o.to > 0)) return false;
   return true;
 }
 
-/** 進み具合 t（0〜1）の #SCROLL */
-export function strobeScroll(o: Pick<StrobeOpts, 'from' | 'to' | 'mode'>, t: number): number {
+/** 進み具合 t（0〜1）の #SCROLL（n: その所の N。本数のときだけ使う） */
+export function strobeScroll(o: Pick<StrobeOpts, 'from' | 'to' | 'mode'>, t: number, n: number): number {
   const { from: a, to: b } = o;
+  if (o.mode === 'count') return n / (a + (b - a) * t);
   if (a === b) return a;
   if (o.mode === 'geometric') return a * Math.pow(b / a, t);
-  if (o.mode === 'count') return 1 / (1 / a + (1 / b - 1 / a) * t);
   return a + (b - a) * t;
 }
 
@@ -120,6 +122,8 @@ export interface StrobeInfo {
   frames: number;
   /** 見える本数（始め・終わり） */
   count: [number, number];
+  /** #SCROLL（始め・終わり） */
+  scroll: [number, number];
   /** 1 コマのずれ（px。始め・終わり） */
   drift: [number, number];
 }
@@ -130,12 +134,15 @@ export function strobeInfo(c: ECourse, start: number, end: number, baseBpm: numb
   if (!segs.length) return null;
   const s0 = segs[0];
   const s1 = segs[segs.length - 1];
+  const v0 = strobeScroll(o, 0, s0.n);
+  const v1 = strobeScroll(o, 1, s1.n);
   return {
     ns: [...new Set(segs.map((s) => s.n))],
     delay: strobeNeedsDelay(c, start, end),
     frames: segs.reduce((k, s) => k + s.frames, 0),
-    count: [strobeCount(s0.n, o.from), strobeCount(s1.n, o.to)],
-    drift: [strobeDrift(s0.bpm, o.fps, o.from), strobeDrift(s1.bpm, o.fps, o.to)],
+    count: [strobeCount(s0.n, v0), strobeCount(s1.n, v1)],
+    scroll: [v0, v1],
+    drift: [strobeDrift(s0.bpm, o.fps, v0), strobeDrift(s1.bpm, o.fps, v1)],
   };
 }
 
@@ -265,7 +272,7 @@ export function applyStrobe(c: ECourse, start: number, end: number, baseBpm: num
       const at = tick + f * len;
       const keepOrig = !delay && i === 0 && edgeStart;
       if (!keepOrig) {
-        const v = round(strobeScroll(o, total > 1 ? i / (total - 1) : 0), o.digits);
+        const v = round(strobeScroll(o, total > 1 ? i / (total - 1) : 0, s.n), o.digits);
         if (v !== prevScroll) { newEv.push({ tick: at, kind: 'scroll', value: v }); prevScroll = v; }
       } else {
         edgeAt = at;
