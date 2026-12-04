@@ -116,10 +116,47 @@ function fromBase64(s) {
   return out;
 }
 
+/**
+ * 日本語などの名前は、new File(フォルダ, 名前) で作ると「%E3%82%A2…」（URL の書き方）のままの名前になり、
+ * 共有した先（Discord など）にもその名前で届く。英数字だけの仮の名前で作り、書き終えてから rename で付け替える
+ */
+const plainName = (name) => /^[A-Za-z0-9._()\[\]-]*$/.test(name);
+function tempName(name) {
+  const ext = /\.[A-Za-z0-9]{1,8}$/.exec(name);
+  return `f-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext ? ext[0] : ''}`;
+}
+/** 書き終えたファイルに本当の名前を付ける（付けられなければ仮の名前のまま） */
+function giveName(file, name) {
+  if (plainName(name) || file.name === name) return file;
+  try {
+    file.rename(name);
+  } catch {
+    // 仮の名前のまま共有する（% の形の名前よりはよい）
+  }
+  return file;
+}
+
+/** 前に共有した小さいファイルのフォルダ（次に共有するときに消す） */
+let lastShareDir = null;
 /** Web 版から届いたファイルを保存して、共有シート（「ファイルに保存」など）を開く */
 async function saveAndShare(name, mime, b64) {
   const safe = String(name || 'file').replace(/[\\/:*?"<>|]+/g, '_');
-  const file = new File(Paths.cache, safe);
+  try {
+    if (lastShareDir && lastShareDir.exists) lastShareDir.delete();
+  } catch {
+    // 消せなくてもよい
+  }
+  lastShareDir = null;
+  // 毎回、新しいフォルダに作る（同じ名前のファイルが残っていても付け替えられるように）
+  let file;
+  try {
+    const dir = new Directory(Paths.cache, `share-${Date.now()}`);
+    dir.create();
+    lastShareDir = dir;
+    file = new File(dir, plainName(safe) ? safe : tempName(safe));
+  } catch {
+    file = new File(Paths.cache, tempName(safe));
+  }
   try {
     if (file.exists) file.delete();
   } catch {
@@ -127,6 +164,7 @@ async function saveAndShare(name, mime, b64) {
   }
   file.create();
   file.write(fromBase64(b64));
+  giveName(file, safe);
   await Sharing.shareAsync(file.uri, { mimeType: mime, dialogTitle: safe });
 }
 
@@ -153,9 +191,9 @@ function openStream(name) {
   try {
     const dir = new Directory(Paths.cache, `rec-${Date.now()}`);
     dir.create();
-    file = new File(dir, safe);
+    file = new File(dir, plainName(safe) ? safe : tempName(safe));
   } catch {
-    file = new File(Paths.cache, `${Date.now()}-${safe}`);
+    file = new File(Paths.cache, tempName(safe));
   }
   file.create();
   // 届いた base64 を JS でバイト列にして、開いたファイルの続きに書き足す（どれも同じやり方で、確実に）
@@ -430,6 +468,7 @@ export default function App() {
           fail(m.id, new Error(`書き込めませんでした（${got} / ${st.size}）`));
           return;
         }
+        giveName(st.file, st.safe);
         ack(m.id, 'end');
         // 先に受け取っておくだけ（「動画を保存」を押したときに fileShow で開く）
         if (m.defer) {
