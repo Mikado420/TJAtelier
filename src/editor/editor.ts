@@ -7,6 +7,7 @@ import type { AudioFile } from '../io/load';
 import { applyGrad, applyGradBranches, gradMatches, markPins, markPinsBranches, type Grad } from './grad';
 import { DelayLanes } from './delayLanes';
 import { applySim, flipNotes, tileClip } from './gimmick';
+import { applyStrobe, type StrobeOpts } from './strobe';
 
 /** scroll = #SCROLL（1 か所をタップ×2 でその位置だけ、2 か所でグラデ）、bpm = #BPMCHANGE、measure = #MEASURE */
 export type Tool = NoteType | 'erase' | 'gogo' | 'scroll' | 'bpm' | 'measure' | 'select';
@@ -707,6 +708,18 @@ export class Editor {
     let n = 0;
     this.mutate(() => { n = applySim(this.course, s.start, s.end, this.chart.bpm, digits); });
     return n;
+  }
+
+  /** ストロボ: 選んでいる範囲に置く（分岐の譜面も、難易度の譜面そのものにまとめて置く） */
+  strobeSelection(o: StrobeOpts): { delay: boolean; frames: number } | null {
+    const s = this.sel;
+    if (!s) return null;
+    let r: { delay: boolean; frames: number } | null = null;
+    this.mutate(() => {
+      this.path = null;
+      r = applyStrobe(this.mainCourse, s.start, s.end, this.chart.bpm, o);
+    });
+    return r;
   }
 
   /** 敷き詰め: コピーした範囲を、選んでいる範囲に繰り返して置く */

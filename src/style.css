@@ -636,6 +636,12 @@ html:has(body.tja-open), body.tja-open { background: #020810; }
   padding-right: 2px;
 }
 .grad-form h3 { margin: 6px 0 0; }
+.stb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+.field.stb-f { flex-direction: column; align-items: stretch; gap: 3px; }
+.field.stb-f > span { width: auto; }
+.stb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.stb-chips:empty { display: none; }
+.stb-chips span { padding: 3px 10px; border: 1px solid var(--accent); font-size: 13px; font-variant-numeric: tabular-nums; }
 .grad-seg button { white-space: nowrap; padding: 8px 4px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
 .grad-err { margin: 0; color: #ff8a7a; font-size: 12px; }
 .grad-err:empty { display: none; }

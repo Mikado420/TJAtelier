@@ -6,7 +6,7 @@ import { loadBest, saveBest } from './home/home';
 import { canNativeSave, nativeAppVersion, nativeSave, onNativeSaveError } from './io/nativeSave';
 import './style.css';
 import { AudioEngine, type HitSound } from './audio/audio';
-import { beatTicks, branchPath, COURSE_NAMES, contentEnd, FORCE_COND, forcedOf, preMeasureOf, newChart, parseScroll, type BranchNo, type EBranch, scrollText, sortCourse, toPlayable, TPB, type EChart, type ECourse, type EEvent, type ENote } from './chart/model';
+import { beatTicks, branchPath, COURSE_NAMES, contentEnd, FORCE_COND, forcedOf, measureAt, measures, preMeasureOf, newChart, parseScroll, type BranchNo, type EBranch, scrollText, sortCourse, toPlayable, TPB, type EChart, type ECourse, type EEvent, type ENote } from './chart/model';
 import { parseTJA } from './chart/tja';
 import { tjaText } from './chart/tjaPatch';
 import { tjaGutterHtml, tjaLinesHtml, tjaMarks } from './editor/tjaHighlight';
@@ -25,6 +25,7 @@ import { analyzeTempo, computeMeters, planBars, planBeatTimes, planTimeAt, tempo
 import { meterAt as meterAtTick, moveBoundary, nudge, removeSection, sectionAtTime, sections as editSections, setBpm, setEnd, setMeter, setStart, shiftDownbeat, splitAt, tickAtTime } from './editor/tempoEdit';
 import { applyGrad, gradValid, type Grad } from './editor/grad';
 import { applySim, tileClip } from './editor/gimmick';
+import { applyStrobe, strobeInfo, strobeN, strobeValid, type StrobeOpts } from './editor/strobe';
 import { writeCourseBody } from './chart/tjaWrite';
 
 import { DIVISORS, Editor, type Tool } from './editor/editor';
@@ -1146,6 +1147,10 @@ gimMenu.addEventListener('click', (e) => {
   } else if (k === 'sim') {
     gimEdit = { kind: 'sim', start: ed.sel.start, end: ed.sel.end, digits: 3, fill: 'replace' };
     openSheet('sim');
+  } else if (k === 'strobe') {
+    const n = strobeN(ed.timing.bpmAt(ed.sel.start), strobeLast.fps > 0 ? strobeLast.fps : 60);
+    strobeEdit = { start: ed.sel.start, end: ed.sel.end, o: { ...strobeLast, from: n, to: n } };
+    openSheet('strobe');
   } else if (k === 'fill' && ed.clip) {
     gimEdit = { kind: 'fill', start: ed.sel.start, end: ed.sel.end, digits: 3, fill: 'replace' };
     openSheet('fill');
@@ -1219,6 +1224,103 @@ function renderGimSheet(body: HTMLElement) {
       toast(sim ? `${n} か所に #SCROLL を置きました` : `${n} 個置きました`);
     }
     gimEdit = null;
+    closeSheet();
+    updateSelBar();
+    view.invalidate();
+  }));
+  preview();
+}
+
+// ---------- ストロボ ----------
+
+/** 前に使った設定（種類・fps・付け方・桁数を次も使う） */
+let strobeLast: StrobeOpts = { kind: 'bar', fps: 60, from: 0, to: 0, mode: 'linear', digits: 3 };
+let strobeEdit: { start: number; end: number; o: StrobeOpts } | null = null;
+
+function renderStrobeSheet(body: HTMLElement) {
+  const st = strobeEdit!;
+  const o = st.o;
+  $('sheetTitle').textContent = 'ストロボ';
+  const seg = (key: string, items: [string, string][], cur: string) =>
+    `<div class="btns grad-seg" style="grid-template-columns: repeat(${items.length}, minmax(0, 1fr))">${items.map(([v, label]) => `<button data-sset="${key}" data-v="${v}" class="${v === cur ? 'primary' : ''}">${label}</button>`).join('')}</div>`;
+  const inp = (key: string, label: string, v: number) =>
+    `<label class="field stb-f"><span>${label}</span><input type="text" inputmode="decimal" autocapitalize="off" autocomplete="off" data-s="${key}" value="${v}"></label>`;
+  body.innerHTML = `
+    <div class="grad-layout">
+      <div class="grad-form">
+        ${seg('kind', [['bar', '小節線'], ['roll', '連打'], ['bigRoll', '大連打']], o.kind)}
+        <div class="stb-grid">${inp('fps', 'fps', o.fps)}${inp('digits', '小数の桁数', o.digits)}${inp('from', '開始値', o.from)}${inp('to', '終了値', o.to)}</div>
+        ${seg('mode', [['linear', '等差'], ['geometric', '等比'], ['count', '本数']], o.mode)}
+        <div class="stb-chips" id="stbChips"></div>
+        <div class="btns">
+          <button data-sact="cancel">やめる</button>
+          <button data-sact="ok" class="primary">置く</button>
+        </div>
+      </div>
+      <div class="grad-tja">
+        <div class="grad-tja-head" id="stbHead"></div>
+        <pre id="gradTja"></pre>
+      </div>
+    </div>`;
+  const ok = body.querySelector<HTMLButtonElement>('[data-sact="ok"]')!;
+  const fmt = (v: number) => String(Math.round(v * 10) / 10);
+  const preview = () => {
+    const info = strobeValid(o) ? strobeInfo(ed.mainCourse, st.start, st.end, ed.chart.bpm, o) : null;
+    const can = !!info && info.frames > 0;
+    ok.disabled = !can;
+    const chips: string[] = [];
+    if (info) {
+      chips.push(info.ns.map((n) => `1/${n}`).join('・'));
+      const [c0, c1] = info.count.map(fmt);
+      chips.push(c0 === c1 ? `${c0}本` : `${c0} → ${c1}本`);
+      const [d0, d1] = info.drift.map((d) => d.toFixed(1));
+      chips.push(d0 === d1 ? `ずれ ${d0}px` : `ずれ ${d0} → ${d1}px`);
+      if (info.delay) chips.push('#DELAY');
+    }
+    body.querySelector<HTMLElement>('#stbChips')!.innerHTML = chips.map((t) => `<span>${esc(t)}</span>`).join('');
+    const pre = body.querySelector<HTMLElement>('#gradTja')!;
+    const headEl = body.querySelector<HTMLElement>('#stbHead')!;
+    if (!can) { pre.textContent = ''; headEl.textContent = ''; return; }
+    const c = JSON.parse(JSON.stringify(ed.mainCourse)) as ECourse;
+    const ms = measures(c, st.end + TPB * 16);
+    const m1 = measureAt(ms, st.start);
+    const m2 = measureAt(ms, st.end);
+    const meOld = m2.start === st.end ? st.end : m2.start + m2.length;
+    const before = c.events.length;
+    applyStrobe(c, st.start, st.end, ed.chart.bpm, o);
+    // ストロボの区間の後ろ（元の次の小節の頭）まで見せる
+    const added = c.events.slice(before);
+    const last = Math.max(meOld, ...added.map((e) => e.tick));
+    const html = rangeTjaPreview(c, m1.start, Math.max(m1.start, last - 1));
+    pre.innerHTML = html;
+    headEl.textContent = m1.index === m2.index ? `${m1.index + 1}` : `${m1.index + 1}〜${m2.index + 1}`;
+  };
+  body.querySelectorAll<HTMLButtonElement>('[data-sset]').forEach((b) => b.addEventListener('click', () => {
+    const key = b.dataset.sset!;
+    if (key === 'kind') o.kind = b.dataset.v as StrobeOpts['kind'];
+    if (key === 'mode') o.mode = b.dataset.v as StrobeOpts['mode'];
+    body.querySelectorAll<HTMLButtonElement>(`[data-sset="${key}"]`).forEach((x) => x.classList.toggle('primary', x === b));
+    preview();
+  }));
+  body.querySelectorAll<HTMLInputElement>('input[data-s]').forEach((inp) => inp.addEventListener('input', () => {
+    const key = inp.dataset.s as 'fps' | 'digits' | 'from' | 'to';
+    const v = Number(inp.value.trim());
+    if (inp.value.trim() === '' || !Number.isFinite(v)) { ok.disabled = true; return; }
+    if (key === 'digits') o.digits = Math.max(0, Math.min(6, Math.round(v)));
+    else o[key] = v;
+    preview();
+  }));
+  body.querySelectorAll<HTMLButtonElement>('[data-sact]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.sact === 'ok') {
+      if (b.disabled) return;
+      const keep = ed.sel;
+      ed.sel = { start: st.start, end: st.end };
+      const r = ed.strobeSelection(o);
+      ed.sel = keep;
+      strobeLast = { ...o };
+      if (r) toast(`${r.frames} コマ置きました`);
+    }
+    strobeEdit = null;
     closeSheet();
     updateSelBar();
     view.invalidate();
@@ -1747,7 +1849,7 @@ function toggleBigAtPos() {
 
 // ---------- シート ----------
 
-type SheetKind = 'info' | 'settings' | 'events' | 'grad' | 'sim' | 'fill' | 'point' | 'evlist' | 'tempo' | 'cut' | 'gpick' | 'analysis' | 'branch';
+type SheetKind = 'info' | 'settings' | 'events' | 'grad' | 'sim' | 'fill' | 'strobe' | 'point' | 'evlist' | 'tempo' | 'cut' | 'gpick' | 'analysis' | 'branch';
 let sheet: SheetKind | null = null;
 
 function openSheet(kind: SheetKind) {
@@ -1758,7 +1860,7 @@ function openSheet(kind: SheetKind) {
   // TJA の画面は縦いっぱいに使う
   $('sheet').classList.toggle('tja', kind === 'events');
   // グラデの設定は縦いっぱい・横広めで、左に設定、右に .tja の書き方
-  $('sheet').classList.toggle('grad', kind === 'grad' || kind === 'sim' || kind === 'fill' || kind === 'branch');
+  $('sheet').classList.toggle('grad', kind === 'grad' || kind === 'sim' || kind === 'fill' || kind === 'strobe' || kind === 'branch');
   // BPM・OFFSET の画面は画面いっぱい
   $('sheet').classList.toggle('tempo', kind === 'tempo' || kind === 'cut');
   // 譜面情報は縦いっぱい・横広め
@@ -1835,7 +1937,7 @@ function refreshSheet() {
   if ($('sheetBody').contains(document.activeElement) && (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement)) return;
   // TJA のテキストは書き換え中かもしれないので、譜面が変わっても勝手に描き直さない
   if (sheet === 'events' && document.getElementById('tjaText')) return;
-  if (sheet === 'grad' || sheet === 'sim' || sheet === 'fill' || sheet === 'point' || sheet === 'tempo' || sheet === 'cut' || sheet === 'gpick' || sheet === 'analysis' || sheet === 'branch') return;
+  if (sheet === 'grad' || sheet === 'sim' || sheet === 'fill' || sheet === 'strobe' || sheet === 'point' || sheet === 'tempo' || sheet === 'cut' || sheet === 'gpick' || sheet === 'analysis' || sheet === 'branch') return;
   if (sheet === 'evlist') { renderSheet(); return; }
   renderSheet();
 }
@@ -1866,8 +1968,8 @@ function renderSheet() {
   // TNDE スキンのときの設定画面（本家のコンフィグ画面の素材で着せ替える）
   $('sheet').classList.toggle('tnde-set', sheet === 'settings' && settings.skin === 'tnde');
   $('sheet').classList.toggle('tnde-an', sheet === 'analysis' && settings.skin === 'tnde');
-  $('sheet').classList.toggle('tnde-gr', (sheet === 'grad' || sheet === 'sim' || sheet === 'fill' || sheet === 'branch') && settings.skin === 'tnde');
-  $('sheet').classList.toggle('tnde-b', settings.skin === 'tnde' && !!sheet && !['settings', 'analysis', 'grad', 'sim', 'fill', 'branch'].includes(sheet));
+  $('sheet').classList.toggle('tnde-gr', (sheet === 'grad' || sheet === 'sim' || sheet === 'fill' || sheet === 'strobe' || sheet === 'branch') && settings.skin === 'tnde');
+  $('sheet').classList.toggle('tnde-b', settings.skin === 'tnde' && !!sheet && !['settings', 'analysis', 'grad', 'sim', 'fill', 'strobe', 'branch'].includes(sheet));
   if (sheet === 'info') {
     $('sheetTitle').textContent = '曲・難易度の情報';
     const c = ed.chart;
@@ -1958,6 +2060,8 @@ function renderSheet() {
     renderGradSheet(body);
   } else if ((sheet === 'sim' || sheet === 'fill') && gimEdit) {
     renderGimSheet(body);
+  } else if (sheet === 'strobe' && strobeEdit) {
+    renderStrobeSheet(body);
   } else if (sheet === 'gpick' && gradPick) {
     renderGradPickSheet(body);
   } else if (sheet === 'analysis' && analysisOf) {
@@ -3623,8 +3727,9 @@ function rangeTjaPreview(c: ECourse, start: number, end: number): string {
   sortCourse(c);
   const text = ['#START', ...writeCourseBody(c), '#END'].join('\n');
   const marks = tjaMarks(text);
-  const a = ed.measureOf(start).index + 1;
-  const b = ed.measureOf(end).index + 1;
+  const ms = measures(c, Math.max(0, end));
+  const a = measureAt(ms, Math.max(0, start)).index + 1;
+  const b = measureAt(ms, Math.max(0, end)).index + 1;
   const n = marks.lineStarts.length;
   const lineText = (li: number) => text.slice(marks.lineStarts[li], li + 1 < n ? marks.lineStarts[li + 1] - 1 : text.length).trim();
   // 小節の最初の行と、その前に並ぶ命令の行（#SCROLL など）から
