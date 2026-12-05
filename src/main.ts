@@ -1758,6 +1758,7 @@ window.addEventListener('keydown', (e) => {
     settings.metronome = !settings.metronome;
     saveSettings();
     updateHeader();
+    toast(settings.metronome ? 'メトロノーム ON' : 'メトロノーム OFF');
     return;
   }
   if (e.code === 'End') { move(songEndTick() - ed.snapView(view.pos)); return; }
