@@ -41,6 +41,8 @@
 - vite の出力ファイル名にハッシュを付けない（端末に残った古い `index.html` が起動のロゴで止まる。`vite.config.ts`・`src/update.ts`）
 - `worker/wrangler.toml` の `[[migrations]]` は消したり書き換えたりしない。足すだけ
 - 既存の商用タイトルの名称・画像・効果音・公式譜面は同梱しない
+- `main.ts` から切り出したシート（`src/editor/strobeSheet.ts` など）は `main.ts` を import しない（循環する）。`main.ts` 側のものは `SheetDeps`（`src/editor/sheetDeps.ts`）にまとめ、`initXxxSheet(deps)` で渡す
+- 切り出した側の状態を `main.ts` から書くときは `setXxx()` を通す（`export let` は読むだけ）。`initXxxSheet` は `$`・`ed`・`view` などの定義より後で呼ぶ
 
 ## 長い資料（必要なときだけ読む）
 
