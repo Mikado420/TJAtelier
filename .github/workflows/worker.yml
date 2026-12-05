@@ -24,6 +24,12 @@ jobs:
         with:
           node-version: 22
 
+      - name: テスト（対戦・合作）
+        working-directory: .
+        run: |
+          npm ci --no-audit --no-fund
+          npx vitest run worker/ src/collab/
+
       - name: ライブラリを入れる
         run: npm install --no-audit --no-fund
 
