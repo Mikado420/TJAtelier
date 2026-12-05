@@ -20,7 +20,7 @@ jobs:
       - name: ライブラリを入れる
         run: |
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1 torchaudio==2.5.1
-          pip install demucs==4.0.1 'git+https://github.com/CPJKU/beat_this.git' onnx==1.17.0 onnxruntime==1.20.1 onnxconverter-common==1.14.0 numpy\<2 soundfile
+          pip install demucs==4.0.1 'git+https://github.com/CPJKU/beat_this.git@b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c' onnx==1.17.0 onnxruntime==1.20.1 onnxconverter-common==1.14.0 numpy\<2 soundfile
       - name: 書き出す
         run: python tools/ai-export/export.py out
       - name: 分けて保存する

@@ -37,10 +37,10 @@ jobs:
           npx expo install --check || true
 
       - name: Expo のアカウントの確認
-        run: npx eas-cli@latest whoami
+        run: npx eas-cli@28.1.1 whoami
 
       - name: Expo のプロジェクトにつなぐ（なければ作る）
-        run: npx eas-cli@latest init --non-interactive --force
+        run: npx eas-cli@28.1.1 init --non-interactive --force
 
       - name: 配信先の設定
         run: |
@@ -56,12 +56,12 @@ jobs:
           cat app.json
 
       - name: チャンネル main（なければ作る）
-        run: npx eas-cli@latest channel:create main --non-interactive || true
+        run: npx eas-cli@28.1.1 channel:create main --non-interactive || true
 
       - name: EAS Update で配信
         env:
           MSG: ${{ github.event.head_commit.message || 'manual' }}
-        run: npx eas-cli@latest update --channel main --platform all --message "$(printf '%s' "$MSG" | head -n 1)" --non-interactive
+        run: npx eas-cli@28.1.1 update --channel main --platform all --message "$(printf '%s' "$MSG" | head -n 1)" --non-interactive
 
       - name: 開くリンク
         run: |

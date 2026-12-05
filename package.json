@@ -15,6 +15,6 @@
     "vitest": "^2.1.0"
   },
   "dependencies": {
-    "wasm-media-encoders": ">=0.5.0"
+    "wasm-media-encoders": "^0.7.0"
   }
 }
