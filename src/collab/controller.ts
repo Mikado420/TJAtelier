@@ -14,6 +14,7 @@ import { audioHash } from '../online/net';
 import type { Editor } from '../editor/editor';
 import type { EditorView, GhostRow } from '../editor/view';
 import type { AudioFile } from '../io/load';
+import { askKeep } from '../io/storage';
 import { uiScale } from '../orient';
 import { courseToLane, diff, laneToChart, stateOf, type LaneState } from './bridge';
 import {
@@ -270,7 +271,7 @@ export class Collab {
       },
     });
     // iPhone の Safari が、しばらく使わないサイトの保存を消さないように頼む（メンバーの印と送っていない変更を守る）
-    void navigator.storage?.persist?.().catch(() => {});
+    askKeep();
     this.h.showEditor();
     this.chip.classList.remove('hidden');
     this.railBtn.classList.remove('hidden');

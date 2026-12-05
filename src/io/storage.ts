@@ -80,6 +80,22 @@ export async function dbDel(key: string) {
   }
 }
 
+let asked = false;
+/** ブラウザが保存を消さないよう頼む（1 回だけ） */
+export function askKeep() {
+  if (asked) return;
+  asked = true;
+  void (async () => {
+    try {
+      const st = navigator.storage;
+      if (!st?.persist || !st.persisted) return;
+      if (!(await st.persisted())) await st.persist();
+    } catch {
+      /* 頼めない環境 */
+    }
+  })();
+}
+
 export interface SavedChart {
   chart: EChart;
   courseIndex: number;

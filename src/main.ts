@@ -35,7 +35,7 @@ import { mountTimeline } from './ui/infoTimeline';
 import { bufferChannels, isOgg, oggName, pcmToOgg } from './audio/toOgg';
 import { oggDuration } from './audio/duration';
 import { boostWithLimiter, oggSampleRate } from './audio/loudness';
-import { loadAudio, loadChart } from './io/storage';
+import { askKeep, loadAudio, loadChart } from './io/storage';
 import { addFolder, listFolderColors, listSongs, loadSongAudio, loadSongData, loadSongVideo, newId, repairLibrary, saveSong, setFolderColors, saveSongJacket, saveSongVideo, loadSongJacket, saveSongBgImage, loadSongBgImage, setCurrentId, setVideoOffset } from './io/library';
 import { Home, folderColor } from './home/home';
 import type { PlayInfo } from './play/broadcast';
@@ -1456,6 +1456,7 @@ async function persist(audioFile?: AudioFile | null) {
   if (!currentSongId) return;
   // 音源を読み込み中（まだ無い）ときは、覚えている長さを変えない
   await saveSong(currentSongId, { chart: ed.chart, courseIndex: ed.courseIndex }, audioFile, audio.buffer ? audio.musicDuration : undefined);
+  askKeep();
 }
 /** 音源のファイル名を WAVE: に合わせる（曲の情報や TJA のテキストで WAVE: を変えたとき） */
 function syncAudioName() {
