@@ -10,7 +10,7 @@ import { applySim, flipNotes, tileClip } from './gimmick';
 import { applyStrobe, type StrobeOpts } from './strobe';
 
 /** scroll = #SCROLL（1 か所をタップ×2 でその位置だけ、2 か所でグラデ）、bpm = #BPMCHANGE、measure = #MEASURE */
-export type Tool = NoteType | 'erase' | 'gogo' | 'scroll' | 'bpm' | 'measure' | 'select';
+export type Tool = NoteType | 'gogo' | 'scroll' | 'bpm' | 'measure' | 'select';
 
 /** 1拍あたりの分割数（Malody の 1/n 表記と同じ） */
 /** グリッド: 1 小節（4/4、全音符）を何分割するか。1/16 なら 16 分音符 */
@@ -546,7 +546,6 @@ export class Editor {
       this.mutate(() => this.remove(target));
       return {};
     }
-    if (tool === 'erase') return {};
 
     if (!isLong(tool)) {
       this.mutate(() => this.course.notes.push({ tick, type: tool }));

@@ -1388,12 +1388,6 @@ export class EditorView {
       if (ed.tool === 'gogo' || ed.tool === 'scroll' || ed.tool === 'bpm' || ed.tool === 'measure' || ed.tool === 'select') {
         ctx.fillStyle = { gogo: '#ff6e28', scroll: '#c792ea', bpm: '#5cc8f0', measure: '#e0a400', select: '#7cc4ff' }[ed.tool];
         ctx.fillRect(x - Math.max(1, 2 * s), L.laneY, Math.max(2, 4 * s), L.laneH);
-      } else if (ed.tool === 'erase') {
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(x, L.cy, L.r, 0, Math.PI * 2);
-        ctx.stroke();
       } else {
         const big = ed.tool === 'bigDon' || ed.tool === 'bigKa' || ed.tool === 'bigRoll';
         drawAny(ctx, ed.tool, x, L.cy, big ? L.bigR : L.r, x + this.zoom);

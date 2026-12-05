@@ -639,7 +639,6 @@ const TOOL_LOOK: Record<Tool, { label: string; cls: string }> = {
   roll: { label: '連打', cls: 'roll' },
   bigRoll: { label: '大連打', cls: 'roll big' },
   balloon: { label: '風船', cls: 'balloon' },
-  erase: { label: '消去', cls: 'erase' },
   gogo: { label: 'GOGO', cls: 'gogo' },
   scroll: { label: 'SCROLL・グラデ', cls: 'cmd scroll' },
   bpm: { label: 'BPMCHANGE', cls: 'cmd bpm' },

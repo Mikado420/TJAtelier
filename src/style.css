@@ -187,7 +187,6 @@ button.icon { min-width: 40px; height: 40px; padding: 0 10px; font-size: 18px; }
 .tool.ka i { background: var(--ka); }
 .tool.roll i { background: var(--roll); border-radius: 999px; width: calc(64px * var(--es, 0.45)); }
 .tool.balloon i { background: var(--balloon); }
-.tool.erase i { background: transparent; border-style: dashed; box-shadow: none; }
 .tool.active { border-color: #fff; background: linear-gradient(160deg, rgba(30, 136, 255, 0.55), rgba(8, 40, 84, 0.95)); box-shadow: inset 0 0 14px rgba(30, 136, 255, 0.6); }
 
 
