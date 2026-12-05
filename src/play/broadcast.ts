@@ -1,4 +1,5 @@
 import { lyricAt, type Course } from '../chart/types';
+import { esc } from '../ui/esc';
 
 /** プレイの画面に出す曲の情報（動画用の画面では、ジャケット・譜面作者なども使う） */
 export interface PlayInfo {
@@ -30,7 +31,6 @@ const COURSE: Record<string, [string, string]> = {
 const TL = { x: 50, y: 456, w: 1347, h: 92 };
 const BARS = 300;
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const mmss = (t: number) => {
   const s = Math.max(0, Math.floor(t));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

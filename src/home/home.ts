@@ -13,6 +13,7 @@ import {
   addFolder, addToFolder, deleteFolder, deleteSong, folderParents, inFolderTree, listFolderColors,
   listFolderFonts, listFolders, listSongs, loadSongAudio, loadSongJacket, removeFromFolder, renameFolder, type SongEntry,
 } from '../io/library';
+import { esc } from '../ui/esc';
 
 export interface HomeHost {
   /** 曲を開く（編集・プレイ）。course を渡すとその難易度で */
@@ -54,7 +55,6 @@ export interface HomeHost {
 type Sort = 'updated' | 'title' | 'bpm';
 const SORT_LABEL: Record<Sort, string> = { updated: '更新順', title: '名前順', bpm: 'BPM 順' };
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 /** ジャケットが無いときの印（音符） */
 export const JACKET_NONE = '<svg class="jk-none" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
 const fmtLen = (s: number) => (s > 0 ? `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '');

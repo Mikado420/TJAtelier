@@ -52,12 +52,11 @@ import { Collab, collabProjects, sharedMap } from './collab/controller';
 import { CollabLobby } from './collab/lobby';
 import { forgetJoined } from './collab/session';
 import type { RoomSettings } from './collab/protocol';
+import { esc } from './ui/esc';
 
 fitRoot();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 // ---------- 設定 ----------
 

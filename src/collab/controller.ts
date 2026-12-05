@@ -21,6 +21,7 @@ import {
   COMPARE_MAX, type CollabDoc, type Group, type Lane, type Member, type NoteVal, type Op, type RoomSettings,
 } from './protocol';
 import { CollabSession, forgetJoined, joinedList, rememberJoined, resetOnce, type ChatMsg, type CollabLink, type JoinedProject, type JoinOpts } from './session';
+import { esc } from '../ui/esc';
 
 export interface CollabHost {
   ed: Editor;
@@ -47,7 +48,6 @@ export interface CollabHost {
   onDenied(id: string, msg: string): void;
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const COURSES = ['Easy', 'Normal', 'Hard', 'Oni', 'Edit'];
 const COURSE_JA: Record<string, string> = { Easy: 'かんたん', Normal: 'ふつう', Hard: 'むずかしい', Oni: 'おに', Edit: 'うら' };
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '👀', '🙏'];

@@ -8,6 +8,8 @@
  * - 同じ色が続く文字は 1 つの span にまとめる
  */
 
+import { esc } from '../ui/esc';
+
 export const TJA_COLOR = {
   header: '#f4f4f4', // #START より前（曲名・難易度など）
   command: '#c792ea', // #BPMCHANGE などの命令
@@ -104,8 +106,6 @@ export function tjaMarks(text: string): TjaMarks {
   }
   return { lineStarts, inside, ranges, measure };
 }
-
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function digitColor(c: string): string {
   switch (c) {

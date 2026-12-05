@@ -23,6 +23,7 @@ import {
   audioHash, listRooms, newRoomId, OnlineClient,
   type ChatMsg, type HistoryRow, type ResultRow, type RoomInfo, type RoomSettings, type Roster, type SongMeta, type WatchPlayer,
 } from './net';
+import { esc } from '../ui/esc';
 
 export interface OnlineHost {
   audio: AudioEngine;
@@ -41,7 +42,6 @@ export interface OnlineHost {
   diffClose(): void;
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const COURSE: Record<string, [string, string]> = {
   Easy: ['かんたん', 'var(--c-easy)'],
   Normal: ['ふつう', 'var(--c-normal)'],

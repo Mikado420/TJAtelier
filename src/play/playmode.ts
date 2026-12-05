@@ -1,7 +1,7 @@
 import { FrameCap } from './frameCap';
 import type { AudioEngine } from '../audio/audio';
 import type { Course } from '../chart/types';
-import { CLEAR_LINE, Game } from '../engine/game';
+import { CLEAR_LINE, Game, WINDOW } from '../engine/game';
 import { bindInput, resetTouchStats, touchStats } from '../input';
 import { Renderer, type Opponent } from '../render/renderer';
 import { GlBlur } from './glblur';
@@ -1669,7 +1669,7 @@ export class PlayMode {
         const rings: number[] = [];
         for (const m of misses) {
           const isDonNote = m.type === 'don' || m.type === 'bigDon';
-          const near = taps.filter((t) => Math.abs(t.t - m.t) <= 0.114);
+          const near = taps.filter((t) => Math.abs(t.t - m.t) <= WINDOW.bad);
           const other = near.find((t) => (t.kind === 'don') !== isDonNote);
           const same = near.find((t) => (t.kind === 'don') === isDonNote);
           if (other) {

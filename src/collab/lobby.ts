@@ -8,6 +8,7 @@
  */
 import { ROOM_DAYS, type RoomInfo, type RoomSettings } from './protocol';
 import { fetchRooms, forgetJoined, joinedList, type JoinOpts } from './session';
+import { esc } from '../ui/esc';
 
 export interface LobbyHost {
   toast(msg: string): void;
@@ -19,7 +20,6 @@ export interface LobbyHost {
   closed(): void;
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const COURSE_SHORT: Record<string, string> = { Easy: 'か', Normal: 'ふ', Hard: 'む', Oni: 'お', Edit: 'う' };
 const ago = (t: number) => {
   const m = Math.floor((Date.now() - t) / 60000);

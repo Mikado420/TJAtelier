@@ -1,4 +1,4 @@
-import type { LogEntry } from '../engine/game';
+import { WINDOW, type LogEntry } from '../engine/game';
 
 /** 叩いた位置の見本。pos は画面中央からの横の距離（画面の幅の半分 = 1）、don はドンのつもりだったか */
 export interface ZoneSample {
@@ -20,7 +20,7 @@ export function zoneSamples(log: readonly LogEntry[], donWidth: number): ZoneSam
     if (m.e !== 'miss') continue;
     const isDon = m.type === 'don' || m.type === 'bigDon';
     const tap = taps.find(
-      (t) => !used.has(t) && t.res !== 'judged' && Math.abs(t.t - m.t) <= 0.114 && (t.kind === 'don') !== isDon,
+      (t) => !used.has(t) && t.res !== 'judged' && Math.abs(t.t - m.t) <= WINDOW.bad && (t.kind === 'don') !== isDon,
     );
     if (tap) {
       used.add(tap);
