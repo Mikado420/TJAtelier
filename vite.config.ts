@@ -18,7 +18,7 @@ export default defineConfig(({ command }) => ({
   // 別のスレッド（BPM の測定）は ES モジュールにする（拍の AI の実行環境をあとから import するため）
   worker: {
     format: 'es',
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'assets/[name].js',
         chunkFileNames: 'assets/[name].js',
@@ -30,10 +30,11 @@ export default defineConfig(({ command }) => ({
     // 付けると、端末に残っていた古い index.html が、公開し直して消えた古い名前のファイルを読みに行き、
     // 見た目もプログラムも読めずに起動のロゴで止まる。名前を変えなければ、古い index.html からでも起動でき、
     // 起動したら新しい版を見つけて読み直す（src/update.ts）
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'assets/[name].js',
-        chunkFileNames: 'assets/[name].js',
+        // wasm-media-encoders は、そのままだと名前が es.js になる。これまでと同じ index2.js にする
+        chunkFileNames: (c) => (c.facadeModuleId?.includes('/wasm-media-encoders/') ? 'assets/index2.js' : 'assets/[name].js'),
         assetFileNames: 'assets/[name][extname]',
       },
     },
