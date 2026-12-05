@@ -110,15 +110,23 @@ npm run build   # dist/ に出力
 
 ```
 src/
-  chart/    model.ts（編集用の拍ベース譜面・時間変換） tja.ts（読み込み） tjaWrite.ts（書き出し）
-            types.ts（プレイ用の秒ベース譜面） decode.ts（Shift_JIS 対応）
-  editor/   editor.ts（編集操作・Undo/Redo） view.ts（横スクロール画面・波形・タッチ操作）
-  io/       zip.ts（依存なしの zip 読み書き） load.ts（ファイル読み込み） storage.ts（自動保存）
-  play/     playmode.ts（テストプレイ） zone.ts（ドンの幅の提案）
-  engine/   game.ts（判定・スコア）
-  render/   renderer.ts（テストプレイの描画） notes.ts（ノーツ描画の共通部品）
-  audio/    audio.ts（Web Audio）
+  chart/    model.ts（編集用の拍ベース譜面・tick） tja.ts（読み込み） tjaWrite.ts（書き出し） tjaPatch.ts
+            types.ts（プレイ用の秒ベース譜面） decode.ts / sjis.ts（Shift_JIS 対応） analyze.ts mods.ts
+  editor/   editor.ts（編集操作・範囲選択・コピー＆ペースト・Undo/Redo） view.ts（横スクロール画面・波形・タッチ操作）
+            tjaHighlight.ts gimmick.ts strobe.ts grad.ts tempoEdit.ts delayLanes.ts
+  io/       zip.ts（依存なしの zip 読み書き） load.ts（ファイル読み込み） storage.ts（自動保存） library.ts backup.ts
+  home/     home.ts（曲えらび） tndeselect.ts（TNDE 風の選曲画面）
+  play/     playmode.ts（テストプレイ） zone.ts（ドンの幅の提案） auto.ts（オート）
+  engine/   game.ts（判定・スコア・分岐）
+  render/   renderer.ts（テストプレイの描画） tnde.ts（TNDE 風の描画） notes.ts（ノーツ描画の共通部品）
+  audio/    audio.ts（Web Audio） tempo.ts（BPM 推定） beatThis.ts（拍の AI） demucs.ts（音源分離）
+  collab/   合作（リアルタイムの共同編集）
+  online/   オンライン対戦のクライアント
+  ui/       画面の共通部品
   main.ts   画面の組み立て
+worker/     対戦・合作のサーバー（Cloudflare Workers ＋ Durable Objects）
+expo/       Expo Go 版（iPhone 用の入れ物）
+tools/      スキンの書き出し・拍の AI の書き出し
 ```
 
 譜面は内部では「秒」ではなく **tick（1拍 = 11531520、`src/chart/model.ts` の `TPB`）** で持っています。BPM や OFFSET を後から変えても、ノーツが拍からずれません。
@@ -128,12 +136,12 @@ src/
 `TITLE` `SUBTITLE` `BPM` `OFFSET` `WAVE` `DEMOSTART` `COURSE` `LEVEL` `BALLOON`（他のヘッダは保持して書き出し）
 `#START` `#END` `#BPMCHANGE` `#SCROLL` `#MEASURE` `#DELAY` `#GOGOSTART` `#GOGOEND` `#BARLINEON` `#BARLINEOFF`
 
-譜面分岐は現状「普通譜面（#N）」だけを読み込みます。
+譜面分岐（`#BRANCHSTART` `#N` `#E` `#M` `#BRANCHEND` `#SECTION` `#LEVELHOLD`）に対応しています。
 
 ## 既知の制限
 
 - iPhone / iPad の Safari は `.ogg` を再生できないことがあります。その場合は mp3 / m4a に変換してください
-- 範囲選択・コピー＆ペースト、譜面分岐の編集、Malody 形式（.mc / .mcz）の読み書きは未対応
+- Malody 形式（.mc / .mcz）の読み書きは未対応
 
 ## 注意
 
