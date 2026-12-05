@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '../chart/types';
 import { buildAutoEvents } from '../play/auto';
-import { CLEAR_LINE, Game, scoreBase } from './game';
+import { BIG_WAIT, CLEAR_LINE, Game, WINDOW, scoreBase } from './game';
 
 const note = (type: Note['type'], time: number, extra: Partial<Note> = {}): Note =>
   ({ type, time, bpm: 120, scroll: 1, gogo: false, ...extra });
@@ -76,3 +76,107 @@ describe('オートで連打・風船のすぐ後のドン', () => {
   }
 });
 
+describe('判定幅の境界', () => {
+  const cases: [number, string][] = [
+    [0, 'good'],
+    [0.031, 'good'], [0.032, 'good'], [0.033, 'ok'],
+    [0.074, 'ok'], [0.075, 'ok'], [0.076, 'bad'],
+    [0.113, 'bad'], [0.114, 'bad'], [0.115, 'none'],
+  ];
+  for (const [d, want] of cases) {
+    for (const sign of [1, -1]) {
+      const dt = sign * d;
+      it(`${dt >= 0 ? '+' : ''}${Math.round(dt * 1000)}ms → ${want}`, () => {
+        const g = new Game([note('don', 1)]);
+        const r = g.hit('don', 1 + dt);
+        if (want === 'none') {
+          expect(r.type).toBe('none');
+          expect(g.states[0].done).toBe(false);
+        } else {
+          expect(r).toMatchObject({ type: 'judged', judge: want });
+          expect(g.states[0].judge).toBe(want);
+        }
+      });
+    }
+  }
+
+  it('幅は ±32 / 75 / 114ms', () => {
+    expect(WINDOW).toEqual({ good: 0.032, ok: 0.075, bad: 0.114 });
+  });
+});
+
+describe('色違いの打撃', () => {
+  it('カッでドンを叩いても判定せず、ノーツは残る', () => {
+    const g = new Game([note('don', 1)]);
+    const r = g.hit('ka', 1);
+    expect(r).toEqual({ type: 'none', nearest: null, wrongColor: true });
+    expect(g.states[0].done).toBe(false);
+    expect(g.stats).toMatchObject({ good: 0, ok: 0, bad: 0, combo: 0 });
+    expect(g.taps.wrongColor).toBe(1);
+    expect(g.hit('don', 1.01)).toMatchObject({ type: 'judged', judge: 'good' });
+  });
+
+  it('ドンとカッが並んでいても、叩いた色のノーツに当たる', () => {
+    const g = new Game([note('don', 1), note('ka', 1.05)]);
+    expect(g.hit('ka', 1)).toMatchObject({ type: 'judged', judge: 'ok' });
+    expect(g.states[1].done).toBe(true);
+    expect(g.states[0].done).toBe(false);
+  });
+
+  it('判定幅の外の色違いは取り違えに数えない', () => {
+    const g = new Game([note('don', 1)]);
+    expect(g.hit('ka', 1.2)).toMatchObject({ type: 'none', wrongColor: false });
+  });
+});
+
+describe('大音符の両手打ち', () => {
+  it('待つ時間は 50ms', () => {
+    expect(BIG_WAIT).toBe(0.05);
+  });
+
+  it('50ms 以内の同じ色の 2 打目は次のノーツに使わない', () => {
+    const g = new Game([note('bigDon', 1), note('don', 1.1)]);
+    expect(g.hit('don', 1)).toMatchObject({ type: 'judged', judge: 'good' });
+    expect(g.hit('don', 1.03)).toEqual({ type: 'big' });
+    expect(g.states[1].done).toBe(false);
+    expect(g.hit('don', 1.1)).toMatchObject({ type: 'judged', judge: 'good' });
+    expect(g.stats.combo).toBe(2);
+  });
+
+  it('ちょうど 50ms も両手打ち', () => {
+    const g = new Game([note('bigDon', 1), note('don', 1.2)]);
+    g.hit('don', 1);
+    expect(g.hit('don', 1.05)).toEqual({ type: 'big' });
+  });
+
+  it('50ms を過ぎた 2 打目は次のノーツを判定する', () => {
+    const g = new Game([note('bigDon', 1), note('don', 1.1)]);
+    g.hit('don', 1);
+    expect(g.hit('don', 1.051)).toMatchObject({ type: 'judged', judge: 'ok' });
+    expect(g.states[1].done).toBe(true);
+  });
+
+  it('次の音符のほうが近い打撃は次の音符を判定する', () => {
+    const g = new Game([note('bigDon', 1), note('don', 1.04)]);
+    g.hit('don', 1);
+    expect(g.hit('don', 1.03)).toMatchObject({ type: 'judged', judge: 'good' });
+  });
+
+  it('色違いの 2 打目は両手打ちにしない', () => {
+    const g = new Game([note('bigDon', 1), note('ka', 1.06)]);
+    g.hit('don', 1);
+    expect(g.hit('ka', 1.03)).toMatchObject({ type: 'judged', judge: 'good' });
+  });
+
+  it('普通の音符の後は待たない', () => {
+    const g = new Game([note('don', 1), note('don', 1.06)]);
+    g.hit('don', 1);
+    expect(g.hit('don', 1.03)).toMatchObject({ type: 'judged', judge: 'good' });
+  });
+
+  it('不可で叩いた大音符の後は待たない', () => {
+    const g = new Game([note('bigDon', 1), note('don', 1.15)]);
+    expect(g.hit('don', 1.1)).toMatchObject({ type: 'judged', judge: 'bad' });
+    expect(g.hit('don', 1.12)).toMatchObject({ type: 'judged', judge: 'good' });
+  });
+});
