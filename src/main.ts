@@ -495,6 +495,7 @@ pvRenderer.touch = false;
 /** プレビューの譜面とオートの状態（譜面が変わったら・前へ戻ったら作り直す） */
 let pv: { course: Course; game: Game; events: AutoEvent[]; idx: number; t: number } | null = null;
 let pvDirty = true;
+let pvEditAt = 0;
 let pvRect = '';
 /** 最後にプレビューを描き直した時刻（叩いた演出が終わるまでは描き続ける） */
 let pvActiveUntil = 0;
@@ -544,6 +545,7 @@ function pvFrame(force: boolean) {
   // フレームレート 60 のとき: 再生中は、描く時刻を 1/60 秒のコマにそろえ、コマが進んだときだけ描く
   const cap = settings.fps60 && playing;
   const want = force;
+  if (pv && pvDirty && !playing && performance.now() - pvEditAt < 120) return;
   if (!pv || pvDirty || now < pv.t - 1e-4) pvBuild(now);
   else if (now > pv.t) {
     const p = pv;
@@ -574,7 +576,7 @@ function pvFrame(force: boolean) {
   }
   pvRenderer.draw(pv!.game, pv!.course, drawAt, { title: ed.chart.title, course: ed.course.name, level: ed.course.level });
 }
-ed.onChange(() => { pvDirty = true; });
+ed.onChange(() => { pvDirty = true; pvEditAt = performance.now(); });
 
 function loop() {
   // 1 コマで失敗しても止めない（次のコマを必ず予約する）
