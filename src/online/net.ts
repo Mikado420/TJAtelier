@@ -8,7 +8,8 @@ const DEFAULT_SERVER = 'https://tjatelier-online.mikadoo420.workers.dev';
 /** つなぐ先（確認用に ?online=http://127.0.0.1:8787 で変えられる） */
 export function serverBase() {
   try {
-    const q = new URLSearchParams(location.search).get('online');
+    const local = import.meta.env.DEV || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const q = local ? new URLSearchParams(location.search).get('online') : null;
     if (q) return q.replace(/\/$/, '');
   } catch { /* なし */ }
   return DEFAULT_SERVER;
