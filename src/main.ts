@@ -81,6 +81,8 @@ const settings = {
   /** 打音: on = いつも鳴らす、playOff = プレイのときだけ鳴らさない、off = 鳴らさない */
   hitMode: 'on' as 'on' | 'playOff' | 'off',
   metronome: false,
+  /** キーで置いた後に 1 グリッド進む（F7） */
+  keyAdvance: false,
   auto: false,
   doron: false,
   mirror: false,
@@ -1681,6 +1683,7 @@ const KEY_TOOLS: Record<string, Tool> = {
 /** Alt を押してから、ほかのキーを押していない（離したら大音符にする） */
 let altSolo = false;
 window.addEventListener('keydown', (e) => { if (e.code !== 'AltLeft' && e.code !== 'AltRight') altSolo = false; }, true);
+for (const ev of ['wheel', 'pointerdown']) window.addEventListener(ev, () => { altSolo = false; }, { capture: true, passive: true });
 window.addEventListener('keyup', (e) => {
   if (e.code !== 'AltLeft' && e.code !== 'AltRight') return;
   e.preventDefault();
@@ -1709,6 +1712,14 @@ window.addEventListener('keydown', (e) => {
   }
   if ((e.code === 'Delete' || e.code === 'Backspace') && ed.sel) { e.preventDefault(); selAction('del'); return; }
   if (e.code === 'Escape' && ed.sel) { selAction('clear'); return; }
+  if (mod && e.code === 'KeyA') { e.preventDefault(); selectAll(); return; }
+  if (mod && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); nudgeSel(e.code === 'ArrowRight' ? 1 : -1); return; }
+  if (mod && e.code === 'KeyP') { e.preventDefault(); void startTest(e.shiftKey); return; }
+  if (mod && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
+    e.preventDefault();
+    if (!brCtl.classList.contains('hidden')) ed.setBranch((Number(e.code.slice(5)) - 1) as BranchNo);
+    return;
+  }
   if (mod) return;
   if (e.code === 'Space') { e.preventDefault(); playing ? stopPlayback() : void startPlayback(); return; }
   // 置く: 面 F・J（ドン）、縁 D・K（カッ）、R 連打（もう一度で終点）、E 風船。Alt を押しながらで大音符。Tab で範囲選択（始点 → 終点）
@@ -1718,16 +1729,38 @@ window.addEventListener('keydown', (e) => {
     KeyD: big ? 'bigKa' : 'ka', KeyK: big ? 'bigKa' : 'ka',
     KeyR: big ? 'bigRoll' : 'roll', KeyE: 'balloon', Tab: 'select',
   };
-  if (PLACE[e.code] && !e.repeat) { e.preventDefault(); keyPlace(PLACE[e.code]); return; }
-  // Alt だけ（離したとき）: 判定枠の位置の音符を大音符に（大音符なら元に）。連打も
-  if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); if (!e.repeat) altSolo = true; return; }
-  if (KEY_TOOLS[e.code]) { setTool(KEY_TOOLS[e.code]); return; }
   const move = (ticks: number) => {
     e.preventDefault();
     stopPlayback();
     view.pos = Math.max(ed.minPos, Math.round(ed.snapView(view.pos) + ticks));
     view.invalidate();
   };
+  if (PLACE[e.code] && !e.repeat) {
+    e.preventDefault();
+    keyPlace(PLACE[e.code]);
+    if (settings.keyAdvance && !e.shiftKey && !playing && /^Key[FJDK]$/.test(e.code)) move(ed.step);
+    return;
+  }
+  // Alt だけ（離したとき）: 判定枠の位置の音符を大音符に（大音符なら元に）。連打も
+  if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); if (!e.repeat) altSolo = true; return; }
+  if (KEY_TOOLS[e.code]) { setTool(KEY_TOOLS[e.code]); return; }
+  if (e.code === 'KeyQ') { e.preventDefault(); ed.sel ? swapSelNotes(BIG_SWAP) : toggleBigAtPos(); return; }
+  if (e.code === 'KeyW') { e.preventDefault(); ed.sel ? ed.flipSelection() : swapAtPos(KIND_SWAP); return; }
+  if (e.code === 'F7') {
+    e.preventDefault();
+    settings.keyAdvance = !settings.keyAdvance;
+    saveSettings();
+    toast(settings.keyAdvance ? '自動送り ON' : '自動送り OFF');
+    return;
+  }
+  if ((e.code === 'KeyG' || e.code === 'KeyH') && settings.keyAdvance) { move(ed.step); return; }
+  if (e.code === 'KeyM') {
+    settings.metronome = !settings.metronome;
+    saveSettings();
+    updateHeader();
+    return;
+  }
+  if (e.code === 'End') { move(songEndTick() - ed.snapView(view.pos)); return; }
   if (e.code === 'ArrowRight') move(ed.step);
   else if (e.code === 'ArrowLeft') move(-ed.step);
   // 上下の矢印: 間隔（グリッド）を変える
@@ -1753,16 +1786,77 @@ function keyPlace(tool: Tool) {
   view.invalidate();
 }
 
-/** 判定枠の位置の音符を大音符にする（大音符なら元に戻す） */
-function toggleBigAtPos() {
+type NoteSwap = Partial<Record<ENote['type'], ENote['type']>>;
+const BIG_SWAP: NoteSwap = { don: 'bigDon', bigDon: 'don', ka: 'bigKa', bigKa: 'ka', roll: 'bigRoll', bigRoll: 'roll' };
+const KIND_SWAP: NoteSwap = { don: 'ka', ka: 'don', bigDon: 'bigKa', bigKa: 'bigDon' };
+
+/** 判定枠の位置の音符を入れ替える */
+function swapAtPos(swap: NoteSwap) {
   const tick = keyTick();
   const n = ed.course.notes.find((x) => x.tick === tick) ?? ed.course.notes.find((x) => x.endTick !== undefined && x.tick <= tick && tick <= x.endTick);
   if (!n) return;
-  const SWAP: Partial<Record<string, ENote['type']>> = { don: 'bigDon', bigDon: 'don', ka: 'bigKa', bigKa: 'ka', roll: 'bigRoll', bigRoll: 'roll' };
-  const to = SWAP[n.type];
+  const to = swap[n.type];
   if (!to) return;
   if (collab.active && !collab.canTap(n.tick)) return;
   ed.mutate(() => { n.type = to; });
+}
+
+/** 判定枠の位置の音符を大音符にする（大音符なら元に戻す） */
+function toggleBigAtPos() {
+  swapAtPos(BIG_SWAP);
+}
+
+/** 選んでいる音符を入れ替える */
+function swapSelNotes(swap: NoteSwap) {
+  const list = ed.selectedNotes().filter((n) => swap[n.type] && !(collab.active && !collab.canTap(n.tick)));
+  if (!list.length) return;
+  ed.mutate(() => { for (const n of list) n.type = swap[n.type]!; });
+}
+
+/** すべて選ぶ */
+function selectAll() {
+  const ns = ed.course.notes;
+  if (!ns.length) return;
+  stopPlayback();
+  if (ed.tool !== 'select') setTool('select');
+  ed.sel = { start: Math.min(...ns.map((n) => n.tick)), end: Math.max(...ns.map((n) => n.endTick ?? n.tick)) };
+  updateSelBar();
+  view.invalidate();
+}
+
+/** 選んでいる音符を 1 グリッドずらす（ほかの音符と重なるなら動かさない） */
+function nudgeSel(dir: number) {
+  const s = ed.sel;
+  if (!s) return;
+  const d = dir * ed.step;
+  if (s.start + d < 0) return;
+  const list = ed.selectedNotes();
+  if (collab.active && list.some((n) => !collab.canTap(n.tick) || !collab.canTap(n.tick + d))) return;
+  const others = ed.course.notes.filter((n) => !list.includes(n));
+  const hit = list.some((n) => {
+    const a = n.tick + d;
+    const b = (n.endTick ?? n.tick) + d;
+    return others.some((o) => a <= (o.endTick ?? o.tick) && o.tick <= b);
+  });
+  if (hit) return;
+  stopPlayback();
+  ed.mutate(() => {
+    for (const n of list) {
+      n.tick += d;
+      if (n.endTick !== undefined) n.endTick += d;
+    }
+    ed.course.notes.sort((a, b) => a.tick - b.tick);
+  });
+  ed.sel = { start: s.start + d, end: s.end + d };
+  updateSelBar();
+  view.invalidate();
+}
+
+/** 譜面の終わり（最後の音符か音源の終わりの遅いほう） */
+function songEndTick() {
+  const last = Math.max(0, ...ed.course.notes.map((n) => n.endTick ?? n.tick));
+  const au = audio.buffer ? ed.timing.timeToTick(audio.musicDuration) : 0;
+  return Math.max(0, ed.snap(Math.max(last, au)));
 }
 
 // ---------- シート ----------

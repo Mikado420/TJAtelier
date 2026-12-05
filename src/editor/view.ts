@@ -801,19 +801,22 @@ export class EditorView {
       'wheel',
       (e) => {
         e.preventDefault();
-        // マウスのホイール（縦）は拡大・縮小。横のスクロール（トラックパッドの横・Shift ＋ ホイール）で移動
-        const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-        if (e.ctrlKey || e.metaKey || (!horiz && !e.shiftKey)) {
-          this.setZoom(this.zoom * Math.exp(-e.deltaY * 0.002));
-        } else if (e.shiftKey && !horiz && this.L.rows > 1 && e.altKey) {
-          // Shift + Alt + ホイールで段を切り替える
-          const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-          if (d) this.settleRow(Math.min(this.L.rows - 1, Math.max(0, Math.round(this.vrow) + Math.sign(d))));
+        // ホイールで横に移動（Shift で速く）。Alt ＋ ホイールで拡大・縮小（マウスの位置を中心に）。Ctrl ＋ ホイールで段を切り替える
+        const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (e.ctrlKey || e.metaKey) {
+          if (d && this.L.rows > 1) this.settleRow(Math.min(this.L.rows - 1, Math.max(0, Math.round(this.vrow) + Math.sign(d))));
+        } else if (e.altKey) {
+          const x = localPoint(e, c).x;
+          const at = this.dOf(x);
+          this.setZoom(this.zoom * Math.exp(-d * 0.002));
+          if (!this.playing && x > this.L.colW) {
+            this.stopSettle();
+            this.scrollBy(at - ((x - this.L.playX) / this.zoom) * TPB - this.dpos);
+          }
         } else {
           this.onUserScroll();
           this.stopSettle();
-          const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-          this.scrollBy((d / this.zoom) * TPB);
+          this.scrollBy(((d * (e.shiftKey ? 4 : 1)) / this.zoom) * TPB);
           // ホイールが止まったらグリッドへ寄せる
           this.settleTimer = window.setTimeout(() => this.settle(), 160);
         }
