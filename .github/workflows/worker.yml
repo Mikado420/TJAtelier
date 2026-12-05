@@ -29,9 +29,10 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx vitest run worker/ src/collab/
+          npm run typecheck:worker
 
       - name: ライブラリを入れる
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: アカウントの確認
         run: |

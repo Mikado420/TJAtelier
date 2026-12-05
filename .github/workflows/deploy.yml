@@ -27,6 +27,7 @@ jobs:
       # package-lock.json のとおりに入れる（依存を変えたら「package-lock.json を作り直す」を動かす）
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - run: npm run typecheck:worker
       - run: npm run build
       # 拍の AI（Beat This! small0）を動かす onnxruntime-web（MIT）を、公開するサイトの ai/ に入れる（モデルは public/ai にある）。
       # 取れなかったときは AI なしで公開する（測るときは、これまでの測り方だけになる）

@@ -253,7 +253,7 @@ describe('合作プロジェクト（サーバー）', () => {
     expect(lb.list(now)).toEqual([]);
   });
   it('壊れた値は受け取らない。本譜面の権限がない人は BPM なども置けない', async () => {
-    const { core, A, B, ca, cb, send } = await setup();
+    const { A, ca, cb, send } = await setup();
     await send(ca, { t: 'ops', c: 1, ops: [{ o: 'new', lane: lane('M', A, true) }] });
     await send(ca, { t: 'ops', c: 2, ops: [
       { o: 'n', l: 'M', k: '10', v: { type: 'xx' } },

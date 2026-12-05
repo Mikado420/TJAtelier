@@ -15,9 +15,9 @@
 - 依存: `npm ci`（`package-lock.json` は手で作り直さない。依存を変えたら Actions の `lockfile.yml` を手で動かす）
 - テスト全部: `npm test`（= `vitest run`。`src/` と `worker/src/` の両方、約 9 秒）
 - 1 ファイル: `npx vitest run src/editor/measure.test.ts`　1 件: `npx vitest run <ファイル> -t "<テスト名>"`
-- 型検査: `npx tsc --noEmit`（対象は `src/` だけ。`worker/` は型検査されないので、worker を変えたらテストで確かめる）
+- 型検査: `npx tsc --noEmit`（`src/`）と `npm run typecheck:worker`（`worker/src/` と `src/collab/protocol.ts`）
 - ビルド: `npm run build`（tsc → vite → `dist/`）　開発: `npm run dev`（http://localhost:5173）
-- lint は無い。CI（`deploy.yml`）は `npm ci` → `npm test` → `npm run build`
+- lint は無い。CI（`deploy.yml`）は `npm ci` → `npm test` → `npm run typecheck:worker` → `npm run build`
 - 画面の確認は Playwright で iPhone 横向き（844×390・hasTouch）にする
 
 ## フォルダ（名前で分からないものだけ）
