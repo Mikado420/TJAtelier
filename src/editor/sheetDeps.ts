@@ -1,5 +1,7 @@
 import type { AudioEngine } from '../audio/audio';
 import type { ECourse } from '../chart/model';
+import type { Collab } from '../collab/controller';
+import type { AudioFile } from '../io/load';
 import type { Editor } from './editor';
 import type { EditorView } from './view';
 
@@ -22,4 +24,20 @@ export type TempoSheetDeps = SheetDeps & {
   currentSheet: () => string | null;
   openSheet: (kind: 'tempo') => void;
   renderSheet: () => void;
+};
+
+/** 音源の切り貼りのシート（src/audio/cutSheet.ts）が使う、main.ts 側のもの */
+export type CutSheetDeps = SheetDeps & {
+  audio: AudioEngine;
+  collab: Collab;
+  setAudio: (file: AudioFile | null, save?: boolean) => Promise<void>;
+  stopPlayback: () => void;
+  /** 今開いているシート（main.ts の let sheet は値ではなく関数で読む） */
+  currentSheet: () => string | null;
+  openSheet: (kind: 'cut') => void;
+  renderSheet: () => void;
+  busy: (msg: string, p?: number) => void;
+  busyEnd: () => void;
+  safeName: (s: string) => string;
+  pickOneFile: (accept: string, use: (f: File) => Promise<void> | void) => void;
 };
