@@ -16,7 +16,15 @@ export default defineConfig(({ command }) => ({
     __BUILD_DATE__: JSON.stringify(buildDate),
   },
   // 別のスレッド（BPM の測定）は ES モジュールにする（拍の AI の実行環境をあとから import するため）
-  worker: { format: 'es' },
+  worker: {
+    format: 'es',
+    rollupOptions: {
+      output: {
+        entryFileNames: 'assets/[name].js',
+        chunkFileNames: 'assets/[name].js',
+      },
+    },
+  },
   build: {
     // ファイル名に公開ごとの印（ハッシュ）を付けない。
     // 付けると、端末に残っていた古い index.html が、公開し直して消えた古い名前のファイルを読みに行き、
