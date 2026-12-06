@@ -1,5 +1,6 @@
 import type { Course, Note } from '../chart/types';
 import { CLEAR_LINE, type Game, type HitKind, type Judge } from '../engine/game';
+import { jposRange, plainScroll, VisibleIndex } from './visible';
 
 /**
  * TNDE スキン（TaikoNijiiroDondaEX Ver4.1 用スキン）のプレイ画面。
@@ -107,6 +108,8 @@ export interface TndeFrame {
   adv: (time: number, beat: number | undefined, n: { bpm: number; scroll: number }) => number;
   advY: (time: number, beat: number | undefined, n: { bpm: number; scrollY?: number }) => number;
   jpos: number;
+  /** ハイスピード（adv に掛けてある値。画面に入る音符の目次を作るのに使う。無ければ全部を見て描く） */
+  speed?: number;
   labels: (n: Note) => string | undefined;
   fx: TndeFx;
   name: string;
@@ -2036,15 +2039,42 @@ export class TndeSkin {
     return 0;
   }
 
+  /** 画面に入る音符・小節線の目次（譜面ごと。速さが変わったら作り直す） */
+  private noteVis = new WeakMap<object, { course: Course; speed: number; v: { notes: VisibleIndex; bars: VisibleIndex } | null }>();
+  private visFor(F: TndeFrame) {
+    const sp = F.speed;
+    if (sp === undefined) return null;
+    const states = F.game.states;
+    const hit = this.noteVis.get(states);
+    if (hit && hit.course === F.course && hit.speed === sp) return hit.v;
+    let v: { notes: VisibleIndex; bars: VisibleIndex } | null = null;
+    if (sp > 0 && Number.isFinite(sp) && plainScroll(F.course)) {
+      const [lo, hi] = jposRange(F.course.jpos);
+      const ppb = (T_MEASURE / 4) * sp;
+      v = {
+        notes: new VisibleIndex(states.map((st) => st.note), ppb, LANE_X - 300, TW + 200, TJX + lo * S, TJX + hi * S),
+        bars: new VisibleIndex(F.course.bars, ppb, LANE_X, TW, TJX + lo * S, TJX + hi * S),
+      };
+    }
+    this.noteVis.set(states, { course: F.course, speed: sp, v });
+    return v;
+  }
+
   private drawNotes(c: CanvasRenderingContext2D, F: TndeFrame, beat: number, jx: number) {
     const { game, now, wall } = F;
+    const lv = this.visFor(F);
     const X = (t: number, b: number | undefined, n: { bpm: number; scroll: number }) => jx + F.adv(t, b, n) * (T_MEASURE / 4);
     const Y = (t: number, b: number | undefined, n: { bpm: number; scrollY?: number }) => (n.scrollY ? F.advY(t, b, n) * (T_MEASURE / 4) : 0);
     c.save();
     c.beginPath();
     c.rect(LANE_X, 0, TW - LANE_X, TH);
     c.clip();
-    for (const b of F.course.bars) {
+    // 画面に入る小節線だけ（目次があるとき）
+    const bars = F.course.bars;
+    const barIdx = lv ? lv.bars.at(now) : null;
+    const nb = barIdx ? barIdx.length : bars.length;
+    for (let j = 0; j < nb; j++) {
+      const b = bars[barIdx ? barIdx[j] : j];
       const x = X(b.time, b.beat, b);
       if (x < LANE_X || x > TW) continue;
       if (b.branch) {
@@ -2054,7 +2084,10 @@ export class TndeSkin {
     }
     const row = this.faceRow(game.stats.combo, beat, wall) * 130;
     const states = game.states;
-    for (let i = states.length - 1; i >= 0; i--) {
+    // 画面に入る音符だけ（目次があるとき。同じく index の大きい順）
+    const noteIdx = lv ? lv.notes.at(now) : null;
+    for (let k = (noteIdx ? noteIdx.length : states.length) - 1; k >= 0; k--) {
+      const i = noteIdx ? noteIdx[k] : k;
       const s = states[i];
       const n = s.note;
       if (s.skip || (n.sec !== undefined && !game.active(n))) continue;

@@ -1,5 +1,6 @@
 import { paintMesh } from '../ui/mesh';
 import { beatAt, jposAt, lyricAt, scrollAheadV, scrollBaseV, type Course, type Note } from '../chart/types';
+import { jposRange, plainScroll, VisibleIndex } from './visible';
 import { CLEAR_LINE, type Game, type HitKind, type Judge, type JudgeEvent, type NoteState } from '../engine/game';
 import { starSlots, STAR_RED } from '../chart/stars';
 import { drawEndFx, END_HOLD, type EndKind } from './endfx';
@@ -925,6 +926,28 @@ export class Renderer {
   /** 今の譜面に譜面分岐があるか */
   private hasBranch = false;
   private hasYOf: Course | null = null;
+  /** 画面に入る音符・小節線の目次（ふつうの流れ方の譜面だけ。null なら全部を見て描く） */
+  private laneVis: { notes: VisibleIndex; bars: VisibleIndex } | null = null;
+  private laneVisKey: { states: unknown; course: Course; speed: number; right: number; plain: boolean } | null = null;
+  /** 自分のレーンの目次（譜面・速さ・画面の大きさが変わったら作り直す） */
+  private laneVisFor(game: Game, course: Course, right: number) {
+    const k = this.laneVisKey;
+    if (k && k.states === game.states && k.course === course && k.speed === this.speed && k.right === right) return this.laneVis;
+    const plain = this.speed > 0 && Number.isFinite(this.speed) && plainScroll(course);
+    this.laneVisKey = { states: game.states, course, speed: this.speed, right, plain };
+    this.laneVis = null;
+    if (plain) {
+      const [lo, hi] = jposRange(course.jpos);
+      const jxMin = JX + lo * JPOS_SCALE;
+      const jxMax = JX + hi * JPOS_SCALE;
+      const ppb = (MEASURE_PX / 4) * this.speed;
+      this.laneVis = {
+        notes: new VisibleIndex(game.states.map((st) => st.note), ppb, LANE_X - 120, right + 120, jxMin, jxMax),
+        bars: new VisibleIndex(course.bars, ppb, LANE_X, right, jxMin, jxMax),
+      };
+    }
+    return this.laneVis;
+  }
 
   draw(game: Game, course: Course, now: number, info: TndeInfo) {
     const bars = course.bars;
@@ -992,7 +1015,7 @@ export class Renderer {
     if (!this.opponents.length && !bc && !pv) {
       this.drawFireworks(wall);
     }
-    this.drawLane(V, game, bars, now, gogo, wall);
+    this.drawLane(V, game, bars, now, gogo, wall, undefined, this.laneVisFor(game, course, V.x1));
     if (this.opponents.length) {
       this.drawOpponents(V, game, course, now, wall);
     }
@@ -1055,6 +1078,7 @@ export class Renderer {
       adv: (t, b, n) => scrollAheadV(this.scrollMode, t, n.bpm, n.scroll, b, now, this.beatNow) * this.speed,
       advY: (t, b, n) => (n.scrollY ? scrollBaseV(this.scrollMode, t, n.bpm, b, now, this.beatNow) * n.scrollY * this.speed : 0),
       jpos: jposAt(course.jpos, now),
+      speed: this.speed,
       labels: (n) => (labels[n.sec === undefined ? game.branch : (n.br ?? 0)]?.get(n) ?? labels[0].get(n)),
       fx: { bursts: this.bursts, flyers: this.flyers, flashes: this.flashes, judgeFx: this.judgeFx, rollFx: this.rollFx, rainbow: this.rainbow, comboPop: this.comboPop, gogoStart: this.gogoStartWall },
       name: this.plate.name,
@@ -1120,7 +1144,7 @@ export class Renderer {
   }
 
   /** opp を渡すと、オンライン対戦の相手のレーンとして描く（相手が叩いた音符を消す・叩いた光は出さない） */
-  private drawLane(V: Rect, game: Game, bars: Course['bars'], now: number, gogo: boolean, wall: number, opp?: Opponent) {
+  private drawLane(V: Rect, game: Game, bars: Course['bars'], now: number, gogo: boolean, wall: number, opp?: Opponent, lv?: { notes: VisibleIndex; bars: VisibleIndex } | null) {
     const ctx = this.ctx;
     const right = V.x1;
 
@@ -1280,7 +1304,11 @@ export class Renderer {
         ctx.rect(LANE_X, V.y0, right - LANE_X, V.y1 - V.y0);
         ctx.clip();
       }
-      for (const b of bars) {
+      // 画面に入る小節線だけ（目次があるとき）
+      const barIdx = lv ? lv.bars.at(now) : null;
+      const nb = barIdx ? barIdx.length : bars.length;
+      for (let j = 0; j < nb; j++) {
+        const b = bars[barIdx ? barIdx[j] : j];
         const x = this.xOf(b.time, b.beat, b, now);
         if (x < LANE_X || x > far) continue;
         if (share) this.visBars.push(x);
@@ -1313,10 +1341,12 @@ export class Renderer {
     const vis = this.visNotes;
     if (share) vis.length = 0;
     // 自分は後ろの音符から描く（手前の音符が上になる）。相手は、自分が入れた順（同じく後ろから）に描く
-    const count = opp ? vis.length / 3 : states.length;
+    // 自分のレーンで目次があるときは、画面に入る音符だけ（同じく index の大きい順）
+    const noteIdx = !opp && lv ? lv.notes.at(now) : null;
+    const count = opp ? vis.length / 3 : noteIdx ? noteIdx.length : states.length;
     for (let k = count - 1; k >= 0; k--) {
       const q = opp ? count - 1 - k : 0;
-      const i = opp ? vis[q * 3] : k;
+      const i = opp ? vis[q * 3] : noteIdx ? noteIdx[k] : k;
       const s = states[i];
       const n = s.note;
       // 譜面分岐で通らない音符（まだ決まっていない区間は、今の分岐の音符だけ）
