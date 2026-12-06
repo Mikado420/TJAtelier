@@ -484,15 +484,18 @@ function stopPlayback() {
   view.invalidate();
 }
 
-function tickPlayback() {
-  const t = audio.now();
-  if (t < lastTime) return; // 再生開始直後
+/** ts: このフレームの基準時刻（rAF のタイムスタンプ）。描く位置はこれから求め、音の予約は今の時刻で行う */
+function tickPlayback(ts = performance.now()) {
+  const now = audio.now();
+  // 描く時刻は前に戻さない（再生開始直後・時計の補正）
+  const t = Math.max(audio.now(ts), lastTime);
+  if (now < lastTime) return; // 再生開始直後
   view.pos = ed.timing.timeToTick(t);
   view.posTime = t;
 
-  scheduleAhead(t);
+  scheduleAhead(now);
   lastTime = t;
-  if (t > endTime()) stopPlayback();
+  if (now > endTime()) stopPlayback();
   view.invalidate();
 }
 
@@ -587,17 +590,17 @@ function pvFrame(force: boolean) {
 }
 ed.onChange(() => { pvDirty = true; pvEditAt = performance.now(); });
 
-function loop() {
+function loop(ts?: number) {
   // 1 コマで失敗しても止めない（次のコマを必ず予約する）
   requestAnimationFrame(loop);
   try {
-    loopBody();
+    loopBody(ts ?? performance.now());
   } catch (e) {
     console.error(e);
   }
 }
-function loopBody() {
-  if (playing && !play.isActive) tickPlayback();
+function loopBody(ts: number) {
+  if (playing && !play.isActive) tickPlayback(ts);
   if (collab.active && !play.isActive) collab.frame(playing);
   if (tempoPreview.on) tickTempoPreview();
   if (arrPlay.on) tickArrPlay();

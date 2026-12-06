@@ -626,10 +626,11 @@ export class PlayMode {
     cancelAnimationFrame(this.raf);
     this.perf.last = 0;
     this.cap.reset();
-    const loop = () => {
+    let lastDraw = -Infinity;
+    const loop = (ts?: number) => {
       // 描くところなどで失敗しても、画面が止まったままにならないようにする（オンラインは結果へ進める）
       try {
-        step();
+        step(ts ?? performance.now());
       } catch (err) {
         console.error(err);
         this.loopErrors++;
@@ -638,7 +639,7 @@ export class PlayMode {
         this.raf = requestAnimationFrame(loop);
       }
     };
-    const step = () => {
+    const step = (ts: number) => {
       if (!this.active || this.paused) return;
       this.syncNativeHit();
       const t0 = performance.now();
@@ -652,11 +653,16 @@ export class PlayMode {
       this.watchRes(t0);
       // 続けた直後は音が出るまで時計が少し戻ることがあるので、止めた時刻より前には戻さない
       const now = Math.max(this.time(), this.timeFloor);
+      // 描く時刻は、このフレームの基準時刻（rAF のタイムスタンプ）から求める（処理の始まりの遅れで揺れない）。
+      // 時計の補正で少しだけ前に戻るときは、前のフレームの時刻のままにする（大きく戻ったときはそのまま）
+      let frameT = Math.max(this.time(ts), this.timeFloor);
+      if (frameT < lastDraw && lastDraw - frameT < 0.05) frameT = lastDraw;
+      lastDraw = frameT;
       // 60fps のとき: 描く時刻は 1/60 秒の目盛り。目盛りが進んだとき（止まっていれば 1/60 秒ごと）だけ描く
-      let drawAt = now;
+      let drawAt = frameT;
       let draw = true;
       if (this.settings.fps60) {
-        const at = this.cap.next(now, t0);
+        const at = this.cap.next(frameT, ts);
         if (at === null) draw = false;
         else drawAt = at;
       }
