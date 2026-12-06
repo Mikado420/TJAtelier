@@ -1,5 +1,5 @@
 import { paintMesh } from '../ui/mesh';
-import { beatAt, jposAt, lyricAt, scrollAhead, scrollBase, type Course, type Note } from '../chart/types';
+import { beatAt, jposAt, lyricAt, scrollAheadV, scrollBaseV, type Course, type Note } from '../chart/types';
 import { CLEAR_LINE, type Game, type HitKind, type Judge, type JudgeEvent, type NoteState } from '../engine/game';
 import { starSlots, STAR_RED } from '../chart/stars';
 import { drawEndFx, END_HOLD, type EndKind } from './endfx';
@@ -913,12 +913,12 @@ export class Renderer {
    * #HBSCROLL は拍の数の差で決め、音符ごとの SCROLL を掛ける（BPM が変わるとレーン全体の速さが変わる）
    */
   private xOf(time: number, beat: number | undefined, n: { bpm: number; scroll: number }, now: number) {
-    return this.jx + scrollAhead(this.scrollMode, { time, bpm: n.bpm, scroll: n.scroll, beat }, now, this.beatNow) * (MEASURE_PX / 4) * this.speed;
+    return this.jx + scrollAheadV(this.scrollMode, time, n.bpm, n.scroll, beat, now, this.beatNow) * (MEASURE_PX / 4) * this.speed;
   }
   /** 複素数の #SCROLL の縦のずれ（＋で下。虚部が正なら下から、負なら上から流れてくる） */
   private yOf(time: number, beat: number | undefined, n: { bpm: number; scrollY?: number }, now: number) {
     if (!n.scrollY) return 0;
-    return scrollBase(this.scrollMode, { time, bpm: n.bpm, beat }, now, this.beatNow) * n.scrollY * (MEASURE_PX / 4) * this.speed;
+    return scrollBaseV(this.scrollMode, time, n.bpm, beat, now, this.beatNow) * n.scrollY * (MEASURE_PX / 4) * this.speed;
   }
   /** 今の譜面に縦に流れる #SCROLL があるか（あれば、レーンの外まで描く） */
   private hasY = false;
@@ -1052,8 +1052,8 @@ export class Renderer {
     try {
       this.tnde!.draw(ctx, {
       game, course, now, wall, info,
-      adv: (t, b, n) => scrollAhead(this.scrollMode, { time: t, bpm: n.bpm, scroll: n.scroll, beat: b }, now, this.beatNow) * this.speed,
-      advY: (t, b, n) => (n.scrollY ? scrollBase(this.scrollMode, { time: t, bpm: n.bpm, beat: b }, now, this.beatNow) * n.scrollY * this.speed : 0),
+      adv: (t, b, n) => scrollAheadV(this.scrollMode, t, n.bpm, n.scroll, b, now, this.beatNow) * this.speed,
+      advY: (t, b, n) => (n.scrollY ? scrollBaseV(this.scrollMode, t, n.bpm, b, now, this.beatNow) * n.scrollY * this.speed : 0),
       jpos: jposAt(course.jpos, now),
       labels: (n) => (labels[n.sec === undefined ? game.branch : (n.br ?? 0)]?.get(n) ?? labels[0].get(n)),
       fx: { bursts: this.bursts, flyers: this.flyers, flashes: this.flashes, judgeFx: this.judgeFx, rollFx: this.rollFx, rainbow: this.rainbow, comboPop: this.comboPop, gogoStart: this.gogoStartWall },

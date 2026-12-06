@@ -140,6 +140,33 @@ export function scrollAhead(
   return ((n.time - now) * n.bpm * n.scroll) / 60;
 }
 
+/** scrollBase と同じ（毎フレーム音符ごとに呼ぶので、オブジェクトを作らずに数値で受け取る版） */
+export function scrollBaseV(
+  mode: Course['scrollMode'],
+  time: number,
+  bpm: number,
+  beat: number | undefined,
+  now: number,
+  beatNow: number | null,
+): number {
+  if (mode && beatNow !== null && beat !== undefined) return beat - beatNow;
+  return ((time - now) * bpm) / 60;
+}
+
+/** scrollAhead と同じ（数値で受け取る版） */
+export function scrollAheadV(
+  mode: Course['scrollMode'],
+  time: number,
+  bpm: number,
+  scroll: number,
+  beat: number | undefined,
+  now: number,
+  beatNow: number | null,
+): number {
+  if (mode && beatNow !== null && beat !== undefined) return (beat - beatNow) * scroll;
+  return ((time - now) * bpm * scroll) / 60;
+}
+
 /** 時刻 now の拍の位置（beatPoints から） */
 export function beatAt(points: BeatPoint[], now: number): number {
   let lo = 0;

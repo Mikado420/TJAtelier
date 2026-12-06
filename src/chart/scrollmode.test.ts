@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseTJA } from './tja';
 import { writeTJA } from './tjaWrite';
 import { toPlayable } from './model';
-import { beatAt, jposAt, scrollAhead } from './types';
+import { beatAt, jposAt, scrollAhead, scrollAheadV, scrollBase, scrollBaseV } from './types';
 
 const tja = (pre: string, body: string) => `TITLE:t\nBPM:120\nOFFSET:0\n\nCOURSE:Oni\nLEVEL:8\n${pre}\n#START\n${body}\n#END\n`;
 
@@ -85,5 +85,22 @@ describe('#HBSCROLL・#JPOSSCROLL', () => {
     const p = toPlayable(c, c.courses[0]);
     expect(beatAt(p.beatPoints!, 2.5)).toBeCloseTo(4, 6);
     expect(beatAt(p.beatPoints!, 3.5)).toBeCloseTo(5, 6);
+  });
+});
+
+describe('scrollAheadV・scrollBaseV', () => {
+  it('scrollAhead・scrollBase と同じ値を返す', () => {
+    const modes = [undefined, 'hb', 'bm'] as const;
+    const beatNows = [null, 0, 3.25, -2];
+    const beats = [undefined, 0, 7.5, -1.25];
+    for (const mode of modes)
+      for (const beatNow of beatNows)
+        for (const beat of beats)
+          for (const [time, bpm, scroll, now] of [[1, 120, 1, 0], [3.7, 187.5, -0.6, 2.1], [0, 60, 2.5, 5], [10, 333, 0, 9.99]])
+            {
+              const m = mode as Parameters<typeof scrollAhead>[0];
+              expect(scrollAheadV(m, time, bpm, scroll, beat, now, beatNow)).toBe(scrollAhead(m, { time, bpm, scroll, beat }, now, beatNow));
+              expect(scrollBaseV(m, time, bpm, beat, now, beatNow)).toBe(scrollBase(m, { time, bpm, beat }, now, beatNow));
+            }
   });
 });
