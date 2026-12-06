@@ -171,7 +171,10 @@ try {
     localStorage.setItem('malody-web:manualPlay', '1');
   }
 } catch { /* 使えない環境 */ }
+/** 設定を保存するたびに進める（プロフィールが変わったかを、毎フレーム中身を比べずに知るため） */
+let settingsGen = 0;
 const saveSettings = () => {
+  settingsGen++;
   try { localStorage.setItem('malody-web:settings2', JSON.stringify(settings)); } catch { /* 無視 */ }
 };
 
@@ -373,9 +376,14 @@ function computePeaks(): [Float32Array | null, number] {
 
 // ---------- 再生 ----------
 
+/** 譜面の終わり（秒）の覚え。譜面が変わったら捨てる */
+let contentEndT: { t: number; course: unknown; timing: unknown } | null = null;
+ed.onChange(() => { contentEndT = null; });
 function endTime() {
-  const contentT = ed.timing.tickToTime(contentEnd(ed.course)) + 2;
-  return Math.max(contentT, audio.musicDuration);
+  if (!contentEndT || contentEndT.course !== ed.course || contentEndT.timing !== ed.timing) {
+    contentEndT = { t: ed.timing.tickToTime(contentEnd(ed.course)) + 2, course: ed.course, timing: ed.timing };
+  }
+  return Math.max(contentEndT.t, audio.musicDuration);
 }
 
 let hitEvents: AutoEvent[] = [];
@@ -491,7 +499,7 @@ function tickPlayback() {
 // ---------- プレビュー（エディタの上: プレイ画面のレーンの帯を、そのまま縮小して出す） ----------
 const pvBox = $('edPreview');
 const pvRenderer = new Renderer($<HTMLCanvasElement>('edPreviewCv'));
-let pvPlateKey = '';
+let pvPlateKey = -1;
 pvRenderer.preview = true;
 pvRenderer.touch = false;
 /** プレビューの譜面とオートの状態（譜面が変わったら・前へ戻ったら作り直す） */
@@ -570,10 +578,9 @@ function pvFrame(force: boolean) {
     if (at !== null) drawAt = at;
   } else pvCap.reset();
   pvRenderer.speed = settings.speed;
-  // ネームプレートはプロフィールのとおり（変わったときだけ入れ直す）
-  const pfKey = JSON.stringify(settings.profile);
-  if (pfKey !== pvPlateKey) {
-    pvPlateKey = pfKey;
+  // ネームプレートはプロフィールのとおり（設定を保存したときだけ入れ直す）
+  if (settingsGen !== pvPlateKey) {
+    pvPlateKey = settingsGen;
     pvRenderer.plate = { name: settings.profile.name || 'プレイヤー', title: settings.profile.title, profile: { ...settings.profile } };
   }
   pvRenderer.draw(pv!.game, pv!.course, drawAt, { title: ed.chart.title, course: ed.course.name, level: ed.course.level });
