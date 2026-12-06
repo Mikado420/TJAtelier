@@ -172,6 +172,8 @@ export class PlayMode {
     private readonly settings: PlaySettings,
   ) {
     this.renderer = new Renderer(canvas);
+    // 開発用: 見た目の見比べ（renderer.debugCompareLayers）をブラウザから呼べるように
+    if (import.meta.env.DEV) (window as unknown as { __play?: unknown }).__play = this;
     this.canvasEl = canvas;
     this.bc = new Broadcast(root);
     // 画面の大きさ・向きが変わったら動画を置き直す（レーンの位置が決まってから）

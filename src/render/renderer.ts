@@ -258,6 +258,12 @@ export class Renderer {
   private bandTile: HTMLCanvasElement | null = null;
   /** 動かない背景（上の模様・下の背景・帯）を前もって描いておいたもの */
   private bg: HTMLCanvasElement | null = null;
+  /** 背景の canvas が真っ黒（#000）だけか（TNDE スキンで、後ろに何も出さないとき。後ろの .play も黒なので隠してよい） */
+  private bgBlack = false;
+  /** 背景の canvas を画面に出しているか */
+  private bgShown = true;
+  /** 開発用の見比べで、背景の canvas を必ず出す */
+  private forceLayer = false;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     // 動かない背景は、プレイ画面の canvas の後ろに置いた別の canvas に一度だけ描く。
@@ -515,6 +521,46 @@ export class Renderer {
     return this.broadcast ? LANE_TOP - 6 : LANE_TOP;
   }
 
+  /**
+   * 背景の canvas を隠してよいか: TNDE スキンで、背景の canvas が黒で塗っただけのとき（後ろの .play も黒なので、見た目は同じ）。
+   * TNDE スキンでも、太鼓・指置きの帯・背景の動画や画像があるときは今までどおり重ねる
+   */
+  private bgHidable() {
+    const bg = this.bg;
+    if (this.forceLayer || !bg || bg.width !== this.canvas.width || bg.height !== this.canvas.height) return false;
+    return this.bgBlack && this.skinOn && !this.videoMode;
+  }
+
+  private showBg(on: boolean) {
+    if (on === this.bgShown || !this.bg) return;
+    this.bgShown = on;
+    this.bg.style.display = on ? '' : 'none';
+  }
+
+  /**
+   * 開発用: 時計と乱数を止めて 1 枚描く（layer = 背景の canvas を必ず出す、false なら隠せるときは隠す）。
+   * 止めたプレイ画面で、両方のスクリーンショットを撮って比べるのに使う
+   */
+  debugDraw(game: Game, course: Course, now: number, info: TndeInfo, layer: boolean, wall: number) {
+    const realNow = performance.now;
+    const realRandom = Math.random;
+    let seed = 12345;
+    performance.now = () => wall;
+    Math.random = () => {
+      seed = (seed * 1103515245 + 12345) >>> 0;
+      return seed / 4294967296;
+    };
+    try {
+      this.forceLayer = layer;
+      this.draw(game, course, now, info);
+      return { bgBlack: this.bgBlack, bgShown: this.bgShown };
+    } finally {
+      this.forceLayer = false;
+      performance.now = realNow;
+      Math.random = realRandom;
+    }
+  }
+
   /** 動かない背景を一度だけ描いておく（毎フレームはこれをコピーするだけ） */
   private buildBackground() {
     const bg = this.bg ?? document.createElement('canvas');
@@ -534,11 +580,14 @@ export class Renderer {
     c.beginPath();
     c.rect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0);
     c.clip();
+    this.bgBlack = false;
     if (this.skinOn) {
       // 背景の動画を下だけに出すとき: レーンより下を透かす
       if (vm === 'bottom') c.clearRect(V.x0, TEXT_BOTTOM, V.x1 - V.x0, V.y1 - TEXT_BOTTOM);
       c.restore();
       this.finishBackground(c, bg);
+      // 黒で塗っただけ（太鼓・指置きの帯も描いていない）なら、後ろの黒と同じ
+      this.bgBlack = !vm && !this.preview && !(this.touch && this.padVisible && !this.broadcast) && !this.restZone;
       return;
     }
     if (this.broadcast) { if (vm !== 'full') this.paintBroadcastBackground(c, V); }
@@ -983,6 +1032,8 @@ export class Renderer {
     // 背景は後ろの canvas に描いてあるので、手前は消すだけ
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    // 重ねる canvas を減らす: 背景の canvas が後ろの黒と同じ絵なら隠す
+    this.showBg(!this.bgHidable());
     if (this.skinOn || this.skinLane) {
       this.drawTnde(game, course, now, wall, info, this.skinLane);
       return;
