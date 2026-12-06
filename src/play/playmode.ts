@@ -990,6 +990,8 @@ export class PlayMode {
   private vdim: HTMLElement | null = null;
   /** 全面+下のときの、全面のぼかした動画（枠と、その中の canvas） */
   private vblur: HTMLElement | null = null;
+  /** vblur の大きさ（ResizeObserver で覚える。まだ来ていなければ null） */
+  private vblurSize: { w: number; h: number } | null = null;
   private vblurCv: HTMLCanvasElement | null = null;
   private videoUrl = '';
   private videoOffset = 0;
@@ -1032,6 +1034,8 @@ export class PlayMode {
         this.video = v;
         this.vdim = dim;
         this.vblur = blur;
+        // ぼかしの枠の大きさは、変わったときだけ読む（毎フレーム clientWidth を読むとレイアウトの計算が走ることがある）
+        new ResizeObserver(() => { this.vblurSize = { w: blur.clientWidth, h: blur.clientHeight }; }).observe(blur);
         // コマが出るたびに、その位置と時刻を覚える（ずれを正確に測るため）
         type RVFC = (cb: (now: number, m: { mediaTime: number }) => void) => number;
         const rvfc = (v as unknown as { requestVideoFrameCallback?: RVFC }).requestVideoFrameCallback?.bind(v);
@@ -1266,8 +1270,9 @@ export class PlayMode {
     const box = this.vblur;
     const v = this.video;
     if (!box || !v || this.videoMode !== 'both' || v.readyState < 2 || !v.videoWidth) return;
-    const W = box.clientWidth;
-    const H = box.clientHeight;
+    if (!this.vblurSize) this.vblurSize = { w: box.clientWidth, h: box.clientHeight };
+    const W = this.vblurSize.w;
+    const H = this.vblurSize.h;
     // GPU（WebGL）でぼかす。画面と同じ細かさ（画面の px）で、動画のコマが変わったときだけ
     if (this.glb === undefined) this.glb = GlBlur.create();
     const gb = this.glb;
