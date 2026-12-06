@@ -95,6 +95,10 @@ export class Game {
   /** 次に判定する普通ノーツのインデックス */
   private cursor = 0;
   private readonly hitIdx: number[];
+  /** 普通ノーツでない音符（連打・風船）の index を、終わりの時刻の順に */
+  private readonly longIdx: number[];
+  /** 次に終わりを見る longIdx の位置 */
+  private longCursor = 0;
   /** 叩いたノーツのずれ（秒、＋で遅い）。色が合っていたものだけ。結果画面で平均を出して判定調整に使う */
   readonly deltas: number[] = [];
   /** 判定幅の外だった打撃の、近くの同じ色のノーツとのずれ（秒）。端末の音の遅れが大きいときの調整に使う */
@@ -132,6 +136,11 @@ export class Game {
       .sort((a, b) => a.time - b.time)
       .map((note) => ({ note, done: false, count: 0 }));
     this.hitIdx = this.states.map((_, i) => i).filter((i) => isHitNote(this.states[i].note.type));
+    const endOf = (i: number) => this.states[i].note.endTime ?? this.states[i].note.time;
+    this.longIdx = this.states
+      .map((_, i) => i)
+      .filter((i) => !isHitNote(this.states[i].note.type))
+      .sort((a, b) => endOf(a) - endOf(b));
     // 分岐の情報が無いのに分岐の音符があるときは、普通譜面だけ
     const fixed = this.br.branches?.length ? this.br.fixed : 0;
     if (fixed !== undefined) this.branch = fixed;
@@ -238,10 +247,12 @@ export class Game {
         this.cursor++;
       } else break;
     }
-    for (const s of this.states) {
-      if (!s.done && !isHitNote(s.note.type) && now > (s.note.endTime ?? s.note.time)) {
-        s.done = true;
-      }
+    // done は false に戻らないので、終わりの時刻を過ぎたものから順に閉じればよい
+    while (this.longCursor < this.longIdx.length) {
+      const s = this.states[this.longIdx[this.longCursor]];
+      if (!(now > (s.note.endTime ?? s.note.time))) break;
+      s.done = true;
+      this.longCursor++;
     }
   }
 

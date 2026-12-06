@@ -180,3 +180,29 @@ describe('大音符の両手打ち', () => {
     expect(g.hit('don', 1.12)).toMatchObject({ type: 'judged', judge: 'good' });
   });
 });
+
+describe('連打・風船が終わる時刻', () => {
+  it('終わりの時刻を過ぎたフレームで done になる（並びが時刻順でなくても）', () => {
+    const notes = [
+      note('roll', 1, { endTime: 5 }),
+      note('balloon', 2, { endTime: 3, hits: 99 }),
+      note('bigRoll', 2.5, { endTime: 2.5 }),
+      note('don', 4),
+      note('bigRoll', 6, { endTime: 7 }),
+    ];
+    const g = new Game(notes);
+    const long = g.states.filter((s) => s.note.type !== 'don');
+    const doneAt = new Map<typeof long[number], number>();
+    for (let t = 0; t <= 8; t += 0.25) {
+      g.update(t);
+      for (const s of long) if (s.done && !doneAt.has(s)) doneAt.set(s, t);
+    }
+    // 前の実装と同じく now > endTime（ちょうどの時刻ではまだ）
+    expect(long.map((s) => doneAt.get(s))).toEqual([5.25, 3.25, 2.75, 7.25]);
+  });
+
+  it('風船を割ったものは、そのまま done のまま', () => {
+    const g = play([note('balloon', 1, { endTime: 2, hits: 3 }), note('roll', 3, { endTime: 4 })]);
+    expect(g.states.every((s) => s.done)).toBe(true);
+  });
+});
