@@ -187,6 +187,8 @@ export class Home {
   private playing = false;
   /** 一時停止した位置（秒） */
   private pausedAt = -1;
+  /** アトリエのモードえらび（演奏・エディタ・対戦・合作）を出しているか */
+  private modeOpen = true;
   /** TNDE スキンの選曲画面（スキンが TNDE のとき出す） */
   private tsel: TndeSelect | null = null;
   /** TNDE スキンでも、いつもの一覧を見ている */
@@ -236,6 +238,7 @@ export class Home {
   /** 画面を出す（select の曲を選んだ状態で、その曲のフォルダを開く） */
   async show(select?: string | null) {
     this.el.classList.remove('hidden');
+    if (select) this.modeOpen = false;
     await this.reload();
     if (select) {
       const e = this.songs.find((x) => x.id === select);
@@ -415,6 +418,7 @@ export class Home {
     // 左: 集めた王冠の数（重ならない数え方。タップで 曲ごと → かんたん → ふつう → むずかしい → おに・裏おに）
     const bm = bestMap();
     this.foldersEl.innerHTML = this.statHtml(bm);
+    this.paintMode(bm);
 
     const pk = this.picking;
     if (listToo) {
@@ -1001,6 +1005,7 @@ export class Home {
     const d = (sel: string) => t.closest<HTMLElement>(sel);
     let x: HTMLElement | null;
     if (d('#homeDiff')) { void this.onDiffClick(t); return; }
+    if ((x = d('[data-at]'))) { this.atAction(x.dataset.at!); return; }
     if ((x = d('[data-pickdiff]'))) { this.openDiff(x.dataset.pickdiff!); return; }
     if ((x = d('[data-play]'))) { this.stopPreview(); void this.host.open(x.dataset.play!, 'play'); return; }
     if ((x = d('[data-edit]'))) { this.stopPreview(); void this.host.open(x.dataset.edit!, 'edit'); return; }
@@ -1043,6 +1048,57 @@ export class Home {
       // まんなかの曲をもう一度タップで難易度えらび
       if (this.sel === id && this.focus === 'song') { this.openDiff(id); return; }
       this.selectRow(id, true);
+    }
+  }
+
+  /** アトリエのモードえらびと、選曲の左下のネームプレート */
+  private paintMode(bm: Record<string, { score: number; crown: Crown }>) {
+    const at = document.body.classList.contains('at');
+    let m = document.getElementById('atMode');
+    if (!at) { m?.remove(); this.el.classList.remove('at-mode-on'); return; }
+    const p = this.host.plate();
+    const plate = `<span class="at-pl"><u>1P</u><span><small>${esc(p.title || '')}</small><b>${esc(p.name)}</b></span></span>`;
+    let pl = this.el.querySelector('.home-nav .at-plate');
+    if (!pl) { pl = document.createElement('div'); pl.className = 'at-plate'; this.el.querySelector('.home-nav')!.append(pl); }
+    pl.innerHTML = plate;
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'atMode';
+      m.className = 'at-mode';
+      this.el.append(m);
+    }
+    const n = { allgood: 0, fc: 0, clear: 0, none: 0 };
+    for (const x of this.songs) {
+      const c = topCrown(bm, x);
+      if (c === 'allgood' || c === 'fc' || c === 'clear') n[c]++;
+      else n.none++;
+    }
+    const ic = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+    m.innerHTML = `
+      <h1 class="at-logo"><img src="logo.png" alt="TJAtelier" draggable="false"></h1>
+      <div class="at-top">${plate}<button class="at-sq" data-h="settings" aria-label="設定">${ic('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>')}</button></div>
+      <div class="at-cards">
+        <button class="at-card big" data-at="play">${ic('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/>')}<b>演奏</b><small>${this.songs.length}曲</small></button>
+        <button class="at-card" data-at="edit">${ic('<path d="M4 20l1-5L16 4l4 4L9 19z"/>')}<b>エディタ</b></button>
+        <button class="at-card" data-at="online">${ic('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z"/>')}<b>対戦</b></button>
+        <button class="at-card" data-at="collab">${ic('<circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5M14.5 14.3c2.8-.3 5.3 1.1 6 4.7"/>')}<b>合作</b></button>
+      </div>
+      <div class="at-crowns">${(['allgood', 'fc', 'clear'] as const).map((k) => `<span>${crownIcon(k)}<b>${n[k]}</b></span>`).join('')}<span class="none"><i class="crn cr-none"></i><b>${n.none}</b></span></div>
+      <div class="at-btns"><button data-h="import">${ic('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/>')}<span>読込</span></button><button data-h="new">${ic('<path d="M12 4v16M4 12h16"/>')}<span>新規</span></button></div>`;
+    m.classList.toggle('hidden', !this.modeOpen);
+    this.el.classList.toggle('at-mode-on', this.modeOpen);
+  }
+
+  private atAction(a: string) {
+    if (a === 'play') { this.modeOpen = false; this.render(true); return; }
+    if (a === 'mode') { this.stopPreview(); this.modeOpen = true; this.render(); return; }
+    if (a === 'online') { this.stopPreview(); this.host.online(); return; }
+    if (a === 'collab') { this.stopPreview(); if (this.host.collab) this.host.collab.lobby(); else this.host.online(); return; }
+    if (a === 'edit') {
+      this.stopPreview();
+      const id = this.sel ?? this.songs[0]?.id;
+      if (id) void this.host.open(id, 'edit');
+      else void this.host.create('');
     }
   }
 

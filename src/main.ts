@@ -4,6 +4,8 @@ import { OnlineScreen } from './online/online';
 import { loadBest, saveBest } from './home/home';
 import { canNativeSave, nativeAppVersion, nativeSave, onNativeSaveError } from './io/nativeSave';
 import './style.css';
+import './atelier.css';
+import { preloadAtelier } from './render/atelier';
 import { AudioEngine, type HitSound } from './audio/audio';
 import { beatTicks, branchPath, COURSE_NAMES, contentEnd, FORCE_COND, forcedOf, measureAt, measures, preMeasureOf, newChart, parseScroll, type BranchNo, type EBranch, scrollText, sortCourse, toPlayable, TPB, type EChart, type ECourse, type EEvent, type ENote } from './chart/model';
 import { parseTJA } from './chart/tja';
@@ -101,10 +103,8 @@ const settings = {
   fps60: false,
   /** プレイ中にコマが落ちるときは、絵の細かさを自動で下げる */
   autoRes: true,
-  /** プレイ画面の絵: いつもの / TNDE スキン */
+  /** プレイ画面の絵: アトリエ（std） / TNDE スキン */
   skin: 'std' as 'std' | 'tnde',
-  /** スキンが TNDE のとき、プレイ画面をアトリエ（図形で描く青と黒の画面）にする */
-  atelier: false,
   /** タッチ用の太鼓を半透明で表示する（隠しても叩ける） */
   padVisible: true,
   /** 譜面情報: 連打・風船のシミュレーションの秒速（打/秒） */
@@ -146,6 +146,9 @@ try {
   // 横スクロール化で拡大率の意味が変わったので v2 のキーで保存
   const saved = JSON.parse(localStorage.getItem('malody-web:settings2') ?? '{}');
   Object.assign(settings, saved);
+  // 前の版の「アトリエ」（TNDE の中の切り替え）は、いつもの（= アトリエ）にする
+  if (saved.atelier) settings.skin = 'std';
+  delete (settings as Record<string, unknown>).atelier;
   // 下の動画の明るさは、前の版では動画の明るさ 1 つだった
   if (saved.videoDimBottom === undefined && typeof saved.videoDim === 'number') settings.videoDimBottom = saved.videoDim;
   // 背景の動画の「上だけ」は「下だけ」にした
@@ -714,6 +717,9 @@ const edOrig = new Map<Element, string>();
 const BASE_URL = new URL('./', document.baseURI).href;
 function applyEdSkin() {
   const on = settings.skin === 'tnde';
+  document.body.classList.toggle('at', settings.skin === 'std');
+  document.documentElement.style.setProperty('--at-bg', `url("${new URL('skins/atelier/bg.svg', document.baseURI).href}")`);
+  if (settings.skin === 'std') preloadAtelier();
   $('app').classList.toggle('tnde-ed', on);
   document.body.classList.toggle('tnde-ui', on);
   const swap = (el: Element | null, html: string) => {
@@ -2272,17 +2278,14 @@ const HIT_MODES = [['on', 'オン'], ['playOff', 'プレイだけオフ'], ['off
 function playRows() {
   return hitRow() + chartRows() + skinRow();
 }
-const SKINS: [string, string][] = [['std', 'いつもの'], ['tnde', 'TNDE'], ['atelier', 'アトリエ']];
-const skinNow = () => (settings.skin === 'tnde' && settings.atelier ? 'atelier' : settings.skin);
+const SKINS: [typeof settings.skin, string][] = [['std', 'アトリエ'], ['tnde', 'TNDE']];
 /** プレイ画面の絵の欄 */
 function skinRow() {
   return `
-    <div class="st-row"><span>スキン</span><div class="st-seg">${SKINS.map(([v, l]) => `<button data-skin="${v}" class="${skinNow() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+    <div class="st-row"><span>スキン</span><div class="st-seg">${SKINS.map(([v, l]) => `<button data-skin="${v}" class="${settings.skin === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
 }
 function onSkinClick(b: HTMLButtonElement) {
-  const v = b.dataset.skin;
-  settings.atelier = v === 'atelier';
-  settings.skin = v === 'std' ? 'std' : 'tnde';
+  settings.skin = b.dataset.skin as typeof settings.skin;
   saveSettings();
   b.parentElement!.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   play.applySettings();
