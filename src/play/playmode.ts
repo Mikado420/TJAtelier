@@ -844,6 +844,11 @@ export class PlayMode {
     await this.applySkin().catch(() => {});
     return this.settings.skin === 'tnde' ? this.tnde : null;
   }
+  /** スキンの絵（アトリエでも TNDE でも。エディタの見本に使う） */
+  async anySkin() {
+    await this.applySkin().catch(() => {});
+    return this.tnde;
+  }
   /** アプリを開いたときに、スキンの絵（曲で変わらないもの）を裏で読み込み始める */
   preloadSkin() {
     void this.applySkin().catch(() => {});

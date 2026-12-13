@@ -739,8 +739,14 @@ function applyEdSkin() {
       pvResized = true;
     });
   } else {
+    // アトリエ: エディタの見本もアトリエのプレイ画面で描く
     pvRenderer.tnde = null;
     pvResized = true;
+    void play.anySkin().then((sk) => {
+      if (settings.skin !== 'std' || !sk) return;
+      pvRenderer.tnde = sk;
+      pvResized = true;
+    });
   }
 }
 applyEdSkin();
