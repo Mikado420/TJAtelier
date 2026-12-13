@@ -450,26 +450,21 @@ function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: 
   c.beginPath();
   c.moveTo(333, 326); c.lineTo(1285, 326);
   c.stroke();
-  // 判定枠
-  c.save();
-  c.shadowColor = '#4a9fc4';
-  c.shadowBlur = 26;
+  // 判定枠（TNDE と同じ形: 大音符の輪・小音符の輪・中の円。色は青と黒、光は無し）
   c.beginPath();
-  c.arc(jx, NOTE_Y, 52, 0, Math.PI * 2);
-  c.lineWidth = 10;
-  c.strokeStyle = 'rgba(74,159,196,0.13)';
+  c.arc(jx, NOTE_Y, 51.5, 0, Math.PI * 2);
+  c.lineWidth = 3;
+  c.strokeStyle = '#2b4f78';
   c.stroke();
   c.beginPath();
-  c.arc(jx, NOTE_Y, 52, 0, Math.PI * 2);
-  c.lineWidth = 4;
-  c.strokeStyle = 'rgba(143,216,255,0.67)';
+  c.arc(jx, NOTE_Y, 34, 0, Math.PI * 2);
+  c.lineWidth = 3.5;
+  c.strokeStyle = 'rgba(143,216,255,0.73)';
   c.stroke();
-  c.restore();
   c.beginPath();
-  c.arc(jx, NOTE_Y, 31, 0, Math.PI * 2);
-  c.lineWidth = 2;
-  c.strokeStyle = 'rgba(143,216,255,0.4)';
-  c.stroke();
+  c.arc(jx, NOTE_Y, 26, 0, Math.PI * 2);
+  c.fillStyle = '#0b1017';
+  c.fill();
 }
 
 function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: number) {
