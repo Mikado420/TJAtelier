@@ -6,6 +6,7 @@ import { bindInput, resetTouchStats, touchStats } from '../input';
 import { Renderer, type Opponent } from '../render/renderer';
 import { GlBlur } from './glblur';
 import { TndeSkin, type PlateStyle, type SkinNeed } from '../render/tnde';
+import { preloadAtelier } from '../render/atelier';
 import { applyMods } from '../chart/mods';
 import { BUILD_ID } from '../update';
 import { forgetRects, isRotated, pixelRatio } from '../orient';
@@ -95,6 +96,8 @@ export interface PlaySettings {
   autoRes?: boolean;
   /** プレイ画面の絵: いつもの / TNDE スキン */
   skin?: 'std' | 'tnde';
+  /** TNDE スキンのとき、プレイ画面をアトリエにする */
+  atelier?: boolean;
   /** プロフィール（ネームプレートの名前・称号・段位） */
   profile?: PlateStyle & { name: string; title: string };
   /** タッチ用の太鼓を半透明で表示する（false で隠す。隠しても叩ける） */
@@ -857,13 +860,16 @@ export class PlayMode {
       return Promise.resolve();
     }
     // 曲ごとに使う背景・踊り子の絵だけを読み込んでおく（ほかは手放す。iPhone は絵のメモリが足りないと描くたびに読み直して重くなる）
+    if (this.settings.atelier) preloadAtelier();
     if (this.tnde) {
+      if (this.tnde.atelier !== !!this.settings.atelier) { this.tnde.atelier = !!this.settings.atelier; this.tnde.dropCaches(); }
       R.tnde = this.tnde;
       return title === undefined ? Promise.resolve() : this.tnde.prepare(title, need);
     }
     this.tndeLoad ??= TndeSkin.load('skins/tnde/', title).then(
       (s) => {
         this.tnde = s;
+        s.atelier = !!this.settings.atelier;
         for (const [k, f] of [['clear', 'clear'], ['fc', 'fc'], ['allgood', 'dfc']]) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${f}.ogg`, true);
         // 読み込み画面・リザルト画面の音（声は曲と同じくらいの大きさに）
         for (const k of ['decide', 'resGauge', 'resPom', 'rankIn', 'crownClear', 'crownFc', 'crownDfc', 'best']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`, 'se');

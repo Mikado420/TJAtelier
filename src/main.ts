@@ -103,6 +103,8 @@ const settings = {
   autoRes: true,
   /** プレイ画面の絵: いつもの / TNDE スキン */
   skin: 'std' as 'std' | 'tnde',
+  /** スキンが TNDE のとき、プレイ画面をアトリエ（図形で描く青と黒の画面）にする */
+  atelier: false,
   /** タッチ用の太鼓を半透明で表示する（隠しても叩ける） */
   padVisible: true,
   /** 譜面情報: 連打・風船のシミュレーションの秒速（打/秒） */
@@ -2270,14 +2272,17 @@ const HIT_MODES = [['on', 'オン'], ['playOff', 'プレイだけオフ'], ['off
 function playRows() {
   return hitRow() + chartRows() + skinRow();
 }
-const SKINS: [typeof settings.skin, string][] = [['std', 'いつもの'], ['tnde', 'TNDE']];
+const SKINS: [string, string][] = [['std', 'いつもの'], ['tnde', 'TNDE'], ['atelier', 'アトリエ']];
+const skinNow = () => (settings.skin === 'tnde' && settings.atelier ? 'atelier' : settings.skin);
 /** プレイ画面の絵の欄 */
 function skinRow() {
   return `
-    <div class="st-row"><span>スキン</span><div class="st-seg">${SKINS.map(([v, l]) => `<button data-skin="${v}" class="${settings.skin === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+    <div class="st-row"><span>スキン</span><div class="st-seg">${SKINS.map(([v, l]) => `<button data-skin="${v}" class="${skinNow() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
 }
 function onSkinClick(b: HTMLButtonElement) {
-  settings.skin = b.dataset.skin as typeof settings.skin;
+  const v = b.dataset.skin;
+  settings.atelier = v === 'atelier';
+  settings.skin = v === 'std' ? 'std' : 'tnde';
   saveSettings();
   b.parentElement!.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   play.applySettings();

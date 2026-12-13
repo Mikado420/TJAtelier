@@ -1,4 +1,5 @@
 import type { Course, Note } from '../chart/types';
+import { drawAtelier } from './atelier';
 import { CLEAR_LINE, type Game, type HitKind, type Judge } from '../engine/game';
 import { jposRange, plainScroll, VisibleIndex } from './visible';
 
@@ -203,6 +204,8 @@ const MOD_SPEEDS = [0.5, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.
 const BRANCH_BAR = '#ffd400';
 
 export class TndeSkin {
+  /** アトリエ スキン: プレイ画面を図形で描く（位置・大きさは TNDE と同じ） */
+  atelier = false;
   /** 読み込んだ絵（ImageBitmap にして、描くたびに読み直されないようにする。作れなかったときだけ img） */
   private imgs = new Map<string, ImageBitmap | HTMLImageElement>();
   private loading = new Map<string, Promise<ImageBitmap | HTMLImageElement | null>>();
@@ -1004,7 +1007,7 @@ export class TndeSkin {
       this.played = true;
     }
     // 動画を全面・下に出すとき、動画用の画面のときは、隠れる背景・踊り子・どんちゃんの絵を読まない（手放す）
-    const view = F.preview ? (this.played ? this.view : 'lane') : F.laneOnly ? 'lane' : F.bgMode === 'full' ? 'full' : F.bgMode ? 'bottom' : '';
+    const view = this.atelier ? 'lane' : F.preview ? (this.played ? this.view : 'lane') : F.laneOnly ? 'lane' : F.bgMode === 'full' ? 'full' : F.bgMode ? 'bottom' : '';
     if (view !== this.view) this.view = view;
     if (!F.preview) this.eventWants(course, now, wall);
     if (this.setKey() !== this.loadedSet) void this.sync();
@@ -1031,46 +1034,49 @@ export class TndeSkin {
     const jx = TJX + F.jpos * S;
     // TJAPlayer3 と同じ重ね順（lane = 動画用の画面: レーンと左のパネルだけ）
     const all = !F.laneOnly;
-    if (all) {
-      const noUp = F.bgMode === 'full';
-      const noDown = !!F.bgMode;
-      if (!noUp) this.drawUp(c, wall, beat, clear, now);
-      if (!noDown) {
-        this.drawDown(c, wall, beat, clear, now);
-        this.drawFooter(c);
+    if (this.atelier) drawAtelier(this, c, F, jx, gogo);
+    else {
+      if (all) {
+        const noUp = F.bgMode === 'full';
+        const noDown = !!F.bgMode;
+        if (!noUp) this.drawUp(c, wall, beat, clear, now);
+        if (!noDown) {
+          this.drawDown(c, wall, beat, clear, now);
+          this.drawFooter(c);
+        }
+        this.drawChara(c, beat, gogo, F);
+        if (!noDown) this.drawMob(c, beat, wall);
       }
-      this.drawChara(c, beat, gogo, F);
-      if (!noDown) this.drawMob(c, beat, wall);
+      this.warmUp(c);
+      this.drawLane(c, F, gogo);
+      if (all) this.drawGauge(c, st.gauge, wall);
+      this.drawJudgeFrame(c, F, gogo, jx);
+      this.drawNotes(c, F, beat, jx);
+      this.drawPanel(c, F);
+      if (all) this.drawSplash(c, wall);
+      this.drawCombo(c, st.combo, wall);
+      if (all) this.drawBestGlow(c, wall);
+      this.drawScore(c, wall);
+      if (all) {
+        this.drawAddPops(c, wall);
+        this.drawBest(c, wall);
+        this.drawRankPops(c, wall);
+        this.drawRainbow(c, F);
+        this.drawFireworks(c, wall);
+        this.drawSoulFx(c, F);
+        this.drawFlyers(c, F, jx);
+      }
+      this.drawExplosion(c, F, jx);
+      this.drawEndFx(c, F);
+      if (all) {
+        this.drawTitle(c, F);
+        this.drawComboBanner(c, wall);
+      }
+      // 風船を割っているどんちゃんは、風船より後ろ（風船・連打数は手前）
+      if (all) this.drawBalloonChara(c, F);
+      this.drawRoll(c, F);
+      this.drawJudgeText(c, F, jx);
     }
-    this.warmUp(c);
-    this.drawLane(c, F, gogo);
-    if (all) this.drawGauge(c, st.gauge, wall);
-    this.drawJudgeFrame(c, F, gogo, jx);
-    this.drawNotes(c, F, beat, jx);
-    this.drawPanel(c, F);
-    if (all) this.drawSplash(c, wall);
-    this.drawCombo(c, st.combo, wall);
-    if (all) this.drawBestGlow(c, wall);
-    this.drawScore(c, wall);
-    if (all) {
-      this.drawAddPops(c, wall);
-      this.drawBest(c, wall);
-      this.drawRankPops(c, wall);
-      this.drawRainbow(c, F);
-      this.drawFireworks(c, wall);
-      this.drawSoulFx(c, F);
-      this.drawFlyers(c, F, jx);
-    }
-    this.drawExplosion(c, F, jx);
-    this.drawEndFx(c, F);
-    if (all) {
-      this.drawTitle(c, F);
-      this.drawComboBanner(c, wall);
-    }
-    // 風船を割っているどんちゃんは、風船より後ろ（風船・連打数は手前）
-    if (all) this.drawBalloonChara(c, F);
-    this.drawRoll(c, F);
-    this.drawJudgeText(c, F, jx);
     // 演出の 7 秒後から 1.8 秒で暗くして、結果の画面へ
     if (all && F.end && END_KINDS.has(F.end.kind)) {
       const a = (wall - F.end.t - END_FADE_AT) / END_FADE;
