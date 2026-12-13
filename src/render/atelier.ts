@@ -204,7 +204,7 @@ function balloonNote(c: CanvasRenderingContext2D, x: number, y: number) {
 
 function modIcon(c: CanvasRenderingContext2D, kind: string, x: number, y: number, S: number, lab = '') {
   const cols: Record<string, [string, string]> = {
-    speed: ['#ffd23a', '#e0a000'], doron: ['#4aa8ff', '#1d5fb8'], kima: ['#a46cf0', '#6a3cc0'], deta: ['#a46cf0', '#6a3cc0'], auto: ['#e6eef4', '#9fb3c4'],
+    speed: ['#ffd23a', '#e0a000'], doron: ['#4aa8ff', '#1d5fb8'], kima: ['#a46cf0', '#6a3cc0'], deta: ['#a46cf0', '#6a3cc0'], auto: ['#e6f1f4', '#9fbcc4'],
   };
   oct(c, x, y, S, S, S * 0.22);
   c.fillStyle = '#000';
@@ -272,7 +272,7 @@ function modIcon(c: CanvasRenderingContext2D, kind: string, x: number, y: number
     c.closePath();
     c.fillStyle = '#000';
     c.fill();
-  } else if (kind === 'auto') text(c, 'オート', cx, cy, 6.48 * s, '#0c1118', 'center', ['#fff', 2 * s]);
+  } else if (kind === 'auto') text(c, 'オート', cx, cy, 6.48 * s, '#0c1518', 'center', ['#fff', 2 * s]);
   else text(c, kind === 'kima' ? '？' : '？？', cx, cy, (kind === 'kima' ? 12 : 9) * s, '#fff', 'center', ['#000', 2 * s]);
 }
 function drawMods(c: CanvasRenderingContext2D, m: PlayMods | null | undefined) {
@@ -311,7 +311,7 @@ export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeF
   if (all && !F.bgMode) {
     const bg = raster(c, 'bg.svg', 1280, 720);
     if (bg) c.drawImage(bg, 0, 0, 1280, 720);
-    else { c.fillStyle = '#05070c'; c.fillRect(0, 0, 1280, 720); }
+    else { c.fillStyle = '#050b0c'; c.fillRect(0, 0, 1280, 720); }
   }
   if (all) drawTitle(c, F);
   if (all) drawGauge(c, st.gauge, F.wall);
@@ -339,7 +339,7 @@ function drawTitle(c: CanvasRenderingContext2D, F: TndeFrame) {
   c.fillStyle = '#000';
   c.fill();
   oct(c, 1062, 68, 186, 22, 7);
-  c.fillStyle = '#123f75';
+  c.fillStyle = '#126075';
   c.fill();
   text(c, g, 1155, 79, 14, '#fff', 'center', undefined, 170);
 }
@@ -348,7 +348,7 @@ function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
   c.beginPath();
   c.moveTo(485, 191); c.lineTo(485, 160); c.lineTo(1038, 160); c.lineTo(1062, 136); c.lineTo(1285, 136); c.lineTo(1285, 191);
   c.closePath();
-  c.fillStyle = '#0c1118';
+  c.fillStyle = '#0c1518';
   c.fill();
   c.lineWidth = 3;
   c.strokeStyle = '#000';
@@ -382,19 +382,19 @@ function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
   c.shadowOffsetY = 1;
   text(c, 'クリア', 1089, 156, 15, gauge >= CLEAR_LINE ? '#3a2a00' : '#e8c15a');
   c.restore();
-  text(c, '魂', 1224, 165, 58, gauge >= CLEAR_LINE ? '#8fe0ff' : '#4a9fc4', 'center', ['#000', 2]);
+  text(c, '魂', 1224, 165, 58, gauge >= CLEAR_LINE ? '#8fe7ff' : '#4aaac4', 'center', ['#000', 2]);
 }
 
 const BRANCH_TINT = ['', 'rgba(42,179,176,0.22)', 'rgba(164,108,240,0.24)'];
 function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: number) {
   const lp = c.createLinearGradient(-5, 0, 333, 0);
-  lp.addColorStop(0, '#123f75');
-  lp.addColorStop(1, '#0e2a4c');
+  lp.addColorStop(0, '#126075');
+  lp.addColorStop(1, '#0e3f4c');
   c.fillStyle = lp;
   c.fillRect(-5, 184, 338, 174);
   c.save();
   if (F.bgMode === 'full') c.globalAlpha = 0.82;
-  c.fillStyle = vgrad(c, 186, 326, '#141c27', '#0b1017');
+  c.fillStyle = vgrad(c, 186, 326, '#142327', '#0b1417');
   c.fillRect(333, 186, 952, 140);
   const br = F.branch;
   if (br) {
@@ -433,7 +433,7 @@ function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: 
   flash(COL.don, don);
   flash(COL.ka, ka);
   flash('#ffd23a', hit);
-  c.fillStyle = '#131a24';
+  c.fillStyle = '#132024';
   c.fillRect(333, 326, 952, 26);
   c.strokeStyle = '#000';
   c.lineWidth = 6;
@@ -454,16 +454,16 @@ function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: 
   c.beginPath();
   c.arc(jx, NOTE_Y, 51.5, 0, Math.PI * 2);
   c.lineWidth = 3;
-  c.strokeStyle = '#2b4f78';
+  c.strokeStyle = '#2b6878';
   c.stroke();
   c.beginPath();
   c.arc(jx, NOTE_Y, 34, 0, Math.PI * 2);
   c.lineWidth = 3.5;
-  c.strokeStyle = 'rgba(143,216,255,0.73)';
+  c.strokeStyle = 'rgba(143,231,255,0.73)';
   c.stroke();
   c.beginPath();
   c.arc(jx, NOTE_Y, 26, 0, Math.PI * 2);
-  c.fillStyle = '#0b1017';
+  c.fillStyle = '#0b1417';
   c.fill();
 }
 
@@ -527,7 +527,7 @@ function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: num
   c.beginPath();
   c.rect(LANE_X0, 326, 1280 - LANE_X0, 28);
   c.clip();
-  for (const [l, x, y] of labels) text(c, l, x, LABEL_Y + (y - NOTE_Y), 17, '#dfe9f2');
+  for (const [l, x, y] of labels) text(c, l, x, LABEL_Y + (y - NOTE_Y), 17, '#dfeef2');
   c.restore();
 }
 
@@ -542,7 +542,7 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
   c.fillStyle = '#000';
   c.fill();
   cut(-5, 189, 204, 37, 11);
-  c.fillStyle = '#06080c';
+  c.fillStyle = '#060b0c';
   c.fill();
   text(c, String(Math.max(0, Math.floor(sk.shownScore))), 184, 209, 28, '#fff', 'right');
   // 難易度: ひし形にレベルの数字、その下に難易度名
@@ -576,15 +576,15 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
   c.moveTo(58, 292); c.lineTo(190, 292); c.lineTo(198, 300); c.lineTo(198, 334); c.lineTo(190, 342); c.lineTo(58, 342);
   c.closePath();
   c.clip();
-  c.fillStyle = '#2378bd';
+  c.fillStyle = '#239dbd';
   c.fillRect(58, 292, 140, 20);
   c.fillStyle = '#000';
   c.fillRect(58, 312, 140, 2);
-  c.fillStyle = '#eef3f7';
+  c.fillStyle = '#eef5f7';
   c.fillRect(58, 314, 140, 28);
   c.restore();
   text(c, F.title, 128, 302, 11, '#fff', 'center', undefined, 132);
-  text(c, F.name, 128, 328, 16, '#0c1118', 'center', undefined, 132);
+  text(c, F.name, 128, 328, 16, '#0c1518', 'center', undefined, 132);
   // 太鼓（叩いた面が光る）
   const drum = raster(c, 'drum.svg', 120, 133);
   if (drum) c.drawImage(drum, 207, 205, 120, 133);
@@ -627,9 +627,9 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
     c.save();
     c.translate(267, 273);
     c.scale(1, 1 + pop);
-    text(c, ds, 0, -24, size, '#f4faff', 'center', ['#0b1017', 7], 112);
+    text(c, ds, 0, -24, size, '#f4fdff', 'center', ['#0b1417', 7], 112);
     c.restore();
-    text(c, 'コンボ', 267, 286, 15, '#fff', 'center', ['#0b1017', 4]);
+    text(c, 'コンボ', 267, 286, 15, '#fff', 'center', ['#0b1417', 4]);
   }
 }
 
@@ -645,7 +645,7 @@ function drawHits(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
     c.arc(jx, NOTE_Y, (b.big ? 56 : 40) + p * (b.big ? 34 : 24), 0, Math.PI * 2);
     c.lineWidth = (b.big ? 8 : 6) * (1 - p) + 1;
     c.strokeStyle = b.judge === 'good' ? '#ffe680' : '#ffffff';
-    c.shadowColor = b.judge === 'good' ? '#ffb400' : '#8fd8ff';
+    c.shadowColor = b.judge === 'good' ? '#ffb400' : '#8fe7ff';
     c.shadowBlur = 16;
     c.stroke();
     c.restore();
