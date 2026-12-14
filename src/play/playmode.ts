@@ -6,7 +6,7 @@ import { bindInput, resetTouchStats, touchStats } from '../input';
 import { Renderer, type Opponent } from '../render/renderer';
 import { GlBlur } from './glblur';
 import { TndeSkin, type PlateStyle, type SkinNeed } from '../render/tnde';
-import { preloadAtelier } from '../render/atelier';
+import { drawModRow, preloadAtelier } from '../render/atelier';
 import { applyMods } from '../chart/mods';
 import { BUILD_ID } from '../update';
 import { forgetRects, isRotated, pixelRatio } from '../orient';
@@ -1864,11 +1864,14 @@ export class PlayMode {
     // 自己ベストを更新したときだけ印を出す（はじめて遊んだときは出さない）
     const rec = given !== undefined ? given : this.auto ? null : this.onFinished({ score: s.score, crown: rank });
     if (rec?.best) R.classList.add('r-best');
-    // 記録の 1 行: 自己ベストとの差（はじめてのときは出さない）とプレイ回数
-    R.querySelector('.res-rec')!.classList.toggle('hidden', !rec);
+    // 記録: 自己ベストとの差（はじめてのときは出さない）・精度（オートでは出さない）・プレイ回数
+    R.querySelector('.res-rec')!.classList.remove('hidden');
+    R.querySelector('.rr-acc')!.classList.toggle('hidden', this.auto);
+    R.querySelector('.res-acc2')!.textContent = `${acc.toFixed(2)}%`;
+    R.querySelector('.rr-plays')!.classList.toggle('hidden', !rec);
+    R.querySelector('.rr-diff')!.classList.toggle('hidden', !rec || rec.diff === null);
     if (rec) {
       const d = R.querySelector<HTMLElement>('.res-diff')!;
-      d.closest('.rr')!.classList.toggle('hidden', rec.diff === null);
       if (rec.diff !== null) {
         d.textContent = `${rec.diff >= 0 ? '+' : '−'}${Math.abs(rec.diff).toLocaleString()}`;
         d.classList.toggle('up', rec.diff > 0);
@@ -1878,8 +1881,27 @@ export class PlayMode {
     }
     R.querySelector('.res-title')!.textContent = info.title;
     const badge = R.querySelector<HTMLElement>('.res-course')!;
-    badge.textContent = `${cl} ★${info.level}`;
+    if (document.body.classList.contains('at')) {
+      // アトリエ: 難易度の名前・10 の目盛り・レベルの数
+      const nm = document.createElement('b');
+      nm.textContent = cl;
+      const meter = document.createElement('i');
+      for (let k = 0; k < 10; k++) meter.appendChild(document.createElement('s')).classList.toggle('on', k < info.level);
+      const lv = document.createElement('em');
+      lv.textContent = String(info.level);
+      badge.replaceChildren(nm, meter, lv);
+    } else badge.textContent = `${cl} ★${info.level}`;
     badge.style.setProperty('--cc', cc);
+    R.querySelector('.res-stage')!.textContent = `${info.stage ?? 1} 曲目`;
+    drawModRow(R.querySelector<HTMLCanvasElement>('.res-mods')!, this.renderer.mods);
+    const pf = this.settings.profile;
+    R.querySelector('.res-pname')!.textContent = pf?.name || 'プレイヤー';
+    R.querySelector('.res-ptitle')!.textContent = pf?.title ?? '';
+    // スコアのランク（50 万点から 7 段階）
+    const sr = [500000, 600000, 700000, 800000, 900000, 950000, 1000000].filter((v) => s.score >= v).length;
+    const srEl = R.querySelector<HTMLElement>('.res-srank')!;
+    srEl.classList.toggle('hidden', sr === 0);
+    srEl.querySelector('b')!.textContent = ['', 'E', 'D', 'C', 'B', 'A', 'S', 'SS'][sr];
     // ゲージ: プレイ中と同じく、クリアまでは青・クリアからは黄色（満タンは虹色）
     const gv = Math.max(0, Math.min(100, s.gauge));
     const gi = R.querySelector<HTMLElement>('.res-gauge i')!;

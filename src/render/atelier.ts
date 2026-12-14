@@ -175,10 +175,8 @@ export function preloadAtelier() {
   pic('drum.svg');
 }
 
-const ALNUM = /[0-9A-Za-z\s]/;
-const KANJI = /[㐀-鿿豈-﫿]/;
 /**
- * 字を書く（英数字は ACS、ほかは Makinas）。Makinas の字は細いので同じ色の縁で太くする（かな・記号は字の大きさの 4.1%、漢字は 2.2%）。
+ * 字を書く（英数字は ACS、ほかは Makinas。アトリエでは太らせた版になる: main.ts の useMakinas）。
  * edge = 外側の縁（色・太さ）
  */
 function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, fill: string, align: 'left' | 'center' | 'right' = 'center', edge?: [string, number], maxW = Infinity) {
@@ -194,36 +192,15 @@ function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, size
   const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
   c.translate(x0, y);
   c.scale(kx, 1);
-  const parts: [string, number, number][] = [];
-  // 英数字だけの字（点数・コンボ数）は 1 字ずつ測らない
-  if (!ALL_ALNUM.test(s)) {
-    let pos = 0;
-    for (const ch of s) {
-      const t = ALNUM.test(ch) ? 0 : KANJI.test(ch) ? 0.022 : 0.041;
-      const cw = c.measureText(ch).width;
-      if (t > 0) parts.push([ch, pos, t * size]);
-      pos += cw;
-    }
-  }
   if (edge) {
     c.strokeStyle = edge[0];
     c.lineWidth = edge[1];
     c.strokeText(s, 0, 0);
-    for (const [ch, px, t] of parts) {
-      c.lineWidth = edge[1] + t;
-      c.strokeText(ch, px, 0);
-    }
-  }
-  c.strokeStyle = fill;
-  for (const [ch, px, t] of parts) {
-    c.lineWidth = t;
-    c.strokeText(ch, px, 0);
   }
   c.fillStyle = fill;
   c.fillText(s, 0, 0);
   c.restore();
 }
-const ALL_ALNUM = /^[0-9A-Za-z\s]*$/;
 /** text と同じ字を、まとめた絵にして貼る（同じ字を何度も描く所に使う。snap は bake と同じ） */
 function textBaked(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, fill: string, align: 'left' | 'center' | 'right' = 'center', edge?: [string, number], maxW = Infinity, snap = 0) {
   if (!s) return;
@@ -406,19 +383,38 @@ function modIcon(c: CanvasRenderingContext2D, kind: string, x: number, y: number
     c.closePath();
     c.fillStyle = '#000';
     c.fill();
-  } else if (kind === 'auto') text(c, 'オート', cx, cy, 6.48 * s, '#0c1518', 'center', ['#fff', 2 * s]);
+  } else if (kind === 'auto') text(c, 'オート', cx, cy, 6.48 * s, '#0c1518', 'center', ['#0c1518', 0.7 * s]);
   else text(c, kind === 'kima' ? '？' : '？？', cx, cy, (kind === 'kima' ? 12 : 9) * s, '#fff', 'center', ['#000', 2 * s]);
 }
-function drawMods(c: CanvasRenderingContext2D, m: PlayMods | null | undefined) {
-  if (!m) return;
+function modList(m: PlayMods | null | undefined) {
   const list: [string, string][] = [];
+  if (!m) return list;
   if (MOD_SPEEDS.some((v) => Math.abs(v - m.speed) < 0.001) && Math.abs(m.speed - 1) > 0.001) list.push(['speed', m.speed.toFixed(1)]);
   if (m.doron) list.push(['doron', '']);
   if (m.mirror) list.push(['mirror', '']);
   if (m.random === 'kimagure') list.push(['kima', '']);
   if (m.random === 'detarame') list.push(['deta', '']);
   if (m.auto) list.push(['auto', '']);
-  list.forEach(([k, lab], i) => modIcon(c, k, 102 + (i % 3) * 29, 233 + Math.floor(i / 3) * 29, 24, lab));
+  return list;
+}
+function drawMods(c: CanvasRenderingContext2D, m: PlayMods | null | undefined) {
+  modList(m).forEach(([k, lab], i) => modIcon(c, k, 102 + (i % 3) * 29, 233 + Math.floor(i / 3) * 29, 24, lab));
+}
+/** オプションの印を横 1 列に描く（リザルト用） */
+export function drawModRow(cv: HTMLCanvasElement, m: PlayMods | null | undefined) {
+  const list = modList(m);
+  const S = 24;
+  const gap = 5;
+  const w = list.length ? list.length * S + (list.length - 1) * gap : 0;
+  // 大きめに描いて、CSS で高さだけ決める（幅は絵の縦横の比のまま）
+  const k = 4;
+  cv.width = Math.max(1, Math.ceil(w * k));
+  cv.height = Math.ceil(S * k);
+  cv.classList.toggle('hidden', !list.length);
+  const c = cv.getContext('2d');
+  if (!c) return;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  list.forEach(([kind, lab], i) => modIcon(c, kind, i * (S + gap), 0, S, lab));
 }
 
 // ---------- プレイ画面 ----------

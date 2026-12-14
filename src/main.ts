@@ -309,11 +309,23 @@ const play = new PlayMode($('play'), $<HTMLCanvasElement>('game'), $('result'), 
 setTimeout(() => play.preloadSkin(), 1500);
 // プレイ画面などの文字（マキナス 4 Flat。もじワク研究）。canvas に描くので、起動したらすぐ読み込む。
 // ページからの相対の場所で読む（GitHub Pages のサブパスでも、ローカルでも同じ）
-try {
-  const ff = new FontFace('Makinas 4 Flat', 'url(fonts/Makinas-4-Flat.woff)', { display: 'swap' });
-  document.fonts.add(ff);
-  void ff.load().catch(() => {});
-} catch { /* FontFace が使えない */ }
+// アトリエでは、Makinas の字の形を太らせた版（かな・記号は字の大きさの 4.1%、漢字は 2.2%。tools/font/thicken_makinas.py）を同じ名前で使う
+const makinas: Record<'thin' | 'thick', FontFace | null> = { thin: null, thick: null };
+function useMakinas(thick: boolean) {
+  try {
+    const k = thick ? 'thick' : 'thin';
+    let ff = makinas[k];
+    if (!ff) {
+      ff = new FontFace('Makinas 4 Flat', `url(fonts/${thick ? 'Makinas-4-Flat-At' : 'Makinas-4-Flat'}.woff)`, { display: 'swap' });
+      makinas[k] = ff;
+      void ff.load().catch(() => {});
+    }
+    const other = makinas[thick ? 'thin' : 'thick'];
+    if (other) document.fonts.delete(other);
+    if (!document.fonts.has(ff)) document.fonts.add(ff);
+  } catch { /* FontFace が使えない */ }
+}
+useMakinas(settings.skin === 'std');
 
 let playable: Note[] = [];
 let playing = false;
@@ -719,6 +731,7 @@ const BASE_URL = new URL('./', document.baseURI).href;
 function applyEdSkin() {
   const on = settings.skin === 'tnde';
   document.body.classList.toggle('at', settings.skin === 'std');
+  useMakinas(settings.skin === 'std');
   applyAtelierBg(settings.skin === 'std');
   if (settings.skin === 'std') preloadAtelier();
   $('app').classList.toggle('tnde-ed', on);
