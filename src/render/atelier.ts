@@ -315,7 +315,6 @@ type Skin = {
   label(game: Game, n: Note, base: (n: Note) => string | undefined): string | undefined;
   flyPos(theta: number, jx: number): { x: number; y: number };
   drawRoll(c: CanvasRenderingContext2D, F: TndeFrame): void;
-  drawJudgeText(c: CanvasRenderingContext2D, F: TndeFrame, jx: number): void;
   drawEndFx(c: CanvasRenderingContext2D, F: TndeFrame): void;
 };
 
@@ -341,7 +340,10 @@ export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeF
   c.restore();
   sk.drawEndFx(c, F);
   sk.drawRoll(c, F);
-  sk.drawJudgeText(c, F, jx);
+  c.save();
+  c.scale(K, K);
+  drawJudge(c, F, jx / K);
+  c.restore();
 }
 
 function drawTitle(c: CanvasRenderingContext2D, F: TndeFrame) {
@@ -689,4 +691,39 @@ function drawFlyers(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: nu
     const big = t === 'bigDon' || t === 'bigKa';
     circ(c, p.x / K, p.y / K, big, t === 'don' || t === 'bigDon' ? COL.don : COL.ka);
   }
+}
+
+/** 良・可・不可（金・白・灰の太い字に紺のふち。出るときに少し下へ動く） */
+const JUDGE_COL: Record<string, [string, string, string]> = {
+  good: ['#fff6b0', '#ffc21a', '#f08a00'],
+  ok: ['#ffffff', '#f2f9fb', '#cfe9f2'],
+  bad: ['#c9d4d8', '#9aabb2', '#6f8189'],
+};
+function drawJudge(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+  const j = F.fx.judgeFx;
+  if (!j) return;
+  const ms = F.wall - j.t;
+  if (ms < 0 || ms >= 300) return;
+  const t = j.judge === 'good' ? '良' : j.judge === 'ok' ? '可' : '不可';
+  const size = 52;
+  const y = 150 + 19 * Math.min(1, ms / 83);
+  const [a, b, d] = JUDGE_COL[j.judge] ?? JUDGE_COL.bad;
+  const g = c.createLinearGradient(0, y - size * 0.45, 0, y + size * 0.45);
+  g.addColorStop(0, a);
+  g.addColorStop(0.55, b);
+  g.addColorStop(1, d);
+  c.save();
+  c.font = `${size}px ${FONT}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineJoin = 'round';
+  c.strokeStyle = '#0b2a33';
+  c.lineWidth = 12;
+  c.strokeText(t, jx, y);
+  c.strokeStyle = g;
+  c.lineWidth = size * 0.08;
+  c.strokeText(t, jx, y);
+  c.fillStyle = g;
+  c.fillText(t, jx, y);
+  c.restore();
 }
