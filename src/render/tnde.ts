@@ -1012,8 +1012,8 @@ export class TndeSkin {
     if (view !== this.view) this.view = view;
     if (!F.preview) this.eventWants(course, now, wall);
     if (this.setKey() !== this.loadedSet) void this.sync();
-    // 曲の半分を過ぎたら、終わりの演出の絵を読み込み始める（フルコンボの連番はフルコンボできそうなときだけ）
-    if (!F.preview) {
+    // 曲の半分を過ぎたら、終わりの演出の絵を読み込み始める（フルコンボの連番はフルコンボできそうなときだけ。アトリエは使わない）
+    if (!F.preview && !this.atelier) {
       const half = this.lastNote(course) * 0.5;
       const st = game.stats;
       if (now > half || F.end) {

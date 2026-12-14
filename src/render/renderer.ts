@@ -908,18 +908,23 @@ export class Renderer {
   /** fade: 帯を見せきったら消す（#END の後ろの音符が、その後に流れてくるのが見えるように） */
   showEnd(kind: EndKind, fade = false) {
     this.endFx = { kind, t: performance.now(), fade };
+    return this.endHoldFor(kind);
+  }
+  /** アトリエの演出（失敗も含めて、レーンの上に自分で描く） */
+  private get atelierEnd() {
+    return (this.skinOn || this.skinLane) && !!this.tnde?.atelier;
+  }
+  /** showEnd が返す、演出を見せる長さ（演出は始めない） */
+  endHoldFor(kind: EndKind) {
+    // アトリエ: 板が開いてから少し見せる
+    if (this.atelierEnd) return 3600;
     // TNDE スキンの演出は 7 秒見せてから 1.8 秒で暗くする（動画用の画面は暗くしない）
     if ((this.skinOn || this.skinLane) && TNDE_END.has(kind)) return this.skinOn ? 8800 : 7000;
     return END_HOLD[kind];
   }
-  /** showEnd が返す、演出を見せる長さ（演出は始めない） */
-  endHoldFor(kind: EndKind) {
-    if ((this.skinOn || this.skinLane) && TNDE_END.has(kind)) return this.skinOn ? 8800 : 7000;
-    return END_HOLD[kind];
-  }
-  /** スキンの演出を使うか（声を鳴らすかどうか） */
+  /** スキンの演出を使うか（声を鳴らすかどうか。アトリエは今は音なし） */
   skinEnd(kind: EndKind) {
-    return (this.skinOn || this.skinLane) && TNDE_END.has(kind);
+    return (this.skinOn || this.skinLane) && TNDE_END.has(kind) && !this.tnde?.atelier;
   }
 
   reset() {
@@ -1150,8 +1155,8 @@ export class Renderer {
     }
     ctx.restore();
     if (!laneOnly) this.drawLyric(this.vis, course, now);
-    // クリア・フルコンボ・ドンだフルコンボはスキンの演出（クリア失敗はいつもの帯）
-    if (!this.endFx || !TNDE_END.has(this.endFx.kind)) this.drawEnd(this.vis, wall);
+    // クリア・フルコンボ・ドンだフルコンボはスキンの演出（TNDE のクリア失敗はいつもの帯。アトリエは失敗も自分で描く）
+    if (!this.endFx || (!TNDE_END.has(this.endFx.kind) && !this.atelierEnd)) this.drawEnd(this.vis, wall);
     ctx.restore();
     if (this.touch && !laneOnly) {
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

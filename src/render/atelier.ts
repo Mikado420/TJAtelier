@@ -487,6 +487,228 @@ function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
   rollPlate(c, jx, 70, r.count, pop, since > 1700 ? (2000 - since) / 300 : 1);
 }
 
+// ---------- 曲の終わりの演出（Failed... / Clear / Fullcombo! / Perfect!!）----------
+// 重なったひし形の枠が判定枠から回りながら広がり、小さなひし形が飛び散る → 光って角切りの板が開く
+// （両はし: 色と点の模様・真ん中: 暗い楕円と斜めのしま）→ 字が大きく出て縮んで止まる。色は止まってからもゆっくり動く
+
+type EndLook = { t: string; hue: [number, number]; sat: number; lit: number; dim?: boolean; rainbow?: boolean };
+const END_LOOK: Record<string, EndLook> = {
+  fail: { t: 'Failed...', hue: [200, 200], sat: 8, lit: 40, dim: true },
+  clear: { t: 'Clear', hue: [18, 40], sat: 95, lit: 58 },
+  fc: { t: 'Fullcombo!', hue: [38, 52], sat: 100, lit: 56 },
+  allgood: { t: 'Perfect!!', hue: [0, 360], sat: 85, lit: 66, rainbow: true },
+};
+const E_T0 = 186, E_T1 = 326, E_X0 = 333, E_X1 = 1285;
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const easeOut = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);
+const easeIO = (x: number) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const easeBack = (x: number) => { x = clamp01(x); const k = 1.5; return 1 + (k + 1) * Math.pow(x - 1, 3) + k * Math.pow(x - 1, 2); };
+const hsl = (h: number, s: number, l: number, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
+function endHue(L: EndLook, u: number, t: number) {
+  const [a, b] = L.hue;
+  if (L.rainbow) return (a + u * 300 + t * 60) % 360;
+  return a + (b - a) * (0.5 + 0.5 * Math.sin(u * 3 + t * 1.5));
+}
+function endGrad(c: CanvasRenderingContext2D, L: EndLook, x0: number, x1: number, t: number, alpha = 1, lit = L.lit, sat = L.sat) {
+  const g = c.createLinearGradient(x0, 0, x1, 0);
+  for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, hsl(endHue(L, i / 6, t), sat, lit, alpha));
+  return g;
+}
+function diaPath(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  c.beginPath();
+  c.moveTo(x, y - h);
+  c.lineTo(x + w, y);
+  c.lineTo(x, y + h);
+  c.lineTo(x - w, y);
+  c.closePath();
+}
+let endTiles: { dot: HTMLCanvasElement; carbon: HTMLCanvasElement } | null = null;
+function endPats(c: CanvasRenderingContext2D) {
+  if (!endTiles) {
+    const dot = document.createElement('canvas');
+    dot.width = dot.height = 14;
+    const g = dot.getContext('2d')!;
+    g.fillStyle = 'rgba(255,255,255,0.22)';
+    diaPath(g, 7, 7, 4, 4);
+    g.fill();
+    const carbon = document.createElement('canvas');
+    carbon.width = carbon.height = 10;
+    const h = carbon.getContext('2d')!;
+    h.fillStyle = '#0c1013';
+    h.fillRect(0, 0, 10, 10);
+    h.strokeStyle = 'rgba(255,255,255,0.06)';
+    h.lineWidth = 3;
+    h.beginPath();
+    h.moveTo(-2, 12); h.lineTo(12, -2);
+    h.moveTo(-2, 2); h.lineTo(2, -2);
+    h.moveTo(8, 12); h.lineTo(12, 8);
+    h.stroke();
+    endTiles = { dot, carbon };
+  }
+  return { dot: c.createPattern(endTiles.dot, 'repeat'), carbon: c.createPattern(endTiles.carbon, 'repeat') };
+}
+function endGem(c: CanvasRenderingContext2D, x: number, y: number, s: number, a: number, L: EndLook, t: number) {
+  if (a <= 0) return;
+  c.save();
+  const col = L.dim ? '#9aa3a8' : hsl(endHue(L, 0.3, t), L.rainbow ? 90 : 100, 60);
+  for (let k = 3; k >= 0; k--) {
+    c.save();
+    c.globalAlpha = a * (1 - k * 0.22);
+    diaPath(c, x + k * 4, y - k * 3, s * (1 + k * 0.18), s * 0.62 * (1 + k * 0.18));
+    c.strokeStyle = col;
+    c.lineWidth = 2.5;
+    c.stroke();
+    c.restore();
+  }
+  c.globalAlpha = a;
+  const g = c.createLinearGradient(x - s, y - s, x + s, y + s);
+  g.addColorStop(0, '#fff');
+  g.addColorStop(0.5, col);
+  g.addColorStop(1, 'rgba(0,0,0,0.3)');
+  diaPath(c, x, y, s * 0.6, s * 0.37);
+  c.fillStyle = g;
+  c.fill();
+  c.restore();
+}
+function drawEndAt(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+  const e = F.end;
+  if (!e) return;
+  const L = END_LOOK[e.kind];
+  if (!L) return;
+  const t = (F.wall - e.t) / 1000;
+  if (t < 0) return;
+  const LY = NOTE_Y;
+  const TX = (E_X0 + E_X1) / 2;
+  c.save();
+  c.beginPath();
+  c.rect(E_X0, E_T0 - 2, E_X1 - E_X0, E_T1 - E_T0 + 4);
+  c.clip();
+  // レーンを少し暗くする
+  c.globalAlpha = 0.4 * easeOut(t / 0.3);
+  c.fillStyle = '#000';
+  c.fillRect(E_X0, E_T0, E_X1 - E_X0, E_T1 - E_T0);
+  c.globalAlpha = 1;
+  // 重なったひし形の枠
+  const cx = jx + (TX - jx) * easeIO(t / 0.5);
+  for (let k = 0; k < 5; k++) {
+    const a = 1 - clamp01((t - 0.35 - k * 0.04) / 0.35);
+    if (a <= 0) continue;
+    const q = easeOut((t - k * 0.05) / 0.5);
+    const sz = 40 + q * (520 + k * 40);
+    c.save();
+    c.translate(cx, LY);
+    c.rotate((1 - q) * 0.6 * (k % 2 ? 1 : -1));
+    diaPath(c, 0, 0, sz, sz * 0.42);
+    c.lineWidth = 3 + (5 - k);
+    c.strokeStyle = L.dim ? 'rgba(160,170,175,0.6)' : hsl(endHue(L, k / 5, t), 100, 62, 0.85);
+    c.globalAlpha = a;
+    c.stroke();
+    c.restore();
+  }
+  // 飛び散るひし形
+  const tt = t - 0.2;
+  if (tt > 0 && tt < 0.7) {
+    for (let i = 0; i < 18; i++) {
+      const ang = (i / 18) * Math.PI * 2;
+      const r = tt * 820 * (0.7 + (i % 4) / 8);
+      endGem(c, TX + Math.cos(ang) * r, LY + Math.sin(ang) * r * 0.3, 10 * (1 - tt / 0.7) + 2, 1 - tt / 0.7, L, t);
+    }
+  }
+  c.restore();
+  // 光る
+  const fl = 1 - clamp01((t - 0.3) / 0.3);
+  if (t >= 0.3 && fl > 0) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = fl * (L.dim ? 0.15 : 0.8);
+    const g = c.createRadialGradient(TX, LY, 0, TX, LY, 700);
+    g.addColorStop(0, '#fff');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, E_T0 - 150, 1280, E_T1 - E_T0 + 300);
+    c.restore();
+  }
+  // 角切りの板
+  const open = easeBack((t - 0.35) / 0.35);
+  if (open > 0) {
+    const P = endPats(c);
+    c.save();
+    c.beginPath();
+    c.rect(E_X0, E_T0 - 2, E_X1 - E_X0, E_T1 - E_T0 + 4);
+    c.clip();
+    const w = (E_X1 - E_X0 - 30) * open;
+    const px = TX - w / 2;
+    c.save();
+    oct(c, px, E_T0 + 4, w, E_T1 - E_T0 - 8, 18);
+    c.clip();
+    c.fillStyle = endGrad(c, L, px, px + w, t);
+    c.fillRect(px, E_T0, w, E_T1 - E_T0);
+    if (P.dot) { c.fillStyle = P.dot; c.fillRect(px, E_T0, w, E_T1 - E_T0); }
+    const R = 300 * open;
+    c.beginPath();
+    c.ellipse(TX, LY, R * 0.95, R, 0, 0, Math.PI * 2);
+    c.fillStyle = P.carbon ?? '#0c1013';
+    c.fill();
+    c.restore();
+    c.lineWidth = 2;
+    c.strokeStyle = endGrad(c, L, TX - 400, TX + 400, t, L.dim ? 0.4 : 0.85, L.dim ? 62 : L.lit);
+    c.beginPath();
+    c.ellipse(TX, LY, R * 0.95, R, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.globalAlpha = 0.7;
+    c.beginPath();
+    c.arc(TX, LY, 90 * open, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+  // 字（大きく出て縮んで止まる。まわりがその色で光る）
+  const ts = t - 0.42;
+  if (ts >= 0) {
+    const z = 1 + 1.7 * (1 - easeIO(ts / 0.45));
+    c.save();
+    c.globalAlpha = clamp01(ts / 0.12);
+    c.translate(TX, LY + 2);
+    c.scale(z, z);
+    c.font = `64px ${FONT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineJoin = 'round';
+    const w = c.measureText(L.t).width;
+    if (!L.dim) {
+      c.shadowColor = hsl(endHue(L, 0.5, t), L.sat, 70, 0.9);
+      c.shadowBlur = 18;
+    }
+    c.lineWidth = 5;
+    c.strokeStyle = 'rgba(8,12,16,0.9)';
+    c.strokeText(L.t, 0, 0);
+    c.shadowBlur = 0;
+    c.fillStyle = endGrad(c, L, -w / 2, w / 2, t, 1, L.dim ? 78 : 82, L.dim ? 10 : L.sat);
+    c.fillText(L.t, 0, 0);
+    c.restore();
+    // 両側の ✦
+    if (ts > 0.45 && !L.dim) {
+      c.save();
+      c.font = `64px ${FONT}`;
+      const hw = c.measureText(L.t).width / 2 + 28;
+      const s = 12 * easeBack((ts - 0.45) / 0.3);
+      for (const [x, u] of [[TX - hw, 0], [TX + hw, 1]] as const) {
+        c.save();
+        c.translate(x, LY);
+        c.fillStyle = hsl(endHue(L, u, t), L.sat, 85);
+        c.beginPath();
+        c.moveTo(0, -s);
+        c.quadraticCurveTo(0, 0, s * 0.35, 0);
+        c.quadraticCurveTo(0, 0, 0, s);
+        c.quadraticCurveTo(0, 0, -s * 0.35, 0);
+        c.quadraticCurveTo(0, 0, 0, -s);
+        c.fill();
+        c.restore();
+      }
+      c.restore();
+    }
+  }
+}
+
 // ---------- プレイ画面 ----------
 
 type Skin = {
@@ -497,7 +719,6 @@ type Skin = {
   visFor(F: TndeFrame): { notes: { at(t: number): number[] }; bars: { at(t: number): number[] } } | null;
   label(game: Game, n: Note, base: (n: Note) => string | undefined): string | undefined;
   flyPos(theta: number, jx: number): { x: number; y: number };
-  drawEndFx(c: CanvasRenderingContext2D, F: TndeFrame): void;
 };
 
 export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeFrame, jx: number, gogo: boolean) {
@@ -521,9 +742,9 @@ export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeF
   if (all) gogoSplash(c, F.wall, sk.gogoAt, jx / K);
   if (all) drawFlyers(sk, c, F, jx);
   c.restore();
-  sk.drawEndFx(c, F);
   c.save();
   c.scale(K, K);
+  drawEndAt(c, F, jx / K);
   if (!F.laneOnly) drawRollPlate(c, F, jx / K);
   drawJudge(c, F, jx / K);
   c.restore();
