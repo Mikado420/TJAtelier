@@ -20,6 +20,23 @@ const COURSE: Record<string, [string, string, string]> = {
 const MOD_SPEEDS = [0.5, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2, 2.3, 2.4, 2.5, 3, 3.5, 4];
 const FONT = `'Atelier ACS', 'Makinas 4 Flat', sans-serif`;
 
+// ---------- 縁どり（色・太さ・内側の仕切り。CSS の --at-edge / --at-ew / --at-inner と同じ） ----------
+
+const EDGE = { c: '#0b2a33', w: 0.5, inner: 1, at: -1e9 };
+function edge() {
+  const now = performance.now();
+  if (now - EDGE.at > 500) {
+    EDGE.at = now;
+    const cs = getComputedStyle(document.body);
+    EDGE.c = cs.getPropertyValue('--at-edge').trim() || '#000';
+    const w = parseFloat(cs.getPropertyValue('--at-ew'));
+    EDGE.w = Number.isFinite(w) ? w : 1;
+    const i = parseFloat(cs.getPropertyValue('--at-inner'));
+    EDGE.inner = Number.isFinite(i) ? i : 1;
+  }
+  return EDGE;
+}
+
 // ---------- 絵（背景・太鼓）と字 ----------
 
 const pics = new Map<string, HTMLImageElement>();
@@ -206,10 +223,11 @@ function modIcon(c: CanvasRenderingContext2D, kind: string, x: number, y: number
   const cols: Record<string, [string, string]> = {
     speed: ['#ffd23a', '#e0a000'], doron: ['#4aa8ff', '#1d5fb8'], kima: ['#a46cf0', '#6a3cc0'], deta: ['#a46cf0', '#6a3cc0'], auto: ['#e6f1f4', '#9fbcc4'],
   };
+  const E = edge();
   oct(c, x, y, S, S, S * 0.22);
-  c.fillStyle = '#000';
-  c.fill();
-  const i = S * 0.07;
+  c.fillStyle = E.c;
+  if (E.w > 0) c.fill();
+  const i = S * 0.07 * E.w;
   oct(c, x + i, y + i, S - i * 2, S - i * 2, S * 0.18);
   if (kind === 'mirror') {
     const g = c.createLinearGradient(x, 0, x + S, 0);
@@ -335,9 +353,10 @@ function drawTitle(c: CanvasRenderingContext2D, F: TndeFrame) {
   c.restore();
   const g = F.info.folder?.name ?? F.info.genre ?? '';
   if (!g) return;
+  const E = edge();
   oct(c, 1060, 66, 190, 26, 8);
-  c.fillStyle = '#000';
-  c.fill();
+  c.fillStyle = E.c;
+  if (E.w > 0) c.fill();
   oct(c, 1062, 68, 186, 22, 7);
   c.fillStyle = '#126075';
   c.fill();
@@ -350,9 +369,10 @@ function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
   c.closePath();
   c.fillStyle = '#0c1518';
   c.fill();
-  c.lineWidth = 3;
-  c.strokeStyle = '#000';
-  c.stroke();
+  const E = edge();
+  c.lineWidth = 3 * E.w;
+  c.strokeStyle = E.c;
+  if (E.w > 0) c.stroke();
   const lit = Math.floor(gauge / 2);
   const full = gauge >= 100;
   const glow = full ? 0.5 + 0.5 * Math.sin(wall / 120) : 0;
@@ -360,7 +380,7 @@ function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
     c.fillStyle = i < lit ? '#f2442b' : '#5a1612';
     c.fillRect(494 + 14 * i, 166, 12, 22);
     c.lineWidth = 1;
-    c.strokeStyle = '#000';
+    c.strokeStyle = E.c;
     c.strokeRect(494.5 + 14 * i, 166.5, 11, 21);
   }
   for (let k = 0; k < 11; k++) {
@@ -374,7 +394,7 @@ function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
     c.fillStyle = i < lit ? (full ? mix('#ffd23a', '#fff6c8', glow) : '#ffc21a') : '#4a3d14';
     c.fill();
     c.lineWidth = 1;
-    c.strokeStyle = '#000';
+    c.strokeStyle = E.c;
     c.stroke();
   }
   c.save();
@@ -435,21 +455,26 @@ function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: 
   flash('#ffd23a', hit);
   c.fillStyle = '#132024';
   c.fillRect(333, 326, 952, 26);
-  c.strokeStyle = '#000';
-  c.lineWidth = 6;
-  c.beginPath();
-  c.moveTo(-5, 187); c.lineTo(333, 187);
-  c.moveTo(333, 189); c.lineTo(1285, 189);
-  c.moveTo(-5, 355); c.lineTo(1285, 355);
-  c.stroke();
-  c.lineWidth = 5;
-  c.beginPath();
-  c.moveTo(330.5, 184); c.lineTo(330.5, 358);
-  c.stroke();
-  c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(333, 326); c.lineTo(1285, 326);
-  c.stroke();
+  const E = edge();
+  c.strokeStyle = E.c;
+  if (E.w > 0) {
+    c.lineWidth = 6 * E.w;
+    c.beginPath();
+    c.moveTo(-5, 184 + 3 * E.w); c.lineTo(333, 184 + 3 * E.w);
+    c.moveTo(333, 186 + 3 * E.w); c.lineTo(1285, 186 + 3 * E.w);
+    c.moveTo(-5, 358 - 3 * E.w); c.lineTo(1285, 358 - 3 * E.w);
+    c.stroke();
+  }
+  if (E.w > 0 && E.inner) {
+    c.lineWidth = 5 * E.w;
+    c.beginPath();
+    c.moveTo(330.5, 184); c.lineTo(330.5, 358);
+    c.stroke();
+    c.lineWidth = 2 * E.w;
+    c.beginPath();
+    c.moveTo(333, 326); c.lineTo(1285, 326);
+    c.stroke();
+  }
   // 判定枠（TNDE と同じ形: 大音符の輪・小音符の輪・中の円。色は青と黒、光は無し）
   c.beginPath();
   c.arc(jx, NOTE_Y, 51.5, 0, Math.PI * 2);
@@ -538,10 +563,12 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
     c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h - k); c.lineTo(x + w - k, y + h); c.lineTo(x, y + h);
     c.closePath();
   };
+  const E = edge();
+  const b = (E.inner ? 3 : 0) * E.w;
   cut(-5, 189, 207, 40, 12);
-  c.fillStyle = '#000';
+  c.fillStyle = E.c;
   c.fill();
-  cut(-5, 189, 204, 37, 11);
+  cut(-5, 189, 207 - b, 40 - b, 12 - b * 0.4);
   c.fillStyle = '#060b0c';
   c.fill();
   text(c, String(Math.max(0, Math.floor(sk.shownScore))), 184, 209, 28, '#fff', 'right');
@@ -553,18 +580,19 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
     c.closePath();
   };
   dia(0);
-  c.fillStyle = '#000';
+  c.fillStyle = E.c;
   c.fill();
-  dia(3);
+  dia(3 * E.w);
   c.fillStyle = vgrad(c, 234, 288, c1, c2);
   c.fill();
   text(c, String(F.info.level), 63, 258, 25, '#fff', 'center', ['#000', 4]);
   text(c, name, 63, 279, 14, '#fff', 'center', ['#000', 4]);
   drawMods(c, F.mods);
   // ネームプレート（1P は赤、角は斜め）
-  oct(c, 10, 290, 190, 54, 9);
-  c.fillStyle = '#000';
-  c.fill();
+  const nb = 2 - 2 * E.w;
+  oct(c, 10 + nb, 290 + nb, 190 - nb * 2, 54 - nb * 2, 9 - nb * 0.4);
+  c.fillStyle = E.c;
+  if (E.w > 0) c.fill();
   c.beginPath();
   c.moveTo(20, 292); c.lineTo(56, 292); c.lineTo(56, 342); c.lineTo(20, 342); c.lineTo(12, 334); c.lineTo(12, 300);
   c.closePath();
@@ -578,8 +606,8 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
   c.clip();
   c.fillStyle = '#239dbd';
   c.fillRect(58, 292, 140, 20);
-  c.fillStyle = '#000';
-  c.fillRect(58, 312, 140, 2);
+  c.fillStyle = E.c;
+  c.fillRect(58, 312, 140, 2 * E.w);
   c.fillStyle = '#eef5f7';
   c.fillRect(58, 314, 140, 28);
   c.restore();

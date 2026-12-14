@@ -1,5 +1,8 @@
 /* アトリエ（スキン「アトリエ」= いつもの）。青と黒・四隅を小さく角切りした形（形H）・幾何学の背景 */
 body.at {
+  --at-edge: #0b2a33;
+  --at-ew: 0.5;
+  --at-inner: 1;
   --at-font: 'Atelier ACS', 'Makinas 4 Flat', 'Hiragino Sans', sans-serif;
   --at-hi: #8fe7ff;
   --at-blue: #2aadd0;
@@ -9,7 +12,7 @@ body.at .at-sq, body.at .at-card, body.at .at-btns button, body.at .at-pl,
 body.at #home .cst, body.at #home .home-mh button, body.at #home .hr,
 body.at #homeDiff .hdf-box, body.at #homeDiff .hdf-card, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button,
 body.at #result .res-card, body.at #result button, body.at #result .res-rec, body.at #result .res-tim, body.at #playPause, body.at #pauseMenu button {
-  --k: 8px; --sw: 2px;
+  --k: 8px; --sw: calc(2px * var(--at-ew));
   position: relative; isolation: isolate;
   clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
   background: var(--st, #000) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: 0;
@@ -38,9 +41,9 @@ body.at .at-mode svg { width: 100%; height: 100%; fill: none; stroke: currentCol
 .at-logo { margin: 0; height: 44px; }
 .at-logo img { height: 100%; display: block; }
 .at-top { display: flex; align-items: center; gap: 10px; justify-self: end; }
-.at-sq { width: 42px; height: 42px; padding: 10px !important; --fl: #112226; --st: #000; border-style: solid; border-width: 0; color: #dfeef2; }
+.at-sq { width: 42px; height: 42px; padding: 10px !important; --fl: #112226; --st: var(--at-edge); border-style: solid; border-width: 0; color: #dfeef2; }
 .at-cards { grid-column: 1 / -1; display: grid; grid-template-columns: 1.9fr 1fr 1fr 1fr; gap: 12px; min-height: 0; }
-.at-card { position: relative; --fl: #112226; --st: #000; --k: 10px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 16px 18px 20px !important; color: #fff; text-align: left; overflow: hidden; }
+.at-card { position: relative; --fl: #112226; --st: var(--at-edge); --k: 10px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 16px 18px 20px !important; color: #fff; text-align: left; overflow: hidden; }
 .at-card::after { content: ''; position: absolute; z-index: -1; inset: 6px; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 14px); clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
 .at-card svg { position: absolute; left: 18px; top: 16px; width: 30px !important; height: 30px !important; color: var(--at-hi); }
 .at-card b { position: relative; font-size: 22px; font-weight: 400; }
@@ -55,9 +58,9 @@ body.at .at-mode svg { width: 100%; height: 100%; fill: none; stroke: currentCol
 .at-crowns .crn { width: 22px; height: 18px; }
 .at-crowns .none { opacity: 0.45; }
 .at-btns { display: flex; gap: 10px; align-self: end; }
-.at-btns button { height: 44px; min-width: 120px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px !important; --fl: #112226; --st: #000; --k: 10px; color: #fff; font-size: 15px; }
+.at-btns button { height: 44px; min-width: 120px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px !important; --fl: #112226; --st: var(--at-edge); --k: 10px; color: #fff; font-size: 15px; }
 .at-btns svg { width: 20px !important; height: 20px !important; }
-.at-pl { display: inline-flex; align-items: stretch; height: 38px; min-width: 190px; --fl: rgba(8,16,18,0.85); --st: #000; --k: 10px; overflow: hidden; }
+.at-pl { display: inline-flex; align-items: stretch; height: 38px; min-width: 190px; --fl: rgba(8,16,18,0.85); --st: var(--at-edge); --k: 10px; overflow: hidden; }
 .at-pl u { text-decoration: none; display: grid; place-items: center; width: 34px; margin: 3px 0 3px 3px; background: linear-gradient(#f0503c, #a8221a); clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); font-size: 14px; -webkit-text-stroke: 0; }
 .at-pl > span { display: flex; flex-direction: column; justify-content: center; padding: 0 12px 0 8px; min-width: 0; }
 .at-pl small { font-size: 9px; color: #8fc9d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -67,34 +70,34 @@ body.at .at-mode svg { width: 100%; height: 100%; fill: none; stroke: currentCol
 body.at #home .home-logo, body.at #home .home-navb { display: none; }
 body.at #home .home-nav { background: transparent; border-right: 0; padding: calc(10px + var(--safe-t)) 0 calc(10px + var(--safe-b)) calc(12px + var(--safe-l)); justify-content: space-between; }
 body.at #home .home-folders { padding: 0; }
-body.at #home .cst { --fl: rgba(8,16,18,0.85); --st: #000; --k: 10px; background: none; box-shadow: none; padding: 10px 12px; }
+body.at #home .cst { --fl: rgba(8,16,18,0.85); --st: var(--at-edge); --k: 10px; background: none; box-shadow: none; padding: 10px 12px; }
 body.at #home .at-plate { padding: 0; }
 body.at #home .at-plate .at-pl { width: 100%; }
 body.at #home .home-mid { background: transparent; }
 body.at #home .home-mh { background: transparent; border-bottom: 0; padding-right: calc(12px + var(--safe-r)); }
-body.at #home .home-mh button { --fl: #112226; --st: #000; --k: 10px; padding: 0 10px; }
+body.at #home .home-mh button { --fl: #112226; --st: var(--at-edge); --k: 10px; padding: 0 10px; }
 .at-back { display: none !important; }
 body.at #home .at-back { display: flex !important; width: 40px; }
 body.at #home .at-back svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 body.at #home .home-mh b { font-weight: 400; }
-body.at #home .hr { border-bottom: 0; margin: 4px 10px 4px 6px; --fl: #0e1a1d; --st: #000; --k: 10px; background: none; }
+body.at #home .hr { border-bottom: 0; margin: 4px 10px 4px 6px; --fl: #0e1a1d; --st: var(--at-edge); --k: 10px; background: none; }
 body.at #home .hr::after { display: none; }
 body.at #home .hr.on { color: #fff; --fl: linear-gradient(#2fb3d6, #16728a); --st: #8fe7ff; }
 body.at #home .hr.on .hr-t small, body.at #home .hr.on .hr-bpm { color: rgba(255, 255, 255, 0.85); }
 body.at #home .hr-t b { font-weight: 400; }
 body.at #home .hfb { color: #fff; }
-body.at #home .hfb.on { --fl: linear-gradient(#2aadd0, #1a7f9a); --st: #000; }
+body.at #home .hfb.on { --fl: linear-gradient(#2aadd0, #1a7f9a); --st: var(--at-edge); }
 body.at #home .hfb-add { --fl: #0e1a1d; --st: #2a474f; }
 
 /* ---------- 難易度えらび ---------- */
 body.at #homeDiff { background: rgba(3,8,9,0.55); font-family: var(--at-font); }
-body.at #homeDiff .hdf-box { --fl: rgba(8,16,18,0.85); --st: #000; --k: 10px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+body.at #homeDiff .hdf-box { --fl: rgba(8,16,18,0.85); --st: var(--at-edge); --k: 10px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
 body.at #homeDiff .hdf-head { background: linear-gradient(#239dbd, #16728a); border-radius: 0; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px); }
 body.at #homeDiff .hdf-head b { font-weight: 400; }
-body.at #homeDiff .hdf-card { --fl: #0e1a1d; --st: #000; --k: 10px; background: none; border-radius: 0; box-shadow: none; }
+body.at #homeDiff .hdf-card { --fl: #0e1a1d; --st: var(--at-edge); --k: 10px; background: none; border-radius: 0; box-shadow: none; }
 body.at #homeDiff .hdf-card.on { --fl: linear-gradient(var(--cc), var(--cd)); --st: var(--at-hi); --sw: 3px; }
 body.at #homeDiff .hdf-card span, body.at #homeDiff .hdf-card b { font-weight: 400; }
-body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button { --fl: #112226; --st: #000; --k: 10px; background: none; border-radius: 0; box-shadow: none; }
+body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button { --fl: #112226; --st: var(--at-edge); --k: 10px; background: none; border-radius: 0; box-shadow: none; }
 body.at #homeDiff .hdf-foot .hdf-go { --fl: linear-gradient(#2fb3d6, #1d97b8); --st: #8fe7ff; color: #fff; font-weight: 400; }
 body.at #homeDiff .hdf-left { display: none; }
 body.at #homeDiff .hdf-box { position: absolute; left: calc(13% + var(--safe-l)); right: calc(6% + var(--safe-r)); width: auto !important; max-width: none; }
@@ -110,7 +113,7 @@ body.at #homeDiff .hdf-foot .hdf-go { flex: 1; max-width: 300px; height: 44px; f
 /* ---------- リザルト ---------- */
 body.at #result { color: #fff; }
 body.at #result .res-title { font-weight: 400; color: #fff; text-shadow: 0 2px 0 #000; }
-body.at #result .res-card { background: none; border: 0; border-radius: 0; box-shadow: none; border-style: solid; --fl: rgba(8,16,18,0.85); --st: #000; color: #fff; overflow: visible; }
+body.at #result .res-card { background: none; border: 0; border-radius: 0; box-shadow: none; border-style: solid; --fl: rgba(8,16,18,0.85); --st: var(--at-edge); color: #fff; overflow: visible; }
 body.at #result .res-head { background: transparent; }
 body.at #result .res-counts li span, body.at #result .res-counts li b, body.at #result .res-score b, body.at #result .res-score small { color: #fff; font-weight: 400; }
 body.at #result .res-counts li.good span { color: #ffd23a; }
@@ -118,7 +121,7 @@ body.at #result .res-counts li.ok span { color: #dfeef2; }
 body.at #result .res-counts li.bad span { color: #6fcde6; }
 body.at #result .res-counts li.roll span { color: #f6b400; }
 body.at #result .res-counts li.combo span { color: #e8c15a; }
-body.at #result button { --fl: #112226; --st: #000; --k: 10px; background: none !important; border-radius: 0; box-shadow: none; color: #fff; }
+body.at #result button { --fl: #112226; --st: var(--at-edge); --k: 10px; background: none !important; border-radius: 0; box-shadow: none; color: #fff; }
 body.at #result .res-top { background: transparent; box-shadow: none; }
 body.at #result .res-top::after, body.at #result .res-top::before { display: none; }
 body.at #result .res-title { font-size: 22px; }
@@ -130,14 +133,14 @@ body.at #result .res-counts li { background: transparent !important; border-bott
 body.at #result .res-counts span { background: transparent !important; text-shadow: none; font-weight: 400; padding: 2px 0; }
 body.at #result .res-counts b { font-family: var(--at-font); font-weight: 400; color: #fff; -webkit-text-stroke: 0; }
 body.at #result .res-side { background: transparent; padding: 0; }
-body.at #result .res-rec, body.at #result .res-tim { --fl: rgba(8,16,18,0.85); --st: #000; background: none; box-shadow: none; }
+body.at #result .res-rec, body.at #result .res-tim { --fl: rgba(8,16,18,0.85); --st: var(--at-edge); background: none; box-shadow: none; }
 body.at #result .res-side .buttons { grid-template-columns: 1fr 1fr; }
 body.at #result .res-side .buttons button { height: 44px; font-weight: 400; }
 body.at #result .res-side .buttons button.primary { grid-column: 1 / -1; height: 50px; font-size: 18px; --fl: linear-gradient(#2fb3d6, #1d97b8); --st: #8fe7ff; }
-body.at #playPause { --fl: #0e1a1d; --st: #000; --k: 9px; color: #fff; }
+body.at #playPause { --fl: #0e1a1d; --st: var(--at-edge); --k: 9px; color: #fff; }
 body.at #playPause svg { stroke: #fff; }
 body.at #pauseMenu { font-family: var(--at-font); }
-body.at #pauseMenu button { --fl: #112226; --st: #000; color: #fff; font-weight: 400; }
+body.at #pauseMenu button { --fl: #112226; --st: var(--at-edge); color: #fff; font-weight: 400; }
 body.at #pauseMenu button.primary { --fl: linear-gradient(#2fb3d6, #1d97b8); --st: #8fe7ff; }
 body.at #result .res-side { background: transparent !important; box-shadow: none !important; }
 body.at #home .hr.on .hr-t { align-items: center; text-align: center; }
@@ -151,31 +154,31 @@ body.at #home, body.at #result, body.at #homeDiff, body.at #pauseMenu { --fd: va
 /* ---------- エディタとシート（案B: 右の列と下の道具を青い帯に） ---------- */
 /* B: 青い帯（右の列と下の道具を青と黒の帯にする） */
 body.at #app { --bg: #0a1316; --panel: #0e1a1d; --btn: #0f262c; --accent: #2aadd0; --accent-hi: #8fe7ff; }
-body.at .side { background: linear-gradient(#239dbd, #126075) !important; border-left: 3px solid #000 !important; box-shadow: none !important; }
+body.at .side { background: linear-gradient(#239dbd, #126075) !important; border-left: calc(3px * var(--at-ew)) solid var(--at-edge) !important; box-shadow: none !important; }
 body.at .side svg { stroke: #fff; }
 body.at .tools::before { background: linear-gradient(#126075, #0b3a47) !important; }
-body.at .tool { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #000 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at .tool::before { content: ''; position: absolute; inset: 2px; z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0b2026; width:auto; height:auto; display:block; }
-body.at .tool.active { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #000 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at .tool.active::before { content: ''; position: absolute; inset: 2px; z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #f4fdff; width:auto; height:auto; display:block; }
+body.at .tool { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.at .tool::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0b2026; width:auto; height:auto; display:block; }
+body.at .tool.active { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.at .tool.active::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #f4fdff; width:auto; height:auto; display:block; }
 body.at .tool.active svg { filter: drop-shadow(0 0 0 #000); }
-body.at #zoomCtl button { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #000 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at #zoomCtl button::before { content: ''; position: absolute; inset: 2px; z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0b2026; width:auto; height:auto; display:block; }
+body.at #zoomCtl button { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.at #zoomCtl button::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0b2026; width:auto; height:auto; display:block; }
 
 body.at #sheet { background: rgba(3,8,9,0.6); }
-body.at #sheet .sheet-panel { position: relative; isolation: isolate; --k:0px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #000 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.at #sheet .sheet-panel { position: relative; isolation: isolate; --k:0px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 body.at #sheet .sheet-panel::before { content: ''; position: absolute; inset: 3px; z-index: -1; --k: calc(0px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0d1c20; width:auto; height:auto; display:block; }
 body.at #sheet .sheet-head { background: linear-gradient(#239dbd, #16728a); }
-body.at #sheet .sheet-body button { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #000 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at #sheet .sheet-body button::before { content: ''; position: absolute; inset: 2px; z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0f262c; width:auto; height:auto; display:block; }
-body.at #sheet .sheet-body button.on, body.at #sheet .sheet-body button.primary { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #000 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at #sheet .sheet-body button.on::before, body.at #sheet .sheet-body button.primary::before { content: ''; position: absolute; inset: 2px; z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: linear-gradient(#2fb3d6, #1d97b8); width:auto; height:auto; display:block; }
+body.at #sheet .sheet-body button { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.at #sheet .sheet-body button::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0f262c; width:auto; height:auto; display:block; }
+body.at #sheet .sheet-body button.on, body.at #sheet .sheet-body button.primary { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.at #sheet .sheet-body button.on::before, body.at #sheet .sheet-body button.primary::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: linear-gradient(#2fb3d6, #1d97b8); width:auto; height:auto; display:block; }
 
 body.at #app, body.at #sheet { font-family: var(--at-font); --fd: var(--at-font); --ff: var(--at-font); }
 body.at #sheet .sheet-body, body.at #sheet h2 { -webkit-text-stroke: 0.028em currentColor; paint-order: stroke fill; }
 body.at #sheet input { -webkit-text-stroke: 0; }
 
-body.at #menuPanel { background: #0d1c20; border-left: 3px solid #000; }
-body.at #menuPanel button, body.at #pauseMenu .pause-tabs button { --k: 6px; position: relative; isolation: isolate; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: #000 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at #menuPanel button::before { content: ''; position: absolute; inset: 2px; z-index: -1; --k: 5px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: #0f262c; }
+body.at #menuPanel { background: #0d1c20; border-left: calc(3px * var(--at-ew)) solid var(--at-edge); }
+body.at #menuPanel button, body.at #pauseMenu .pause-tabs button { --k: 6px; position: relative; isolation: isolate; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.at #menuPanel button::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: 5px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: #0f262c; }
 body.at #menuPanel button.primary::before, body.at #menuPanel button.on::before { background: linear-gradient(#2fb3d6, #1d97b8); }
