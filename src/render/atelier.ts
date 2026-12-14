@@ -73,6 +73,7 @@ export function dropAtelierCaches() {
   bakedPx = 0;
   for (const s of splash.values()) s.cv.width = s.cv.height = 0;
   splash.clear();
+  digitW.clear();
 }
 
 /**
@@ -179,6 +180,23 @@ export function preloadAtelier() {
  * 字を書く（英数字は ACS、ほかは Makinas。アトリエでは太らせた版になる: main.ts の useMakinas）。
  * edge = 外側の縁（色・太さ）
  */
+/** 数字の幅（字の大きさごとに、0〜9 で一番広い幅） */
+const digitW = new Map<string, number>();
+const HAS_DIGIT = /[0-9]/;
+const IS_DIGIT = /^[0-9]$/;
+/** 字の幅。数字は 1 字ずつ同じ幅（1 だけ細いので、値が変わるたびに字がずれてちらつかないように） */
+function textW(c: CanvasRenderingContext2D, s: string) {
+  if (!HAS_DIGIT.test(s)) return c.measureText(s).width;
+  let dw = digitW.get(c.font);
+  if (dw === undefined) {
+    dw = 0;
+    for (let d = 0; d <= 9; d++) dw = Math.max(dw, c.measureText(String(d)).width);
+    digitW.set(c.font, dw);
+  }
+  let w = 0;
+  for (const ch of s) w += IS_DIGIT.test(ch) ? dw : c.measureText(ch).width;
+  return w;
+}
 function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, fill: string, align: 'left' | 'center' | 'right' = 'center', edge?: [string, number], maxW = Infinity) {
   if (!s) return;
   c.save();
@@ -186,19 +204,31 @@ function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, size
   c.textBaseline = 'middle';
   c.textAlign = 'left';
   c.lineJoin = 'round';
-  let w = c.measureText(s).width;
+  let w = textW(c, s);
   const kx = w > maxW ? maxW / w : 1;
   w *= kx;
   const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
   c.translate(x0, y);
   c.scale(kx, 1);
+  // 数字を含むときは 1 字ずつ、数字は決まった幅の真ん中に置く
+  const parts: [string, number][] = [];
+  if (HAS_DIGIT.test(s)) {
+    const dw = digitW.get(c.font) ?? 0;
+    let px = 0;
+    for (const ch of s) {
+      const cw = c.measureText(ch).width;
+      const adv = IS_DIGIT.test(ch) ? dw : cw;
+      parts.push([ch, px + (adv - cw) / 2]);
+      px += adv;
+    }
+  } else parts.push([s, 0]);
   if (edge) {
     c.strokeStyle = edge[0];
     c.lineWidth = edge[1];
-    c.strokeText(s, 0, 0);
+    for (const [ch, px] of parts) c.strokeText(ch, px, 0);
   }
   c.fillStyle = fill;
-  c.fillText(s, 0, 0);
+  for (const [ch, px] of parts) c.fillText(ch, px, 0);
   c.restore();
 }
 /** text と同じ字を、まとめた絵にして貼る（同じ字を何度も描く所に使う。snap は bake と同じ） */
@@ -208,7 +238,7 @@ function textBaked(c: CanvasRenderingContext2D, s: string, x: number, y: number,
   const box = (): Box => {
     c.save();
     c.font = `${size}px ${FONT}`;
-    const w = Math.min(maxW, c.measureText(s).width);
+    const w = Math.min(maxW, textW(c, s));
     c.restore();
     const pad = (edge ? edge[1] : 0) + size * 0.06 + 3;
     const l = align === 'left' ? 0 : align === 'right' ? -w : -w / 2;

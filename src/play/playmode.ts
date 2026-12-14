@@ -1932,7 +1932,7 @@ export class PlayMode {
     R.querySelector('.res-rank')!.textContent = { allgood: '全良', fc: 'フルコンボ', clear: 'クリア', fail: '' }[rank];
     const targets: [HTMLElement, number][] = [[R.querySelector<HTMLElement>('#resScore')!, s.score]];
     for (const k of ['good', 'ok', 'bad', 'rolls', 'maxCombo'] as const) targets.push([R.querySelector<HTMLElement>(`[data-c="${k}"]`)!, s[k]]);
-    for (const [el] of targets) el.textContent = '0';
+    for (const [el] of targets) setNum(el, '0');
     if (!show) return rec;
     R.classList.remove('hidden');
     this.audio.playUi('result');
@@ -1943,7 +1943,7 @@ export class PlayMode {
       const k = Math.max(0, Math.min(1, (performance.now() - t0) / 800));
       if (k > 0) R.classList.add('counting');
       const e = 1 - (1 - k) * (1 - k);
-      for (const [el, v] of targets) el.textContent = String(Math.round(v * e));
+      for (const [el, v] of targets) setNum(el, String(Math.round(v * e)));
       if (k < 1) requestAnimationFrame(step);
       else R.classList.add('go');
     };
@@ -2022,6 +2022,17 @@ export class PlayMode {
   }
 }
 
+
+/** 数え上げる数。アトリエでは数字を 1 字ずつ同じ幅の箱に入れる（1 だけ細いので、数が変わるたびに字がずれてちらつかないように） */
+function setNum(el: HTMLElement, s: string) {
+  if (!document.body.classList.contains('at')) { el.textContent = s; return; }
+  el.replaceChildren(...[...s].map((ch) => {
+    if (!/[0-9]/.test(ch)) return document.createTextNode(ch);
+    const i = document.createElement('i');
+    i.textContent = ch;
+    return i;
+  }));
+}
 
 /** タイミングのバー（TNDE のリザルト）: 外れ値を除いた遅れ・早い所と平均を 0〜100%（50 がちょうど）で。少ないときは null */
 function timingSpan(raw: number[]) {

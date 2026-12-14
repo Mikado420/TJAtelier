@@ -199,6 +199,8 @@ body.at #result:not(.res-calib) .res-rec .rr.hidden { display: none; }
 body.at #result:not(.res-calib) .res-rec .rr-acc { display: flex; }
 body.at #result:not(.res-calib) .res-rec small { font-size: calc(17 * var(--u)); }
 body.at #result:not(.res-calib) .res-rec b { font-size: calc(30 * var(--u)); }
+/* 数え上げる数: 数字は同じ幅の箱の真ん中に（ACS の数字の幅 0.635em） */
+body.at #result #resScore i, body.at #result .res-counts b i { display: inline-block; width: 0.635em; text-align: center; font-style: normal; }
 /* ネームプレート（カードの左下に重ねる） */
 body.at #result:not(.res-calib) .res-plate { display: block; position: absolute; z-index: 2; left: calc(30 * var(--u)); top: calc(628 * var(--u)); width: calc(230 * var(--u)); height: calc(54 * var(--u)); background: var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); }
 body.at #result:not(.res-calib) .res-plate u { position: absolute; left: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(46 * var(--u)); height: calc(48 * var(--u)); display: grid; place-items: center; text-decoration: none; font-size: calc(22 * var(--u)); background: linear-gradient(#f0503c, #a8221a); clip-path: polygon(calc(7 * var(--u)) 0, calc(100% - calc(7 * var(--u))) 0, 100% calc(7 * var(--u)), 100% calc(100% - calc(7 * var(--u))), calc(100% - calc(7 * var(--u))) 100%, calc(7 * var(--u)) 100%, 0 calc(100% - calc(7 * var(--u))), 0 calc(7 * var(--u))); }
@@ -214,7 +216,7 @@ body.at #result:not(.res-calib) .res-tbar em { top: calc(36 * var(--u)); font-si
 body.at #result:not(.res-calib) .res-tim .calib { position: absolute; right: calc(18 * var(--u)); top: calc(8 * var(--u)); }
 body.at #result:not(.res-calib) .res-tim .calib button, body.at #result:not(.res-calib) .edgehint button { height: calc(34 * var(--u)); padding: 0 calc(14 * var(--u)); font-size: calc(14 * var(--u)); }
 body.at #result:not(.res-calib) .edgehint { position: absolute; left: calc(646 * var(--u)); top: calc(420 * var(--u)); }
-body.at #result:not(.res-calib) .res-side .buttons { position: absolute; left: calc(646 * var(--u)); top: calc(628 * var(--u)); width: calc(604 * var(--u)); margin: 0; padding: 0; display: grid; grid-template-columns: 1.4fr 1fr; gap: calc(8 * var(--u)); background: none; box-shadow: none; }
+body.at #result:not(.res-calib) .res-side .buttons { position: absolute; left: calc(646 * var(--u)); top: calc(628 * var(--u)); width: calc(604 * var(--u)); margin: 0; padding: 0; display: grid; grid-template-columns: 1.4fr; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(8 * var(--u)); background: none; box-shadow: none; }
 body.at #result:not(.res-calib) .res-side .buttons button { height: calc(56 * var(--u)); font-size: calc(21 * var(--u)); --k: calc(10 * var(--u)); -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
 
 body.at #playPause { --fl: #0e1a1d; --st: var(--at-edge); --k: 9px; color: #fff; }

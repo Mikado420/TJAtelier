@@ -3225,6 +3225,8 @@ let lastTestFromStart = true;
 
 async function startTest(fromStart = lastTestFromStart) {
   $('back').textContent = playFromHome ? '曲えらびへ' : 'エディタへ';
+  // 曲えらびから遊んだときは、リザルトからこの曲のエディタへも行ける
+  $('toEditor').classList.toggle('hidden', !playFromHome);
   lastTestFromStart = fromStart;
   stopPlayback();
   closeSheet();
@@ -3263,6 +3265,10 @@ $('applyCalib').addEventListener('click', () => {
   saveSettings();
   $('applyCalib').closest('.calib')!.classList.add('hidden');
   toast(`判定調整を ${settings.offset}ms にしました`);
+});
+$('toEditor').addEventListener('click', () => {
+  playFromHome = false;
+  play.close();
 });
 $('back').addEventListener('click', () => {
   if (!playFromHome) { play.close(); return; }
