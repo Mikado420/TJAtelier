@@ -1,5 +1,5 @@
 import type { Course, Note } from '../chart/types';
-import { drawAtelier } from './atelier';
+import { drawAtelier, dropAtelierCaches } from './atelier';
 import { CLEAR_LINE, type Game, type HitKind, type Judge } from '../engine/game';
 import { jposRange, plainScroll, VisibleIndex } from './visible';
 
@@ -664,6 +664,7 @@ export class TndeSkin {
     this.caches.clear();
     for (const cv of this.tinted.values()) cv.width = cv.height = 0;
     this.tinted.clear();
+    dropAtelierCaches();
   }
 
   /** 足し算で重ねる（光の演出） */

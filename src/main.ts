@@ -6,6 +6,7 @@ import { canNativeSave, nativeAppVersion, nativeSave, onNativeSaveError } from '
 import './style.css';
 import './atelier.css';
 import { preloadAtelier } from './render/atelier';
+import { applyAtelierBg } from './ui/atelierBg';
 import { AudioEngine, type HitSound } from './audio/audio';
 import { beatTicks, branchPath, COURSE_NAMES, contentEnd, FORCE_COND, forcedOf, measureAt, measures, preMeasureOf, newChart, parseScroll, type BranchNo, type EBranch, scrollText, sortCourse, toPlayable, TPB, type EChart, type ECourse, type EEvent, type ENote } from './chart/model';
 import { parseTJA } from './chart/tja';
@@ -718,7 +719,7 @@ const BASE_URL = new URL('./', document.baseURI).href;
 function applyEdSkin() {
   const on = settings.skin === 'tnde';
   document.body.classList.toggle('at', settings.skin === 'std');
-  document.documentElement.style.setProperty('--at-bg', `url("${new URL('skins/atelier/bg.svg', document.baseURI).href}")`);
+  applyAtelierBg(settings.skin === 'std');
   if (settings.skin === 'std') preloadAtelier();
   $('app').classList.toggle('tnde-ed', on);
   document.body.classList.toggle('tnde-ui', on);

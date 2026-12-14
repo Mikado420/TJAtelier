@@ -22,19 +22,105 @@ const FONT = `'Atelier ACS', 'Makinas 4 Flat', sans-serif`;
 
 // ---------- 縁どり（色・太さ・内側の仕切り。CSS の --at-edge / --at-ew / --at-inner と同じ） ----------
 
-const EDGE = { c: '#0b2a33', w: 0.5, inner: 1, at: -1e9 };
+const EDGE = { c: '#0b2a33', w: 0.5, inner: 1, dirty: true, key: '' };
+/** 縁の値は html・body の class か style が変わったときだけ読み直す（毎回 getComputedStyle を呼ぶと、スタイルの計算し直しが起きて重い） */
+let edgeWatch: MutationObserver | null = null;
 function edge() {
-  const now = performance.now();
-  if (now - EDGE.at > 500) {
-    EDGE.at = now;
+  if (!edgeWatch && typeof MutationObserver !== 'undefined') {
+    edgeWatch = new MutationObserver(() => { EDGE.dirty = true; });
+    const opt = { attributes: true, attributeFilter: ['class', 'style'] };
+    edgeWatch.observe(document.documentElement, opt);
+    edgeWatch.observe(document.body, opt);
+  }
+  if (EDGE.dirty) {
+    EDGE.dirty = false;
     const cs = getComputedStyle(document.body);
     EDGE.c = cs.getPropertyValue('--at-edge').trim() || '#000';
     const w = parseFloat(cs.getPropertyValue('--at-ew'));
     EDGE.w = Number.isFinite(w) ? w : 1;
     const i = parseFloat(cs.getPropertyValue('--at-inner'));
     EDGE.inner = Number.isFinite(i) ? i : 1;
+    EDGE.key = `${EDGE.c},${EDGE.w},${EDGE.inner}`;
   }
   return EDGE;
+}
+
+// ---------- まとめた絵（動かない部分やよく出る形を 1 度だけ描いておき、毎フレームは貼るだけにする） ----------
+
+type Box = [number, number, number, number];
+type Baked = { cv: HTMLCanvasElement; px: number; py: number; t: number };
+const baked = new Map<string, Baked>();
+let bakedPx = 0;
+let bakeTick = 0;
+/** まとめた絵の画素の合計の上限（iPhone は canvas の合計に上限がある）。画面の細かさに合わせて決め、超えたら古い順に手放す */
+let budget = 8e6;
+function freeBaked(k: string, e: Baked) {
+  bakedPx -= e.cv.width * e.cv.height;
+  e.cv.width = e.cv.height = 0;
+  baked.delete(k);
+}
+function trimBaked() {
+  if (bakedPx <= budget) return;
+  const old = [...baked.entries()].sort((a, b) => a[1].t - b[1].t);
+  for (const [k, e] of old) {
+    if (bakedPx <= budget * 0.75) break;
+    freeBaked(k, e);
+  }
+}
+/** まとめた絵を全部手放す（字や絵が読み込めたとき・スキンを切り替えたとき） */
+export function dropAtelierCaches() {
+  for (const [k, e] of baked) freeBaked(k, e);
+  bakedPx = 0;
+  for (const s of splash.values()) s.cv.width = s.cv.height = 0;
+  splash.clear();
+}
+
+/**
+ * paint で (ox, oy) を原点にして描く絵を、画面の画素に合わせて 1 枚にしておき、次からは貼るだけにする。
+ * 画素より細かいずれも同じにして描くので、貼った結果はそのまま描いたときと同じ見た目になる。
+ * snap: 動く物は画素より細かいずれを 1/snap 画素にまとめる（作る絵の数を抑える。0 なら 1/64 画素）
+ * box: 原点からの描く範囲 [x0, y0, x1, y1]。回転・傾きがあるときや絵が作れないときは、そのまま描く
+ */
+function bake(c: CanvasRenderingContext2D, key: string, ox: number, oy: number, box: Box | (() => Box), paint: (g: CanvasRenderingContext2D) => void, snap = 0) {
+  const m = c.getTransform();
+  const direct = () => {
+    c.save();
+    c.translate(ox, oy);
+    paint(c);
+    c.restore();
+  };
+  if (m.b !== 0 || m.c !== 0 || !(m.a > 0) || !(m.d > 0)) return direct();
+  budget = Math.max(3e6, 1.8e6 * m.a * m.d);
+  const q = snap || 64;
+  const dx = m.a * ox + m.e, dy = m.d * oy + m.f;
+  let X = Math.floor(dx), Y = Math.floor(dy);
+  let fx = Math.round((dx - X) * q) / q, fy = Math.round((dy - Y) * q) / q;
+  if (fx >= 1) { X++; fx = 0; }
+  if (fy >= 1) { Y++; fy = 0; }
+  const k = `${key}|${m.a.toFixed(4)},${m.d.toFixed(4)}|${fx},${fy}`;
+  let e = baked.get(k);
+  if (!e) {
+    const [x0, y0, x1, y1] = typeof box === 'function' ? box() : box;
+    const px = Math.floor(x0 * m.a + fx) - 1, py = Math.floor(y0 * m.d + fy) - 1;
+    const W = Math.ceil(x1 * m.a + fx) + 1 - px, H = Math.ceil(y1 * m.d + fy) + 1 - py;
+    if (!(W > 0 && H > 0) || W * H > budget / 4) return direct();
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const g = cv.getContext('2d');
+    if (!g) { cv.width = cv.height = 0; return direct(); }
+    g.setTransform(m.a, 0, 0, m.d, fx - px, fy - py);
+    paint(g);
+    e = { cv, px, py, t: 0 };
+    baked.set(k, e);
+    bakedPx += W * H;
+  }
+  e.t = ++bakeTick;
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(e.cv, X + e.px, Y + e.py);
+  c.restore();
+  if (bakedPx > budget) trimBaked();
 }
 
 // ---------- 絵（背景・太鼓）と字 ----------
@@ -74,10 +160,12 @@ function loadFonts() {
   if (fontsAsked) return;
   fontsAsked = true;
   try {
+    // 字が読み込めたら、それまでの字で作ったまとめた絵を作り直す
+    document.fonts.addEventListener('loadingdone', () => dropAtelierCaches());
     const ff = new FontFace('Atelier ACS', `url(${new URL('fonts/ACSFONT00000001.otf', document.baseURI).href})`, { unicodeRange: 'U+30-39,U+41-5A,U+61-7A' });
     document.fonts.add(ff);
-    void ff.load().catch(() => {});
-    void document.fonts.load(`20px 'Makinas 4 Flat'`).catch(() => {});
+    void ff.load().then(() => dropAtelierCaches(), () => {});
+    void document.fonts.load(`20px 'Makinas 4 Flat'`).then(() => dropAtelierCaches(), () => {});
   } catch { /* 字が無くても描ける */ }
 }
 /** アトリエの絵を先に読み込む */
@@ -107,12 +195,15 @@ function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, size
   c.translate(x0, y);
   c.scale(kx, 1);
   const parts: [string, number, number][] = [];
-  let pos = 0;
-  for (const ch of s) {
-    const t = ALNUM.test(ch) ? 0 : KANJI.test(ch) ? 0.022 : 0.041;
-    const cw = c.measureText(ch).width;
-    if (t > 0) parts.push([ch, pos, t * size]);
-    pos += cw;
+  // 英数字だけの字（点数・コンボ数）は 1 字ずつ測らない
+  if (!ALL_ALNUM.test(s)) {
+    let pos = 0;
+    for (const ch of s) {
+      const t = ALNUM.test(ch) ? 0 : KANJI.test(ch) ? 0.022 : 0.041;
+      const cw = c.measureText(ch).width;
+      if (t > 0) parts.push([ch, pos, t * size]);
+      pos += cw;
+    }
   }
   if (edge) {
     c.strokeStyle = edge[0];
@@ -131,6 +222,22 @@ function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, size
   c.fillStyle = fill;
   c.fillText(s, 0, 0);
   c.restore();
+}
+const ALL_ALNUM = /^[0-9A-Za-z\s]*$/;
+/** text と同じ字を、まとめた絵にして貼る（同じ字を何度も描く所に使う。snap は bake と同じ） */
+function textBaked(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, fill: string, align: 'left' | 'center' | 'right' = 'center', edge?: [string, number], maxW = Infinity, snap = 0) {
+  if (!s) return;
+  const key = `t|${s}|${size}|${fill}|${align}|${edge?.join(',') ?? ''}|${maxW}`;
+  const box = (): Box => {
+    c.save();
+    c.font = `${size}px ${FONT}`;
+    const w = Math.min(maxW, c.measureText(s).width);
+    c.restore();
+    const pad = (edge ? edge[1] : 0) + size * 0.06 + 3;
+    const l = align === 'left' ? 0 : align === 'right' ? -w : -w / 2;
+    return [l - pad, -size * 0.8 - pad, l + w + pad, size * 0.8 + pad];
+  };
+  bake(c, key, x, y, box, (g) => text(g, s, 0, 0, size, fill, align, edge, maxW), snap);
 }
 
 function oct(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, k: number) {
@@ -173,7 +280,7 @@ function circ(c: CanvasRenderingContext2D, x: number, y: number, big: boolean, c
   c.fillStyle = col;
   c.fill();
 }
-function rollNote(c: CanvasRenderingContext2D, x: number, ex: number, y: number, big: boolean, col: string) {
+function rollNote(c: CanvasRenderingContext2D, x: number, ex: number, y: number, big: boolean, col: string, headBaked = false) {
   const R = (big ? 53 : 35) - 1.5;
   const r = (big ? 53 : 35) - 3 - (big ? 9 : 5);
   if (ex > x) {
@@ -194,7 +301,16 @@ function rollNote(c: CanvasRenderingContext2D, x: number, ex: number, y: number,
     c.arc(ex, y, r, 0, Math.PI * 2);
     c.fill();
   }
-  circ(c, x, y, big, col);
+  if (headBaked) circBaked(c, x, y, big, col);
+  else circ(c, x, y, big, col);
+}
+/** 音符の丸（形と色ごとにまとめた絵を貼る。動くので 1/4 画素にまとめる） */
+function circBaked(c: CanvasRenderingContext2D, x: number, y: number, big: boolean, col: string, snap = 4) {
+  const R = (big ? 53 : 35) + 1;
+  bake(c, `n|${big ? 1 : 0}|${col}`, x, y, [-R, -R, R, R], (g) => circ(g, 0, 0, big, col), snap);
+}
+function balloonBaked(c: CanvasRenderingContext2D, x: number, y: number) {
+  bake(c, 'balloon', x, y, [-38, -38, 142, 38], (g) => balloonNote(g, 0, 0), 4);
 }
 function balloonNote(c: CanvasRenderingContext2D, x: number, y: number) {
   c.lineJoin = 'round';
@@ -350,12 +466,16 @@ export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeF
 
 function drawTitle(c: CanvasRenderingContext2D, F: TndeFrame) {
   const t = F.info.sub && !F.info.sub.startsWith('--') ? F.info.title : F.info.title;
+  const g = F.info.folder?.name ?? F.info.genre ?? '';
+  const E = edge();
+  bake(c, `title|${t}|${g}|${E.key}`, 0, 0, [540, 0, 1262, 100], (b) => paintTitle(b, t, g));
+}
+function paintTitle(c: CanvasRenderingContext2D, t: string, g: string) {
   c.save();
   c.shadowColor = '#000';
   c.shadowOffsetY = 2;
   text(c, t, 1250, 39, 34, '#fff', 'right', undefined, 700);
   c.restore();
-  const g = F.info.folder?.name ?? F.info.genre ?? '';
   if (!g) return;
   const E = edge();
   oct(c, 1060, 66, 190, 26, 8);
@@ -368,25 +488,12 @@ function drawTitle(c: CanvasRenderingContext2D, F: TndeFrame) {
 }
 
 function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
-  c.beginPath();
-  c.moveTo(485, 191); c.lineTo(485, 160); c.lineTo(1038, 160); c.lineTo(1062, 136); c.lineTo(1285, 136); c.lineTo(1285, 191);
-  c.closePath();
-  c.fillStyle = '#0c1518';
-  c.fill();
   const E = edge();
-  c.lineWidth = 3 * E.w;
-  c.strokeStyle = E.c;
-  if (E.w > 0) c.stroke();
   const lit = Math.floor(gauge / 2);
   const full = gauge >= 100;
   const glow = full ? 0.5 + 0.5 * Math.sin(wall / 120) : 0;
-  for (let i = 0; i < 39; i++) {
-    c.fillStyle = i < lit ? '#f2442b' : '#5a1612';
-    c.fillRect(494 + 14 * i, 166, 12, 22);
-    c.lineWidth = 1;
-    c.strokeStyle = E.c;
-    c.strokeRect(494.5 + 14 * i, 166.5, 11, 21);
-  }
+  // 枠と赤いマス（点いている数が変わったときだけ作り直す）
+  bake(c, `gauge|${Math.min(lit, 39)}|${E.key}`, 0, 0, [480, 128, 1292, 196], (g) => gaugeBase(g, lit));
   for (let k = 0; k < 11; k++) {
     const i = 39 + k;
     const x = 1040.5 + 14 * k;
@@ -401,12 +508,33 @@ function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
     c.strokeStyle = E.c;
     c.stroke();
   }
-  c.save();
-  c.shadowColor = '#000';
-  c.shadowOffsetY = 1;
-  text(c, 'クリア', 1089, 156, 15, gauge >= CLEAR_LINE ? '#3a2a00' : '#e8c15a');
-  c.restore();
-  text(c, '魂', 1224, 165, 58, gauge >= CLEAR_LINE ? '#8fe7ff' : '#4aaac4', 'center', ['#000', 2]);
+  const clear = gauge >= CLEAR_LINE;
+  bake(c, `gaugeText|${clear ? 1 : 0}`, 0, 0, [1050, 118, 1272, 202], (g) => {
+    g.save();
+    g.shadowColor = '#000';
+    g.shadowOffsetY = 1;
+    text(g, 'クリア', 1089, 156, 15, clear ? '#3a2a00' : '#e8c15a');
+    g.restore();
+    text(g, '魂', 1224, 165, 58, clear ? '#8fe7ff' : '#4aaac4', 'center', ['#000', 2]);
+  });
+}
+function gaugeBase(c: CanvasRenderingContext2D, lit: number) {
+  c.beginPath();
+  c.moveTo(485, 191); c.lineTo(485, 160); c.lineTo(1038, 160); c.lineTo(1062, 136); c.lineTo(1285, 136); c.lineTo(1285, 191);
+  c.closePath();
+  c.fillStyle = '#0c1518';
+  c.fill();
+  const E = edge();
+  c.lineWidth = 3 * E.w;
+  c.strokeStyle = E.c;
+  if (E.w > 0) c.stroke();
+  for (let i = 0; i < 39; i++) {
+    c.fillStyle = i < lit ? '#f2442b' : '#5a1612';
+    c.fillRect(494 + 14 * i, 166, 12, 22);
+    c.lineWidth = 1;
+    c.strokeStyle = E.c;
+    c.strokeRect(494.5 + 14 * i, 166.5, 11, 21);
+  }
 }
 
 const BRANCH_TINT = ['', 'rgba(42,179,176,0.22)', 'rgba(164,108,240,0.24)'];
@@ -474,20 +602,22 @@ function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: 
   }
   if (gogo) gogoJudge(c, F.wall, gogoAt, jx);
   // 判定枠（TNDE と同じ形: 大音符の輪・小音符の輪・中の円。色は青と黒、光は無し）
-  c.beginPath();
-  c.arc(jx, NOTE_Y, 51.5, 0, Math.PI * 2);
-  c.lineWidth = 3;
-  c.strokeStyle = '#2b6878';
-  c.stroke();
-  c.beginPath();
-  c.arc(jx, NOTE_Y, 34, 0, Math.PI * 2);
-  c.lineWidth = 3.5;
-  c.strokeStyle = 'rgba(143,231,255,0.73)';
-  c.stroke();
-  c.beginPath();
-  c.arc(jx, NOTE_Y, 26, 0, Math.PI * 2);
-  c.fillStyle = '#0b1417';
-  c.fill();
+  bake(c, 'jf', jx, NOTE_Y, [-56, -56, 56, 56], (g) => {
+    g.beginPath();
+    g.arc(0, 0, 51.5, 0, Math.PI * 2);
+    g.lineWidth = 3;
+    g.strokeStyle = '#2b6878';
+    g.stroke();
+    g.beginPath();
+    g.arc(0, 0, 34, 0, Math.PI * 2);
+    g.lineWidth = 3.5;
+    g.strokeStyle = 'rgba(143,231,255,0.73)';
+    g.stroke();
+    g.beginPath();
+    g.arc(0, 0, 26, 0, Math.PI * 2);
+    g.fillStyle = '#0b1417';
+    g.fill();
+  }, 4);
   hitGlow(c, F, jx);
 }
 
@@ -531,17 +661,17 @@ function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: num
       if (now >= (n.endTime ?? n.time)) continue;
       if (now >= n.time && s.count > 0) continue;
       if (now >= n.time) x = jxc / K;
-      if (!F.doron) balloonNote(c, x, y);
+      if (!F.doron) balloonBaked(c, x, y);
       labels.push(['ふうせん', x, y]);
     } else if (n.type === 'roll' || n.type === 'bigRoll') {
       const big = n.type === 'bigRoll';
       const hitting = now >= n.time && now <= (n.endTime ?? n.time);
       const col = hitting ? mix(COL.roll, COL.don, Math.min(1, sk.rollLevel(wall) / 100)) : COL.roll;
-      if (!F.doron) rollNote(c, x, endX, y, big, col);
+      if (!F.doron) rollNote(c, x, endX, y, big, col, !hitting);
       labels.push([big ? '連打(大)' : '連打', x, y]);
     } else {
       const big = n.type === 'bigDon' || n.type === 'bigKa';
-      if (!F.doron) circ(c, x, y, big, n.type === 'don' || n.type === 'bigDon' ? COL.don : COL.ka);
+      if (!F.doron) circBaked(c, x, y, big, n.type === 'don' || n.type === 'bigDon' ? COL.don : COL.ka);
       const l = sk.label(game, n, F.labels);
       if (l) labels.push([big ? (n.type === 'bigDon' ? 'ドン(大)' : 'カッ(大)') : l, x, y]);
     }
@@ -551,11 +681,21 @@ function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: num
   c.beginPath();
   c.rect(LANE_X0, 326, 1280 - LANE_X0, 28);
   c.clip();
-  for (const [l, x, y] of labels) text(c, l, x, LABEL_Y + (y - NOTE_Y), 17, '#dfeef2');
+  for (const [l, x, y] of labels) textBaked(c, l, x, LABEL_Y + (y - NOTE_Y), 17, '#dfeef2', 'center', undefined, Infinity, 4);
   c.restore();
 }
 
 function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
+  // 動かない所（点数の枠・難易度・演奏オプション・ネームプレート・太鼓）はまとめた絵を貼る
+  const E = edge();
+  const drum = raster(c, 'drum.svg', 120, 133);
+  const key = `panel|${E.key}|${F.info.course}|${F.info.level}|${JSON.stringify(F.mods ?? null)}|${F.title}|${F.name}|${drum ? 1 : 0}`;
+  bake(c, key, 0, 0, [-6, 185, 337, 347], (g) => panelBase(g, F, drum));
+  text(c, String(Math.max(0, Math.floor(sk.shownScore))), 184, 209, 28, '#fff', 'right');
+  drumFlash(c, F);
+  drawCombo(sk, c, F);
+}
+function panelBase(c: CanvasRenderingContext2D, F: TndeFrame, drum: HTMLCanvasElement | null) {
   // 点数（上の縁と左の端にくっつける。右下だけ斜め）
   const cut = (x: number, y: number, w: number, h: number, k: number) => {
     c.beginPath();
@@ -570,7 +710,6 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
   cut(-5, 189, 207 - b, 40 - b, 12 - b * 0.4);
   c.fillStyle = '#060b0c';
   c.fill();
-  text(c, String(Math.max(0, Math.floor(sk.shownScore))), 184, 209, 28, '#fff', 'right');
   // 難易度: ひし形にレベルの数字、その下に難易度名
   const [name, c1, c2] = COURSE[F.info.course] ?? COURSE.Oni;
   const dia = (i: number) => {
@@ -612,9 +751,10 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
   c.restore();
   text(c, F.title, 128, 302, 11, '#fff', 'center', undefined, 132);
   text(c, F.name, 128, 328, 16, '#0c1518', 'center', undefined, 132);
-  // 太鼓（叩いた面が光る）
-  const drum = raster(c, 'drum.svg', 120, 133);
+  // 太鼓
   if (drum) c.drawImage(drum, 207, 205, 120, 133);
+}
+function drumFlash(c: CanvasRenderingContext2D, F: TndeFrame) {
   const last = new Map<string, (typeof F.fx.flashes)[number]>();
   for (const f of F.fx.flashes) {
     const k = f.kind + f.side;
@@ -648,6 +788,8 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
     }
     c.restore();
   }
+}
+function drawCombo(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
   // コンボ（太鼓の上）
   const combo = F.game.stats.combo;
   if (combo >= 10) {
@@ -660,7 +802,7 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
     c.scale(1, 1 + pop);
     text(c, ds, 0, -24, size, '#f4fdff', 'center', ['#0b1417', 7], 112);
     c.restore();
-    text(c, 'コンボ', 267, 286, 15, '#fff', 'center', ['#0b1417', 4]);
+    textBaked(c, 'コンボ', 267, 286, 15, '#fff', 'center', ['#0b1417', 4]);
   }
 }
 
@@ -672,26 +814,33 @@ function hitGlow(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
     if (b.judge === 'bad') continue;
     const i = Math.floor((F.wall - b.t) / 20);
     if (i < 0 || i >= 15) continue;
-    const a = 1 - i / 15;
     const R = b.big ? 55 : 37;
     const good = b.judge === 'good';
-    const fill = good ? '246,222,0' : '246,248,246';
-    const ring = good ? '214,120,0' : '210,214,212';
+    // 塗りは 4 回だけなので、そのまま描く（まとめると 15 コマ分の絵が要る）
     c.save();
-    c.globalAlpha = a;
-    for (const [g, al] of [[3, 0.3], [1.5, 0.6], [0, 1]] as const) {
-      c.beginPath();
-      c.arc(jx, NOTE_Y, R - 2 + g, 0, Math.PI * 2);
-      c.fillStyle = `rgba(${fill},${al})`;
-      c.fill();
-    }
-    c.beginPath();
-    c.arc(jx, NOTE_Y, R * 0.8, 0, Math.PI * 2);
-    c.lineWidth = b.big ? 4 : 3;
-    c.strokeStyle = `rgba(${ring},0.9)`;
-    c.stroke();
+    c.translate(jx, NOTE_Y);
+    paintHitGlow(c, i, R, good, b.big);
     c.restore();
   }
+}
+function paintHitGlow(c: CanvasRenderingContext2D, i: number, R: number, good: boolean, big: boolean) {
+  const a = 1 - i / 15;
+  const fill = good ? '246,222,0' : '246,248,246';
+  const ring = good ? '214,120,0' : '210,214,212';
+  c.save();
+  c.globalAlpha = a;
+  for (const [g, al] of [[3, 0.3], [1.5, 0.6], [0, 1]] as const) {
+    c.beginPath();
+    c.arc(0, 0, R - 2 + g, 0, Math.PI * 2);
+    c.fillStyle = `rgba(${fill},${al})`;
+    c.fill();
+  }
+  c.beginPath();
+  c.arc(0, 0, R * 0.8, 0, Math.PI * 2);
+  c.lineWidth = big ? 4 : 3;
+  c.strokeStyle = `rgba(${ring},0.9)`;
+  c.stroke();
+  c.restore();
 }
 /** 火花の輪（TNDE: 25 ms ごと 5 コマ、足し算。良は赤と黄の色が外へ流れる 32 本、可は銀の 16 本。大音符は外にもう 1 周の点） */
 const SPARK_COL = [[0, 1], [0.35, 0.85], [0.6, 0.65], [1, 0], [1, 0]];
@@ -703,61 +852,72 @@ function drawHits(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
     const ms = F.wall - b.t;
     const i = Math.floor(ms / 25);
     const good = b.judge === 'good';
-    if (i >= 0 && i < 5) {
-      const n = good ? 32 : 16;
-      const al = i === 4 ? 0.58 : 1;
-      // 色: 内と外の色（良は黄↔赤が入れかわる、可は銀）
-      const mixc = (t: number) => {
-        if (!good) return `rgba(176,189,186,${al})`;
-        const y = [246, 236, 8], r = [243, 12, 4];
-        return `rgba(${y.map((q, k) => Math.round(q + (r[k] - q) * t)).join(',')},${al})`;
-      };
-      const [ti, to] = SPARK_COL[i];
-      const g = c.createRadialGradient(jx, NOTE_Y, 37, jx, NOTE_Y, 86);
-      g.addColorStop(0, mixc(ti));
-      g.addColorStop(1, mixc(to));
-      c.fillStyle = g;
-      for (let k = 0; k < n; k++) {
-        const ang = (k / n) * Math.PI * 2 + Math.PI / n;
-        const ca = Math.cos(ang), sa = Math.sin(ang);
-        const P = (r: number, w: number) => [jx + ca * r - sa * w, NOTE_Y + sa * r + ca * w] as const;
-        c.beginPath();
-        // しずく（細い先から太くなって丸く終わる）
-        c.moveTo(...P(38, 0));
-        c.lineTo(...P(66, 4.3));
-        c.arc(jx + ca * 70, NOTE_Y + sa * 70, 4.3, ang + Math.PI / 2, ang - Math.PI / 2, true);
-        c.lineTo(...P(66, -4.3));
-        c.closePath();
-        c.fill();
-        const dot = (r: number, rr: number) => {
-          c.beginPath();
-          c.arc(jx + ca * r, NOTE_Y + sa * r, rr, 0, Math.PI * 2);
-          c.fill();
-        };
-        dot(good ? 82 : 80, good ? 4.2 : 3.4);
-        if (b.big) dot(good ? 95.5 : 92, good ? 4.6 : 3.6);
-      }
-    }
+    // 形が決まっているので、コマごとのまとめた絵を足し算で貼る（中も足し算で描くので、そのまま描くのと同じ）
+    const sr = b.big ? 102 : 88;
+    if (i >= 0 && i < 5) bake(c, `sp|${good ? 1 : 0}|${b.big ? 1 : 0}|${i}`, jx, NOTE_Y, [-sr, -sr, sr, sr], (g) => paintSparks(g, i, good, b.big), 4);
     // 大音符の良: 黄色い光の筋が 0.5 倍から広がる（10 ms ごと 10 コマ）
     const j = Math.floor(ms / 10);
     if (b.big && good && j >= 0 && j < 10) {
-      const k = 0.5 + j * 0.05;
-      c.fillStyle = 'rgba(255,240,40,0.95)';
-      for (let q = 0; q < 32; q++) {
-        const ang = (q / 32) * Math.PI * 2;
-        const ca = Math.cos(ang), sa = Math.sin(ang);
-        const r0 = 64.6 * k, r1 = 112 * k, rm = r0 + (r1 - r0) * 0.72, w = 2.2 * k;
-        c.beginPath();
-        c.moveTo(jx + ca * r0, NOTE_Y + sa * r0);
-        c.lineTo(jx + ca * rm - sa * w, NOTE_Y + sa * rm + ca * w);
-        c.lineTo(jx + ca * r1, NOTE_Y + sa * r1);
-        c.lineTo(jx + ca * rm + sa * w, NOTE_Y + sa * rm - ca * w);
-        c.closePath();
-        c.fill();
-      }
+      c.save();
+      c.translate(jx, NOTE_Y);
+      paintRays(c, j);
+      c.restore();
     }
   }
   c.restore();
+}
+function paintSparks(c: CanvasRenderingContext2D, i: number, good: boolean, big: boolean) {
+  c.globalCompositeOperation = 'lighter';
+  const n = good ? 32 : 16;
+  const al = i === 4 ? 0.58 : 1;
+  // 色: 内と外の色（良は黄↔赤が入れかわる、可は銀）
+  const mixc = (t: number) => {
+    if (!good) return `rgba(176,189,186,${al})`;
+    const y = [246, 236, 8], r = [243, 12, 4];
+    return `rgba(${y.map((q, k) => Math.round(q + (r[k] - q) * t)).join(',')},${al})`;
+  };
+  const [ti, to] = SPARK_COL[i];
+  const g = c.createRadialGradient(0, 0, 37, 0, 0, 86);
+  g.addColorStop(0, mixc(ti));
+  g.addColorStop(1, mixc(to));
+  c.fillStyle = g;
+  for (let k = 0; k < n; k++) {
+    const ang = (k / n) * Math.PI * 2 + Math.PI / n;
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const P = (r: number, w: number) => [ca * r - sa * w, sa * r + ca * w] as const;
+    c.beginPath();
+    // しずく（細い先から太くなって丸く終わる）
+    c.moveTo(...P(38, 0));
+    c.lineTo(...P(66, 4.3));
+    c.arc(ca * 70, sa * 70, 4.3, ang + Math.PI / 2, ang - Math.PI / 2, true);
+    c.lineTo(...P(66, -4.3));
+    c.closePath();
+    c.fill();
+    const dot = (r: number, rr: number) => {
+      c.beginPath();
+      c.arc(ca * r, sa * r, rr, 0, Math.PI * 2);
+      c.fill();
+    };
+    dot(good ? 82 : 80, good ? 4.2 : 3.4);
+    if (big) dot(good ? 95.5 : 92, good ? 4.6 : 3.6);
+  }
+}
+function paintRays(c: CanvasRenderingContext2D, j: number) {
+  c.globalCompositeOperation = 'lighter';
+  const k = 0.5 + j * 0.05;
+  c.fillStyle = 'rgba(255,240,40,0.95)';
+  for (let q = 0; q < 32; q++) {
+    const ang = (q / 32) * Math.PI * 2;
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const r0 = 64.6 * k, r1 = 112 * k, rm = r0 + (r1 - r0) * 0.72, w = 2.2 * k;
+    c.beginPath();
+    c.moveTo(ca * r0, sa * r0);
+    c.lineTo(ca * rm - sa * w, sa * rm + ca * w);
+    c.lineTo(ca * r1, sa * r1);
+    c.lineTo(ca * rm + sa * w, sa * rm - ca * w);
+    c.closePath();
+    c.fill();
+  }
 }
 
 function drawFlyers(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: number) {
@@ -767,7 +927,7 @@ function drawFlyers(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: nu
     const p = sk.flyPos(theta, jxc);
     const t = f.note.type;
     const big = t === 'bigDon' || t === 'bigKa';
-    circ(c, p.x / K, p.y / K, big, t === 'don' || t === 'bigDon' ? COL.don : COL.ka);
+    circBaked(c, p.x / K, p.y / K, big, t === 'don' || t === 'bigDon' ? COL.don : COL.ka, 2);
   }
 }
 
@@ -782,11 +942,14 @@ function drawJudge(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
   if (!j) return;
   const ms = F.wall - j.t;
   if (ms < 0 || ms >= 300) return;
-  const t = j.judge === 'good' ? '良' : j.judge === 'ok' ? '可' : '不可';
-  const size = 52;
   const y = 150 + 19 * Math.min(1, ms / 83);
-  const [a, b, d] = JUDGE_COL[j.judge] ?? JUDGE_COL.bad;
-  const g = c.createLinearGradient(0, y - size * 0.45, 0, y + size * 0.45);
+  bake(c, `jd|${j.judge}`, jx, y, [-72, -42, 72, 42], (g) => paintJudge(g, j.judge), 4);
+}
+function paintJudge(c: CanvasRenderingContext2D, judge: string) {
+  const t = judge === 'good' ? '良' : judge === 'ok' ? '可' : '不可';
+  const size = 52;
+  const [a, b, d] = JUDGE_COL[judge] ?? JUDGE_COL.bad;
+  const g = c.createLinearGradient(0, -size * 0.45, 0, size * 0.45);
   g.addColorStop(0, a);
   g.addColorStop(0.55, b);
   g.addColorStop(1, d);
@@ -797,12 +960,12 @@ function drawJudge(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
   c.lineJoin = 'round';
   c.strokeStyle = '#0b2a33';
   c.lineWidth = 10;
-  c.strokeText(t, jx, y);
+  c.strokeText(t, 0, 0);
   c.strokeStyle = g;
   c.lineWidth = size * 0.045;
-  c.strokeText(t, jx, y);
+  c.strokeText(t, 0, 0);
   c.fillStyle = g;
-  c.fillText(t, jx, y);
+  c.fillText(t, 0, 0);
   c.restore();
 }
 
@@ -843,14 +1006,30 @@ function gogoJudge(c: CanvasRenderingContext2D, wall: number, gogoAt: number, jx
   const st = Math.floor((wall - gogoAt) / 18);
   const k = st < 0 ? 0 : st < FIRE_POP.length ? FIRE_POP[st] : 1;
   if (k <= 0) return;
+  const f = Math.floor(wall / 50) % 7;
+  // 大きさが 1 に戻ってからは、コマごとのまとめた絵を貼る（出てすぐの大きさが変わる間はそのまま描く）
+  if (k === 1) return bake(c, `fire|${f}`, jx, NOTE_Y, fireBox(), (g) => paintFire(g, f), 4);
   c.save();
   c.translate(jx, NOTE_Y);
   c.scale(k, k);
+  paintFire(c, f);
+  c.restore();
+}
+function paintFire(c: CanvasRenderingContext2D, f: number) {
   c.beginPath();
-  for (const p of FIRE[Math.floor(wall / 50) % 7]) smoothPath(c, p);
+  for (const p of FIRE[f]) smoothPath(c, p);
   c.fillStyle = '#e77a34';
   c.fill();
-  c.restore();
+}
+let fireB: Box | null = null;
+function fireBox(): Box {
+  if (fireB) return fireB;
+  const b: Box = [0, 0, 0, 0];
+  for (const fr of FIRE) for (const p of fr) for (let i = 0; i < p.length; i += 2) {
+    b[0] = Math.min(b[0], p[i]); b[2] = Math.max(b[2], p[i]);
+    b[1] = Math.min(b[1], p[i + 1]); b[3] = Math.max(b[3], p[i + 1]);
+  }
+  return (fireB = [b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2]);
 }
 /**
  * 噴き上がる光の 30 コマ（TNDE の絵から取り出した形）。
@@ -908,17 +1087,71 @@ function sparkle(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
   c.closePath();
   c.fill();
 }
-/** 下から噴き上がる光（TNDE と同じ: 30 ms ごとに 30 コマ、6 か所、足し算で重ねる） */
+/**
+ * 下から噴き上がる光（TNDE と同じ: 30 ms ごとに 30 コマ、6 か所、足し算で重ねる）。
+ * 1 か所分のコマを 1 枚の絵にして（中も足し算）、6 か所に足し算で貼る。絵は今のコマの 1 枚だけ持つ
+ */
+const splash = new Map<string, { cv: HTMLCanvasElement }>();
+let splashB: Box | null = null;
+function splashBox(): Box {
+  if (splashB) return splashB;
+  let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+  const add = (x: number, y: number, r: number) => {
+    x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r);
+    y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r);
+  };
+  for (let base = 0; base + 1 < SPLASH_COL.length; base += 2) {
+    const r = (base >> 1) % 23;
+    if (SPLASH_COL[base] === 255) continue;
+    add(SPLASH_COL[base] - 115, r * 20 + 10 - 460, 7);
+    add(SPLASH_COL[base + 1] - 115, r * 20 + 10 - 460, 7);
+  }
+  for (let o = 0; o + 3 < SPLASH_STAR.length; o += 4) add(SPLASH_STAR[o] - 115, SPLASH_STAR[o + 1] * 2 - 460, (1.2 + (SPLASH_STAR[o + 2] / 20) * 1.1) * 1.9 + 1);
+  return (splashB = [Math.floor(x0) - 2, Math.floor(y0) - 2, Math.ceil(x1) + 2, Math.ceil(y1) + 2]);
+}
+function splashImage(c: CanvasRenderingContext2D, i: number) {
+  const m = c.getTransform();
+  const q = Math.hypot(m.a, m.b);
+  const key = `${i}|${q.toFixed(4)}`;
+  const e = splash.get(key);
+  if (e) return { cv: e.cv, q };
+  const [x0, y0, x1, y1] = splashBox();
+  const W = Math.ceil((x1 - x0) * q), H = Math.ceil((y1 - y0) * q);
+  if (!(W > 0 && H > 0) || W * H > budget / 2) return null;
+  // 前のコマの絵を使い回す
+  let cv: HTMLCanvasElement | undefined;
+  for (const o of splash.values()) cv = o.cv;
+  splash.clear();
+  cv ??= document.createElement('canvas');
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  if (!g) { cv.width = cv.height = 0; return null; }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, W, H);
+  g.setTransform(q, 0, 0, q, -x0 * q, -y0 * q);
+  g.globalCompositeOperation = 'lighter';
+  splashFrame(g, i);
+  splash.set(key, { cv });
+  return { cv, q };
+}
 function gogoSplash(c: CanvasRenderingContext2D, wall: number, gogoAt: number, _jx: number) {
   const i = Math.floor((wall - gogoAt) / 30);
-  if (i < 0 || i >= 30) return;
+  if (i < 0 || i >= 30) {
+    // 終わったら絵を手放す
+    for (const o of splash.values()) o.cv.width = o.cv.height = 0;
+    splash.clear();
+    return;
+  }
+  const im = splashImage(c, i);
+  const [bx, by] = splashBox();
   c.save();
   c.globalCompositeOperation = 'lighter';
   for (const [x0, y0, rot] of SPLASH_AT) {
     c.save();
     c.translate(x0, y0);
     c.rotate(rot);
-    splashFrame(c, i);
+    if (im) c.drawImage(im.cv, bx, by, im.cv.width / im.q, im.cv.height / im.q);
+    else splashFrame(c, i);
     c.restore();
   }
   c.restore();
