@@ -619,27 +619,31 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
     const k = f.kind + f.side;
     if ((last.get(k)?.t ?? -1e9) <= f.t) last.set(k, f);
   }
-  const cx = 207 + 59.75, cy = 205 + 51.25;
+  // 叩いた面が光る（TNDE と同じ形・位置・時間: ドンは面、カッはふち。明るさ 8 から 20 ms ごとに 1 ずつ下がる）
+  const cx = 207 + 60;
   for (const f of last.values()) {
-    const ms = F.wall - f.t;
-    if (ms < 0 || ms >= 160) continue;
-    const a = 1 - ms / 160;
+    const lv = 8 - Math.floor((F.wall - f.t) / 20);
+    if (lv <= 0 || F.wall < f.t) continue;
     c.save();
     c.beginPath();
-    if (f.side === 'L') c.rect(150, 190, cx - 150, 160);
-    else c.rect(cx, 190, 150, 160);
+    if (f.side === 'L') c.rect(150, 190, cx - 150, 170);
+    else c.rect(cx, 190, 150, 170);
     c.clip();
-    c.globalAlpha = a;
-    c.beginPath();
-    if (f.kind === 'don') {
-      c.ellipse(cx, cy, 46.75, 41.75, 0, 0, Math.PI * 2);
-      c.fillStyle = 'rgba(242,71,42,0.75)';
-      c.fill();
-    } else {
-      c.ellipse(cx, cy, 52, 47, 0, 0, Math.PI * 2);
-      c.lineWidth = 7;
-      c.strokeStyle = 'rgba(78,195,198,0.9)';
-      c.stroke();
+    c.globalAlpha = Math.min(255, lv * 73) / 255;
+    const ring = (g: number) => {
+      c.beginPath();
+      if (f.kind === 'don') c.ellipse(207 + 59.75, 205 + 49.5, 38.25 + g, 32.5 + g, 0, 0, Math.PI * 2);
+      else {
+        c.ellipse(207 + 59.75, 205 + 56.5, 51.75 + g, 50 + g, 0, 0, Math.PI * 2);
+        c.ellipse(207 + 59.5, 205 + 50, Math.max(1, 35.5 - g), Math.max(1, 30.5 - g), 0, 0, Math.PI * 2);
+      }
+    };
+    const col = f.kind === 'don' ? '247,71,39' : '27,230,213';
+    // ふちを少しぼかす（外へ 2 段うすく）
+    for (const [g, al] of [[4, 0.25], [2, 0.5], [0, 1]] as const) {
+      ring(g);
+      c.fillStyle = `rgba(${col},${al})`;
+      c.fill('evenodd');
     }
     c.restore();
   }
