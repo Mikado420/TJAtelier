@@ -488,6 +488,7 @@ function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: 
   c.arc(jx, NOTE_Y, 26, 0, Math.PI * 2);
   c.fillStyle = '#0b1417';
   c.fill();
+  hitGlow(c, F, jx);
 }
 
 function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: number) {
@@ -663,23 +664,100 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
   }
 }
 
-function drawHits(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+// ---------- 音符を叩いたとき（TNDE と同じ形・時間） ----------
+
+/** 判定枠が光る（TNDE: 20 ms ごと 15 コマで消えていく。良は黄、可は白。大音符は大きい） */
+function hitGlow(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
   for (const b of F.fx.bursts) {
     if (b.judge === 'bad') continue;
-    const ms = F.wall - b.t;
-    if (ms < 0 || ms >= 180) continue;
-    const p = ms / 180;
+    const i = Math.floor((F.wall - b.t) / 20);
+    if (i < 0 || i >= 15) continue;
+    const a = 1 - i / 15;
+    const R = b.big ? 55 : 37;
+    const good = b.judge === 'good';
+    const fill = good ? '246,222,0' : '246,248,246';
+    const ring = good ? '214,120,0' : '210,214,212';
     c.save();
-    c.globalAlpha = 1 - p;
+    c.globalAlpha = a;
+    for (const [g, al] of [[3, 0.3], [1.5, 0.6], [0, 1]] as const) {
+      c.beginPath();
+      c.arc(jx, NOTE_Y, R - 2 + g, 0, Math.PI * 2);
+      c.fillStyle = `rgba(${fill},${al})`;
+      c.fill();
+    }
     c.beginPath();
-    c.arc(jx, NOTE_Y, (b.big ? 56 : 40) + p * (b.big ? 34 : 24), 0, Math.PI * 2);
-    c.lineWidth = (b.big ? 8 : 6) * (1 - p) + 1;
-    c.strokeStyle = b.judge === 'good' ? '#ffe680' : '#ffffff';
-    c.shadowColor = b.judge === 'good' ? '#ffb400' : '#8fe7ff';
-    c.shadowBlur = 16;
+    c.arc(jx, NOTE_Y, R * 0.8, 0, Math.PI * 2);
+    c.lineWidth = b.big ? 4 : 3;
+    c.strokeStyle = `rgba(${ring},0.9)`;
     c.stroke();
     c.restore();
   }
+}
+/** 火花の輪（TNDE: 25 ms ごと 5 コマ、足し算。良は赤と黄の色が外へ流れる 32 本、可は銀の 16 本。大音符は外にもう 1 周の点） */
+const SPARK_COL = [[0, 1], [0.35, 0.85], [0.6, 0.65], [1, 0], [1, 0]];
+function drawHits(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (const b of F.fx.bursts) {
+    if (b.judge === 'bad') continue;
+    const ms = F.wall - b.t;
+    const i = Math.floor(ms / 25);
+    const good = b.judge === 'good';
+    if (i >= 0 && i < 5) {
+      const n = good ? 32 : 16;
+      const al = i === 4 ? 0.58 : 1;
+      // 色: 内と外の色（良は黄↔赤が入れかわる、可は銀）
+      const mixc = (t: number) => {
+        if (!good) return `rgba(176,189,186,${al})`;
+        const y = [246, 236, 8], r = [243, 12, 4];
+        return `rgba(${y.map((q, k) => Math.round(q + (r[k] - q) * t)).join(',')},${al})`;
+      };
+      const [ti, to] = SPARK_COL[i];
+      const g = c.createRadialGradient(jx, NOTE_Y, 37, jx, NOTE_Y, 86);
+      g.addColorStop(0, mixc(ti));
+      g.addColorStop(1, mixc(to));
+      c.fillStyle = g;
+      for (let k = 0; k < n; k++) {
+        const ang = (k / n) * Math.PI * 2 + Math.PI / n;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const P = (r: number, w: number) => [jx + ca * r - sa * w, NOTE_Y + sa * r + ca * w] as const;
+        c.beginPath();
+        // しずく（細い先から太くなって丸く終わる）
+        c.moveTo(...P(38, 0));
+        c.lineTo(...P(66, 4.3));
+        c.arc(jx + ca * 70, NOTE_Y + sa * 70, 4.3, ang + Math.PI / 2, ang - Math.PI / 2, true);
+        c.lineTo(...P(66, -4.3));
+        c.closePath();
+        c.fill();
+        const dot = (r: number, rr: number) => {
+          c.beginPath();
+          c.arc(jx + ca * r, NOTE_Y + sa * r, rr, 0, Math.PI * 2);
+          c.fill();
+        };
+        dot(good ? 82 : 80, good ? 4.2 : 3.4);
+        if (b.big) dot(good ? 95.5 : 92, good ? 4.6 : 3.6);
+      }
+    }
+    // 大音符の良: 黄色い光の筋が 0.5 倍から広がる（10 ms ごと 10 コマ）
+    const j = Math.floor(ms / 10);
+    if (b.big && good && j >= 0 && j < 10) {
+      const k = 0.5 + j * 0.05;
+      c.fillStyle = 'rgba(255,240,40,0.95)';
+      for (let q = 0; q < 32; q++) {
+        const ang = (q / 32) * Math.PI * 2;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const r0 = 64.6 * k, r1 = 112 * k, rm = r0 + (r1 - r0) * 0.72, w = 2.2 * k;
+        c.beginPath();
+        c.moveTo(jx + ca * r0, NOTE_Y + sa * r0);
+        c.lineTo(jx + ca * rm - sa * w, NOTE_Y + sa * rm + ca * w);
+        c.lineTo(jx + ca * r1, NOTE_Y + sa * r1);
+        c.lineTo(jx + ca * rm + sa * w, NOTE_Y + sa * rm - ca * w);
+        c.closePath();
+        c.fill();
+      }
+    }
+  }
+  c.restore();
 }
 
 function drawFlyers(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: number) {
