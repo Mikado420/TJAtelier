@@ -417,12 +417,12 @@ export function drawModRow(cv: HTMLCanvasElement, m: PlayMods | null | undefined
   list.forEach(([kind, lab], i) => modIcon(c, kind, i * (S + gap), 0, S, lab));
 }
 
-// ---------- 連打数・風船の残り（角切りの札に大きな数。位置は TNDE の扇・吹き出しの数と同じ所） ----------
+// ---------- 連打数・風船の残り（角切りの札に大きな数。横は TNDE の扇・吹き出しの数と同じ所、縦は判定の字と重ならない高さ） ----------
 
 function rollPlate(c: CanvasRenderingContext2D, cx: number, cy: number, n: number, pop: number, alpha: number) {
   const E = edge();
   const W = 190;
-  const H = 96;
+  const H = 84;
   const x = cx - W / 2;
   const y = cy - H / 2;
   c.save();
@@ -437,7 +437,7 @@ function rollPlate(c: CanvasRenderingContext2D, cx: number, cy: number, n: numbe
   // 叩くたびに数が少しふくらむ（80 ms で戻る）
   c.translate(cx, cy + 2);
   c.scale(1, 1 + 0.25 * pop);
-  text(c, String(Math.max(0, Math.floor(n))), 0, 0, 72, '#fff', 'center', [E.c, 8]);
+  text(c, String(Math.max(0, Math.floor(n))), 0, 0, 66, '#fff', 'center', [E.c, 8]);
   c.restore();
 }
 function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
@@ -449,12 +449,12 @@ function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
     // 風船: 叩いている風船が判定枠にある間、残りの数を出す（TNDE の吹き出しの数の所）
     const { now } = F;
     const on = F.game.states.some((s) => s.note.type === 'balloon' && s.count > 0 && !(s.done && s.count >= (s.note.hits ?? 5)) && now >= s.note.time && now < (s.note.endTime ?? s.note.time));
-    if (on && r.count < r.hits) rollPlate(c, 486, 150, r.hits - r.count, pop, 1);
+    if (on && r.count < r.hits) rollPlate(c, 486, 70, r.hits - r.count, pop, 1);
     return;
   }
   // 連打: 最後に叩いてから 2 秒出し、最後の 0.3 秒で消える（TNDE の扇の数の所）
   if (since > 2000) return;
-  rollPlate(c, 382, 108, r.count, pop, since > 1700 ? (2000 - since) / 300 : 1);
+  rollPlate(c, 382, 70, r.count, pop, since > 1700 ? (2000 - since) / 300 : 1);
 }
 
 // ---------- プレイ画面 ----------
@@ -667,6 +667,9 @@ function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: num
   c.rect(LANE_X0, 0, 1280 - LANE_X0, 720);
   c.clip();
   const bars = F.course.bars;
+  const ew = edge().w;
+  const barTop = 186 + 6 * ew;
+  const barBot = 326 - ew;
   const barIdx = lv ? lv.bars.at(now) : null;
   const nb = barIdx ? barIdx.length : bars.length;
   for (let j = 0; j < nb; j++) {
@@ -675,7 +678,8 @@ function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: num
     if (x < LANE_X0 || x > 1280) continue;
     const dy = Y(b.time, b.beat, b);
     c.fillStyle = b.branch ? '#ffd400' : 'rgba(255,255,255,0.33)';
-    c.fillRect(x - 1, 194 + dy, 2, 126);
+    // レーンの上の縁から下の仕切りまで（すき間なし）
+    c.fillRect(x - 1.3, barTop + dy, 2.6, barBot - barTop);
   }
   const states = game.states;
   const noteIdx = lv ? lv.notes.at(now) : null;
