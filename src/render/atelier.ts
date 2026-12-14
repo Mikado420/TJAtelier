@@ -666,21 +666,21 @@ function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: 
     c.stroke();
   }
   if (gogo) gogoJudge(c, F.wall, gogoAt, jx);
-  // 判定枠（TNDE と同じ形: 大音符の輪・小音符の輪・中の円。色は青と黒、光は無し）
-  bake(c, 'jf', jx, NOTE_Y, [-56, -56, 56, 56], (g) => {
+  // 判定枠（TNDE と同じ形と灰色: 大音符の輪・小音符の輪・中の円。光は無し）
+  bake(c, 'jf2', jx, NOTE_Y, [-56, -56, 56, 56], (g) => {
     g.beginPath();
     g.arc(0, 0, 51.5, 0, Math.PI * 2);
     g.lineWidth = 3;
-    g.strokeStyle = '#2b6878';
+    g.strokeStyle = '#666464';
     g.stroke();
     g.beginPath();
     g.arc(0, 0, 34, 0, Math.PI * 2);
     g.lineWidth = 3.5;
-    g.strokeStyle = 'rgba(143,231,255,0.73)';
+    g.strokeStyle = '#878585';
     g.stroke();
     g.beginPath();
     g.arc(0, 0, 26, 0, Math.PI * 2);
-    g.fillStyle = '#0b1417';
+    g.fillStyle = '#565454';
     g.fill();
   }, 4);
   hitGlow(c, F, jx);
