@@ -856,6 +856,18 @@ export class PlayMode {
     void this.applySkin().catch(() => {});
   }
 
+  /** TNDE スキンの声・リザルトの音（アトリエでは使わないので読まない。iPhone のメモリを抑える） */
+  private tndeSounds = false;
+  private loadTndeSounds() {
+    if (this.tndeSounds) return;
+    this.tndeSounds = true;
+    for (const [k, f] of [['clear', 'clear'], ['fc', 'fc'], ['allgood', 'dfc']]) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${f}.ogg`, true);
+    // 読み込み画面・リザルト画面の音（声は曲と同じくらいの大きさに）
+    for (const k of ['decide', 'resGauge', 'resPom', 'rankIn', 'crownClear', 'crownFc', 'crownDfc', 'best']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`, 'se');
+    for (const k of ['resIn', 'resBgm']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`);
+    for (const k of ['resClear', 'resFailed']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`, true);
+  }
+
   private applySkin(title?: string, need?: SkinNeed) {
     const R = this.renderer;
     // アトリエ（std）も、プレイ画面は TNDE と同じ仕組みで描く（絵だけ図形にする）
@@ -864,18 +876,15 @@ export class PlayMode {
     // 曲ごとに使う背景・踊り子の絵だけを読み込んでおく（ほかは手放す。iPhone は絵のメモリが足りないと描くたびに読み直して重くなる）
     if (this.tnde) {
       if (this.tnde.atelier !== atelier) { this.tnde.atelier = atelier; this.tnde.dropCaches(); }
+      if (!atelier) this.loadTndeSounds();
       R.tnde = this.tnde;
       return title === undefined ? Promise.resolve() : this.tnde.prepare(title, need);
     }
-    this.tndeLoad ??= TndeSkin.load('skins/tnde/', title).then(
+    this.tndeLoad ??= TndeSkin.load('skins/tnde/', title, atelier).then(
       (s) => {
         this.tnde = s;
         s.atelier = this.settings.skin !== 'tnde';
-        for (const [k, f] of [['clear', 'clear'], ['fc', 'fc'], ['allgood', 'dfc']]) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${f}.ogg`, true);
-        // 読み込み画面・リザルト画面の音（声は曲と同じくらいの大きさに）
-        for (const k of ['decide', 'resGauge', 'resPom', 'rankIn', 'crownClear', 'crownFc', 'crownDfc', 'best']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`, 'se');
-        for (const k of ['resIn', 'resBgm']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`);
-        for (const k of ['resClear', 'resFailed']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`, true);
+        if (!s.atelier) this.loadTndeSounds();
         R.tnde = s;
         R.resize();
       },

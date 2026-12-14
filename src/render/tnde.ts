@@ -219,8 +219,9 @@ export class TndeSkin {
 
   constructor(private readonly base: string) {}
 
-  static async load(base: string, title?: string) {
+  static async load(base: string, title?: string, atelier = false) {
     const s = new TndeSkin(base);
+    s.atelier = atelier;
     // 絵を差し替えたとき、古い skin.json が残らないように
     const r = await fetch(`${base}skin.json`, { cache: 'no-cache' });
     if (!r.ok) throw new Error('skin.json');
@@ -242,7 +243,7 @@ export class TndeSkin {
     else {
       s.dormant = true;
       void s.sync();
-      await Promise.all(['nameplate', 'nameplate_frames'].map((n) => s.fetchImg(n)));
+      if (!atelier) await Promise.all(['nameplate', 'nameplate_frames'].map((n) => s.fetchImg(n)));
     }
     s.ready = true;
     return s;
@@ -295,6 +296,8 @@ export class TndeSkin {
 
   /** 今の曲で使う絵か（背景・踊り子・ゲージは曲や難易度ごとに 1 組だけ使う） */
   private wants(name: string) {
+    // アトリエは絵を使わずに図形で描くので、TNDE の絵は 1 枚も読まない（iPhone でメモリが足りずに落ちないように）
+    if (this.atelier) return false;
     const p = this.pick;
     if (this.dormant && HEAVY.test(name)) return false;
     const v = this.view;
@@ -328,7 +331,7 @@ export class TndeSkin {
 
   /** 読む絵の組の名前（変わったら読み直す） */
   private setKey() {
-    return `${this.dormant ? 'z' : ''}${this.pick.key ? '' : '-'}${this.pick.up}|${this.pick.down}|${this.pick.dancer}|${this.pick.clr}|${+(this.need.balloon && this.evBalloon)}${+(this.need.gogo && this.evGogo)}${+this.clearWant}${+this.maxWant}${+this.inWant}|${this.view}`;
+    return `${this.atelier ? 'A' : ''}${this.dormant ? 'z' : ''}${this.pick.key ? '' : '-'}${this.pick.up}|${this.pick.down}|${this.pick.dancer}|${this.pick.clr}|${+(this.need.balloon && this.evBalloon)}${+(this.need.gogo && this.evGogo)}${+this.clearWant}${+this.maxWant}${+this.inWant}|${this.view}`;
   }
   /** 隠れていて描かない所（full: 上下の背景・踊り子、bottom: 下の背景・踊り子、lane: レーンと左のパネルだけ） */
   private view: '' | 'full' | 'bottom' | 'lane' = '';
