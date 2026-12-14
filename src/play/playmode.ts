@@ -1846,6 +1846,22 @@ export class PlayMode {
     ml.textContent = `平均 ${ms(mean)}`;
   }
 
+  private fitBound = false;
+  /** アトリエのリザルト: 画面に収まる 16:9 の大きさから 1 点の大きさ（--u）を決める（画面の回転・大きさが変わったときも） */
+  private fitResult() {
+    const fit = () => {
+      const root = document.getElementById('root') ?? document.body;
+      const w = root.clientWidth || window.innerWidth;
+      const h = root.clientHeight || window.innerHeight;
+      this.result.style.setProperty('--u', `${Math.min(w / 1280, h / 720)}px`);
+    };
+    fit();
+    if (!this.fitBound) {
+      this.fitBound = true;
+      window.addEventListener('resize', () => requestAnimationFrame(fit));
+    }
+  }
+
   /** 結果のカード（スコア・良可不可・王冠など）を出して、数を数え上げる */
   private showResultCard(g: Game, acc: number, given?: ReturnType<PlayMode['onFinished']>, show = true) {
     const R = this.result;
@@ -1893,6 +1909,7 @@ export class PlayMode {
     } else badge.textContent = `${cl} ★${info.level}`;
     badge.style.setProperty('--cc', cc);
     R.querySelector('.res-stage')!.textContent = `${info.stage ?? 1} 曲目`;
+    this.fitResult();
     drawModRow(R.querySelector<HTMLCanvasElement>('.res-mods')!, this.renderer.mods);
     const pf = this.settings.profile;
     R.querySelector('.res-pname')!.textContent = pf?.name || 'プレイヤー';

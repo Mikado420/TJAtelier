@@ -113,9 +113,10 @@ body.at #homeDiff .hdf-opt button { width: 32px; height: 32px; }
 body.at #homeDiff .hdf-foot .hdf-go { flex: 1; max-width: 300px; height: 44px; font-size: 17px; }
 
 /* ---------- リザルト ---------- */
-/* 1280×720 の枠で置く（--u = 1 点）。曲名は上の帯・左に結果のカード（上から ゲージ・スコアと判定の数・記録）・右下にタイミングとボタン */
-body.at #result { color: #fff; container-type: size; }
-body.at #result * { --u: calc(min(100cqw, 177.78cqh) / 1280); }
+/* 1280×720 の点で置く（--u = 1 点の大きさ）。曲名は上の帯・左に結果のカード（上から ゲージ・スコアと判定の数・記録）・右下にタイミングとボタン */
+/* --u は playmode.ts の fitResult が、画面に収まる 16:9 の大きさから決める。枠は真ん中に置き、外は黒くする */
+body.at #result { color: #fff; inset: 0; left: 0; right: 0; margin: auto; width: calc(1280 * var(--u, 0.66px)); height: calc(720 * var(--u, 0.54px)); padding: 0; box-shadow: 0 0 0 100vmax #000; }
+body.at #result.res-calib { width: auto; height: auto; }
 #result .res-stage, #result .res-mods, #result .res-soul, #result .res-srank, #result .res-plate, #result .rr-acc { display: none; }
 body.at #result .res-counts li span, body.at #result .res-counts li b, body.at #result .res-score b, body.at #result .res-score small { color: #fff; font-weight: 400; }
 body.at #result button { --fl: #112226; --st: var(--at-edge); --k: 10px; background: none !important; border-radius: 0; box-shadow: none; color: #fff; font-weight: 400; }
