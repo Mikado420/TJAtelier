@@ -2246,42 +2246,57 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .hfb-acts button { min-width: 42px; }
 
 /* ---------- 起動のロゴ（案1: 斜めの帯が駆け抜けてロゴ） ---------- */
-.splash { position: absolute; inset: 0; z-index: 9999; overflow: hidden; pointer-events: auto; }
+.splash { position: absolute; inset: 0; z-index: 9999; overflow: hidden; pointer-events: auto; --u: min(calc(100vw / 844), calc(100vh / 390)); --ac: #30a8c8; --ink: #0a0d0f; }
 /* 効果音の準備ができるまで動きを止めておく（音と動きをそろえる） */
 .splash:not(.go) * { animation-play-state: paused !important; }
-.spl-base { position: absolute; inset: 0; background: #14181b; overflow: hidden; }
-.spl-st { position: absolute; inset: 0; background: repeating-linear-gradient(-82deg, rgba(77, 159, 190, 0.1) 0 2px, transparent 2px 22px); }
-.spl-bands i, .spl-exit i { position: absolute; top: -10%; bottom: -10%; left: 0; transform: skewX(0deg) translateX(110vw); }
-.spl-bands i { width: 17vw; animation: splBand 0.52s cubic-bezier(0.6, 0, 0.4, 1) forwards; }
-.spl-bands i:nth-child(1), .spl-exit i:nth-child(5) { background: #1d3442; }
-.spl-bands i:nth-child(2), .spl-exit i:nth-child(4) { background: #2a5a70; animation-delay: 0.07s; }
-.spl-bands i:nth-child(3), .spl-exit i:nth-child(3) { background: #3a7ca5; animation-delay: 0.14s; }
-.spl-bands i:nth-child(4), .spl-exit i:nth-child(2) { background: #4d9fbe; animation-delay: 0.21s; }
-.spl-bands i:nth-child(5), .spl-exit i:nth-child(1) { background: #93cde2; animation-delay: 0.28s; }
-@keyframes splBand { to { transform: skewX(0deg) translateX(-40vw); } }
-.spl-logo, .spl-glint { position: absolute; left: 50%; top: 50%; width: min(50vw, 520px); aspect-ratio: 640 / 219; transform: translate(-50%, -50%); }
-.spl-logo { opacity: 0; animation: splLogo 0.48s 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; user-select: none; -webkit-user-drag: none; }
-@keyframes splLogo {
-  from { opacity: 0; transform: translate(calc(-50% - 30vw), -50%) skewX(0deg); filter: blur(6px); }
-  75% { opacity: 1; transform: translate(calc(-50% + 12px), -50%) skewX(0deg); filter: blur(0); }
-  to { opacity: 1; transform: translate(-50%, -50%); }
-}
-.spl-line { position: absolute; left: 50%; top: calc(50% + min(50vw, 520px) * 219 / 640 / 2 + 8px); width: min(50vw, 520px); height: 4px; margin-left: calc(min(50vw, 520px) / -2); background: #4d9fbe; transform: scaleX(0); transform-origin: left; animation: splLine 0.4s 0.8s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
-@keyframes splLine { to { transform: scaleX(1); } }
+/* 起動のロゴ: ひし形が重なって現れ、はじけて光り、黒い帯にロゴ。消えるときは水色のひし形が覆い、ひし形の穴から下の画面へ */
+.spl-base { position: absolute; inset: 0; overflow: hidden; background-color: #e3e9ec; background-image: repeating-linear-gradient(0deg, rgba(28, 44, 52, 0.07) 0 1px, transparent 1px calc(20 * var(--u))), repeating-linear-gradient(90deg, rgba(28, 44, 52, 0.07) 0 1px, transparent 1px calc(20 * var(--u))); }
+body.at-dark .spl-base { background-color: #0c1316; --ink: #ffffff; }
+.spl-bg { position: absolute; inset: 0; background: url(skins/atelier/bg-light.webp) center / cover; opacity: 0; animation: splOn 0s 0.95s forwards; }
+body.at-dark .spl-bg { background-image: url(skins/atelier/bg-dark.webp); }
+@keyframes splOn { to { opacity: 1; } }
+.spl-st { position: absolute; top: 0; bottom: 0; width: calc(120 * var(--u)); background: repeating-linear-gradient(-60deg, var(--ac) 0 calc(10 * var(--u)), transparent calc(10 * var(--u)) calc(26 * var(--u))); opacity: 0; }
+.spl-st.l { left: calc(50% - 352 * var(--u)); animation: splStL 0.5s 1.05s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.spl-st.r { right: calc(50% - 352 * var(--u)); animation: splStR 0.5s 1.05s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+@keyframes splStL { from { opacity: 0.75; transform: translateX(calc(-260 * var(--u))); } to { opacity: 0.75; transform: none; } }
+@keyframes splStR { from { opacity: 0.75; transform: translateX(calc(260 * var(--u))); } to { opacity: 0.75; transform: none; } }
+.spl-dm { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); transform: translate(-50%, -50%) rotate(45deg) scale(0); }
+.spl-dm.d1 { --s: 150; border: calc(3 * var(--u)) solid var(--ink); animation: splDm 0.55s 0.1s cubic-bezier(0.2, 1.4, 0.4, 1) forwards, splBurst 0.35s 0.85s ease-in forwards; }
+.spl-dm.d2 { --s: 190; border: calc(2 * var(--u)) solid var(--ac); animation: splDm 0.55s 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) forwards, splBurst 0.35s 0.88s ease-in forwards; }
+.spl-dm.d3 { --s: 110; background: var(--ac); animation: splDm 0.5s 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) forwards, splBurst 0.3s 0.9s ease-in forwards; }
+@keyframes splDm { to { transform: translate(-50%, -50%) rotate(45deg) scale(1); } }
+@keyframes splBurst { from { transform: translate(-50%, -50%) rotate(45deg) scale(1); opacity: 1; } to { transform: translate(-50%, -50%) rotate(45deg) scale(3.2); opacity: 0; } }
+.spl-pt { position: absolute; left: 50%; top: 50%; width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin: calc(-6 * var(--u)); background: var(--ac); opacity: 0; animation: splFly 0.8s 0.95s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.spl-pt.k { width: calc(8 * var(--u)); height: calc(8 * var(--u)); margin: calc(-4 * var(--u)); background: var(--ink); }
+@keyframes splFly { from { opacity: 1; transform: rotate(45deg); } to { opacity: 0; transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) rotate(45deg) scale(0.4); } }
+.spl-band { position: absolute; left: 0; right: 0; top: 50%; height: calc(154 * var(--u)); margin-top: calc(-77 * var(--u)); background: #0a0d0f; transform: scaleX(0); animation: splX 0.4s 0.95s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.spl-band::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px calc(14 * var(--u))); }
+.spl-band i { position: absolute; left: 0; right: 0; height: calc(3 * var(--u)); background: var(--ac); transform: scaleX(0); animation: splX 0.4s 1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.spl-band i:first-child { top: calc(-3 * var(--u)); }
+.spl-band i:last-child { bottom: calc(-3 * var(--u)); }
+@keyframes splX { to { transform: scaleX(1); } }
+.spl-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: splFlash 0.45s 0.95s ease-out; }
+@keyframes splFlash { from { opacity: 0.95; } to { opacity: 0; } }
+.spl-logo, .spl-glint { position: absolute; left: 50%; top: 50%; width: calc(420 * var(--u)); aspect-ratio: 640 / 219; transform: translate(-50%, -50%); }
+.spl-logo { opacity: 0; animation: splLogo 0.45s 0.98s cubic-bezier(0.2, 1.3, 0.4, 1) forwards; user-select: none; -webkit-user-drag: none; }
+@keyframes splLogo { from { opacity: 0; transform: translate(-50%, -50%) scale(0.7); } to { opacity: 1; transform: translate(-50%, -50%); } }
 .spl-glint { overflow: hidden; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-.spl-glint i { position: absolute; top: -20%; bottom: -20%; left: -30%; width: 16%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), transparent); transform: skewX(0deg); animation: splGlint 0.6s 1.1s ease-in-out forwards; }
+.spl-glint i { position: absolute; top: -20%; bottom: -20%; left: -30%; width: 16%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent); transform: skewX(-20deg); animation: splGlint 0.6s 1.55s ease-in-out forwards; }
 @keyframes splGlint { to { left: 120%; } }
-/* 消えるとき: 帯がもう一度駆け抜けて、その間に下の画面へ */
-.spl-exit i { width: 130vw; }
-.splash.out .spl-exit i { animation: splExit 0.7s cubic-bezier(0.6, 0, 0.4, 1) forwards; }
-.splash.out .spl-exit i:nth-child(2) { animation-delay: 0.04s; }
-.splash.out .spl-exit i:nth-child(3) { animation-delay: 0.08s; }
-.splash.out .spl-exit i:nth-child(4) { animation-delay: 0.12s; }
-.splash.out .spl-exit i:nth-child(5) { animation-delay: 0.16s; }
-@keyframes splExit { 50% { transform: skewX(0deg) translateX(-10vw); } to { transform: skewX(0deg) translateX(-150vw); } }
-.splash.out .spl-base { animation: splHide 0s 0.33s forwards; }
+/* 消えるとき: 水色のひし形が広がって覆い、ひし形の穴が広がって下の画面へ */
+.spl-cover { position: absolute; left: 50%; top: 50%; width: calc(80 * var(--u)); height: calc(80 * var(--u)); margin: calc(-40 * var(--u)); background: var(--ac); transform: rotate(45deg) scale(0); }
+.splash.out .spl-cover { animation: splCover 0.4s cubic-bezier(0.7, 0, 0.3, 1) forwards; }
+@keyframes splCover { to { transform: rotate(45deg) scale(16); } }
+.splash.out .spl-base { animation: splHide 0s 0.4s forwards; }
 @keyframes splHide { to { visibility: hidden; } }
-.splash.out { pointer-events: none; }
+.splash.out {
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath d='M1 0 2 1 1 2 0 1z'/%3E%3C/svg%3E") center / 0 0 no-repeat;
+  -webkit-mask-size: 100% 100%, 0 0; mask-size: 100% 100%, 0 0;
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: splHole 0.45s 0.38s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+@keyframes splHole { to { -webkit-mask-size: 100% 100%, 300vmax 300vmax; mask-size: 100% 100%, 300vmax 300vmax; } }
 /* 曲が多くても軽いように: 画面の外の帯は描かない */
 .home .hr:not(.on) { content-visibility: auto; contain-intrinsic-size: auto 44px; }
 

@@ -3646,7 +3646,7 @@ $('btnHome').addEventListener('click', async () => {
 }
 
 // 起動のロゴ: 効果音を読み込んでから、音と動きをそろえて始める。
-// 曲えらびの準備ができて、ロゴを 2 秒見せたら、もう一つの効果音とともに帯が駆け抜けて消える。
+// 曲えらびの準備ができて、ロゴを 2 秒見せたら、もう一つの効果音とともに水色のひし形が覆い、ひし形の穴から下の画面へ消える。
 // 効果音が鳴っているあいだは試聴（曲の音）を鳴らさない
 const splashEl = document.getElementById('splash');
 const logoSound = (name: string) => {
