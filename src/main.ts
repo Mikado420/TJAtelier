@@ -296,6 +296,7 @@ applyMix();
 for (const n of ['tap', 'folder', 'result', 'title']) void audio.loadUi(n, `sfx/${n}.mp3`);
 // アトリエの曲の終わりのジングル（OtoLogic「プレゼンタイトル表示2」CC BY 4.0。大きさは効果音にそろえる）
 void audio.loadUi('at-end', 'sfx/at-end.mp3', 'se');
+void audio.loadUi('at-move', 'sfx/at-move.mp3', 'se');
 setUiSound((n) => audio.playUi(n));
 /** タップで鳴らすもの（プレイ中の太鼓は鳴らさない。フォルダの帯はフォルダの音） */
 const TAP_SEL = 'button, a[href], input, select, summary, label, [data-song], [data-h], [data-dcourse], [role="button"], .hr';

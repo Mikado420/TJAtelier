@@ -204,6 +204,7 @@ export class Home {
     // 画面の向き・大きさが変わると、ジャケットの下の欄の幅も変わる
     window.addEventListener('resize', () => { if (this.diffSong) this.fitDiffStats(); });
     this.list.addEventListener('scroll', () => this.onListScroll(), { passive: true });
+    this.bindStepScroll();
     // 指・ホイール・キーで動かしたときだけ、止まった所の曲を選ぶ（こちらで動かしたスクロールでは選ばない）
     const byUser = () => { this.userScrollAt = performance.now(); this.autoScroll = false; };
     for (const ev of ['wheel', 'touchstart', 'touchmove', 'pointerdown']) this.list.addEventListener(ev, byUser, { passive: true });
@@ -572,7 +573,83 @@ export class Home {
     const top = row.offsetTop - (this.list.clientHeight - row.offsetHeight) / 2;
     this.ignoreScroll = performance.now() + (smooth ? 500 : 120);
     this.autoScroll = true;
+    if (this.stepMode && smooth) { this.glideTo(top); return; }
+    cancelAnimationFrame(this.glideRaf);
     this.list.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  // ---------- アトリエ: 1 曲ずつ送る（TNDE 風。慣性なし・末尾の次は先頭） ----------
+
+  /** 1 曲ずつ送る動かし方か（アトリエで、選ぶモードでないとき） */
+  private get stepMode() {
+    return document.body.classList.contains('at') && !this.picking;
+  }
+
+  private glideRaf = 0;
+  /** 一覧を 0.11 秒ほどで寄せる */
+  private glideTo(top: number) {
+    cancelAnimationFrame(this.glideRaf);
+    const max = Math.max(0, this.list.scrollHeight - this.list.clientHeight);
+    const to = Math.min(max, Math.max(0, top));
+    const from = this.list.scrollTop;
+    const t0 = performance.now();
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - t0) / 110);
+      this.list.scrollTop = from + (to - from) * (1 - (1 - k) ** 3);
+      if (k < 1) this.glideRaf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  /** 選んでいる帯から d 個先の曲・フォルダを選ぶ */
+  private stepSel(d: number) {
+    const items = Array.from(this.list.querySelectorAll<HTMLElement>('.hr[data-song], .hr[data-fbar]'));
+    if (!items.length) return;
+    const i = items.findIndex((r) => r.classList.contains('on'));
+    const r = items[i < 0 ? 0 : (((i + d) % items.length) + items.length) % items.length];
+    this.host.audio.playUi('at-move');
+    if (r.dataset.song) this.selectRow(r.dataset.song, true);
+    else if (r.dataset.fbar) this.selectBar(r.dataset.fbar, true);
+  }
+
+  /** 指でなぞる量・ホイールで 1 曲ずつ送る */
+  private bindStepScroll() {
+    const PER = 70;
+    let drag: { y: number; acc: number; moved: boolean } | null = null;
+    let dragged = false;
+    this.list.addEventListener('pointerdown', (e) => {
+      if (!this.stepMode || e.button !== 0) return;
+      drag = { y: e.clientY, acc: 0, moved: false };
+      dragged = false;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dy = e.clientY - drag.y;
+      if (Math.abs(dy) > 10) drag.moved = true;
+      while (Math.abs(dy - drag.acc) >= PER) {
+        const up = dy - drag.acc < 0;
+        drag.acc += up ? -PER : PER;
+        // 上へなぞると次の曲
+        this.stepSel(up ? 1 : -1);
+      }
+    });
+    const end = () => { if (drag?.moved) dragged = true; drag = null; };
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    // なぞったあとの指を離したタップでは選ばない
+    this.list.addEventListener('click', (e) => {
+      if (!dragged) return;
+      dragged = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+    let wheel = 0;
+    this.list.addEventListener('wheel', (e) => {
+      if (!this.stepMode) return;
+      e.preventDefault();
+      wheel += e.deltaY;
+      while (Math.abs(wheel) >= 60) { const d = Math.sign(wheel); wheel -= d * 60; this.stepSel(d); }
+    }, { passive: false });
   }
 
   private ignoreScroll = 0;
@@ -591,6 +668,8 @@ export class Home {
     this.scrollTimer = window.setTimeout(() => {
       // こちらで動かしたスクロールが止まった: 選び直さない（選び直すと、広がった札の分だけずれて、次々と下の曲へ進んでしまう）
       if (this.autoScroll) { this.autoScroll = false; return; }
+      // 1 曲ずつ送るときは、止まった所で選び直さない
+      if (this.stepMode) return;
       if (performance.now() < this.ignoreScroll) return;
       // 指・ホイールで動かしてから時間がたっている（慣性で動いた分も含めて 3 秒まで）
       if (performance.now() - this.userScrollAt > 3000) return;
@@ -1047,6 +1126,7 @@ export class Home {
       }
       // まんなかの曲をもう一度タップで難易度えらび
       if (this.sel === id && this.focus === 'song') { this.openDiff(id); return; }
+      if (this.stepMode) this.host.audio.playUi('at-move');
       this.selectRow(id, true);
     }
   }

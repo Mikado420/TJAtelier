@@ -245,10 +245,13 @@ body.at #playPause svg { stroke: #fff; }
 body.at #pauseMenu { font-family: var(--at-font); }
 body.at #pauseMenu button { --fl: #112226; --st: var(--at-edge); color: #fff; font-weight: 400; }
 body.at #pauseMenu button.primary { --fl: linear-gradient(#2fb3d6, #1d97b8); --st: #8fe7ff; }
-body.at #home .hr.on .hr-t { align-items: center; text-align: center; }
+body.at #home .hr.on .hr-t { align-items: flex-start; text-align: left; }
+body.at #home .hr.on .hr-x { align-items: flex-start; }
 body.at #home .hr.on .hr-t b { font-size: 22px; }
 body.at #home .hr.on .hr-meta { color: #cfebf2; -webkit-text-stroke: 0; font-weight: 400; }
-body.at #home .hr.on .hr-cs { justify-content: center; }
+body.at #home .hr.on .hr-cs { justify-content: flex-start; }
+/* 1 曲ずつ送る: 指で一覧を流さない（home.ts の bindStepScroll） */
+body.at #home .home-list:not(.picking) { overflow-y: hidden; touch-action: none; }
 body.at #home .hr.on .hc { background: rgba(4,12,14,0.55) !important; color: var(--cc) !important; box-shadow: inset 0 0 0 1.5px var(--cc) !important; border-radius: 0; clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); font-weight: 400; }
 body.at #home .hr.on .hc b { color: #fff; font-weight: 400; }
 body.at #home, body.at #result, body.at #homeDiff, body.at #pauseMenu { --fd: var(--at-font); --ff: var(--at-font); }
