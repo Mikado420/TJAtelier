@@ -1,5 +1,5 @@
-// アトリエの背景（skins/atelier/bg.svg）を CSS の背景（--at-bg）にする。
-// SVG のままだと、描き直しのたびに 1,600 個の丸とぼかしを描くので重い。画面を覆う大きさの絵に 1 度だけして使う
+// アトリエの背景（skins/atelier/bg-light.webp・bg-dark.webp）を CSS の背景（--at-bg）にする。
+// 画面を覆う大きさの絵に 1 度だけして使う（ライト・ダークで絵を切り替える）
 
 const W0 = 1280, H0 = 720;
 let shown = '';
@@ -8,8 +8,12 @@ let timer = 0;
 let gen = 0;
 let listening = false;
 
+/** 今のモード（ライト・ダーク）の背景の絵の名前 */
+export function atelierBgName() {
+  return document.body.classList.contains('at-dark') ? 'bg-dark.webp' : 'bg-light.webp';
+}
 function svgUrl() {
-  return new URL('skins/atelier/bg.svg', document.baseURI).href;
+  return new URL(`skins/atelier/${atelierBgName()}`, document.baseURI).href;
 }
 
 function setBg(u: string) {
@@ -22,7 +26,7 @@ async function rasterize() {
   // background-size: cover と同じ大きさ（画面いっぱいを覆う）
   const k = Math.max(window.innerWidth / W0, window.innerHeight / H0);
   const W = Math.round(W0 * k * dpr), H = Math.round(H0 * k * dpr);
-  const key = `${W}x${H}`;
+  const key = `${atelierBgName()}|${W}x${H}`;
   if (!(W > 0 && H > 0) || key === sizeKey) return;
   try {
     const im = new Image();
@@ -51,6 +55,8 @@ async function rasterize() {
 
 /** アトリエの背景を出す（はじめは SVG、絵ができたら差し替える。画面の大きさが変わったら作り直す） */
 export function applyAtelierBg(on: boolean) {
+  // モードが変わったら、前の絵は使わずに作り直す
+  if (!sizeKey.startsWith(`${atelierBgName()}|`)) { shown = ''; sizeKey = ''; }
   setBg(shown || svgUrl());
   if (!on) return;
   if (!listening) {

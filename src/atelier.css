@@ -6,6 +6,27 @@ body.at {
   --at-font: 'Atelier ACS', 'Makinas 4 Flat', 'Hiragino Sans', sans-serif;
   --at-hi: #8fe7ff;
   --at-blue: #2aadd0;
+  /* ライト（白い板・黒い字と縁・水色の決定）。ダークは白を黒に反転する（body.at-dark） */
+  --ac-card: #f8fbfc;
+  --ac-panel: rgba(248, 251, 252, 0.93);
+  --ac-ink: #0a0d0f;
+  --ac-sub: #4e6068;
+  --ac-edge: #0a0d0f;
+  --ac-icon: #1f97bd;
+  --ac-row1: #eef3f5;
+  --ac-row2: #e2eaee;
+  --ac-base: #e3e9ec;
+}
+body.at.at-dark {
+  --ac-card: #0a0d0f;
+  --ac-panel: rgba(10, 13, 15, 0.93);
+  --ac-ink: #ffffff;
+  --ac-sub: #9fb2ba;
+  --ac-edge: #000000;
+  --ac-icon: #8fe7ff;
+  --ac-row1: #16212c;
+  --ac-row2: #101820;
+  --ac-base: #0c1316;
 }
 /* 角切りの枠（形H）: 外側を縁の色で塗り、::before で中を塗る（斜めの辺にも縁が付く） */
 body.at .at-sq, body.at .at-card, body.at .at-btns button, body.at .at-pl,
@@ -231,6 +252,45 @@ body.at #home .hr.on .hr-cs { justify-content: center; }
 body.at #home .hr.on .hc { background: rgba(4,12,14,0.55) !important; color: var(--cc) !important; box-shadow: inset 0 0 0 1.5px var(--cc) !important; border-radius: 0; clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); font-weight: 400; }
 body.at #home .hr.on .hc b { color: #fff; font-weight: 400; }
 body.at #home, body.at #result, body.at #homeDiff, body.at #pauseMenu { --fd: var(--at-font); --ff: var(--at-font); }
+
+/* ---------- ライト／ダーク（水・白・黒）: 板とボタンは白（ダークは黒）、字と縁は黒（ダークは白）、決定と選択は水色 ---------- */
+body.at #home, body.at #result, body.at .at-mode { background-color: var(--ac-base); }
+body.at .at-sq, body.at .at-btns button, body.at #home .home-mh button, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button:not(.hdf-go), body.at #homeDiff .hdf-acts button, body.at #result button:not(.primary), body.at #pauseMenu button:not(.primary), body.at #playPause,
+body.at .at-card:not(.big), body.at #home .hr:not(.on), body.at #home .hfb-add, body.at #homeDiff .hdf-card:not(.on) { --fl: var(--ac-card); --st: var(--ac-edge); color: var(--ac-ink) !important; }
+body.at .at-pl, body.at #home .cst, body.at #homeDiff .hdf-box, body.at #result .res-rec, body.at #result .res-tim, body.at #result:not(.res-calib) .res-card { --fl: var(--ac-panel); --st: var(--ac-edge); color: var(--ac-ink); }
+body.at .at-card.big, body.at #home .hr.on, body.at #home .hfb.on, body.at #homeDiff .hdf-foot .hdf-go, body.at #result button.primary, body.at #pauseMenu button.primary { --fl: linear-gradient(#45c3e6, #1f97bd); --st: var(--ac-edge); color: #fff !important; }
+/* 板の上の字・アイコン */
+body.at .at-sq svg, body.at .at-btns svg, body.at #home .at-back svg, body.at #playPause svg { stroke: currentColor; }
+body.at .at-card:not(.big) svg { color: var(--ac-icon); }
+body.at .at-card::after { background: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.07) 0 2px, transparent 2px 14px); }
+body.at .at-pl small { color: var(--ac-sub); }
+body.at .at-crowns { color: var(--ac-ink); }
+body.at:not(.at-dark) .at-logo img { filter: drop-shadow(1.2px 0 0 #0a0d0f) drop-shadow(-1.2px 0 0 #0a0d0f) drop-shadow(0 1.2px 0 #0a0d0f) drop-shadow(0 -1.2px 0 #0a0d0f); }
+body.at:not(.at-dark) .cr-clear { --crc: #93a3ab; }
+body.at:not(.at-dark) .crn.cr-clear { background: linear-gradient(#c9d4da, #7f9099); }
+body.at #result:not(.res-calib) .res-rec, body.at #result:not(.res-calib) .res-tim { --fl: var(--ac-panel); --st: var(--ac-edge); }
+body.at #home .home-mh, body.at #home .home-mh b, body.at #home .home-mh span, body.at #home .home-mh small { color: var(--ac-ink) !important; opacity: 1; }
+body.at #home .home-mh button svg { stroke: currentColor; }
+body.at #home .cst, body.at #home .cst * { color: var(--ac-ink); }
+body.at #home .hr:not(.on) .hr-t b, body.at #home .hr:not(.on) .hr-n, body.at #home .hr:not(.on) svg { color: var(--ac-ink); }
+body.at #home .hr:not(.on) .hr-t small, body.at #home .hr:not(.on) .hr-bpm, body.at #home .hr:not(.on) .hr-meta { color: var(--ac-sub); }
+body.at #home .hfb-add { --st: var(--ac-edge); }
+body.at #homeDiff .hdf-card:not(.on) span, body.at #homeDiff .hdf-card:not(.on) b, body.at #homeDiff .hdf-card:not(.on) i { color: var(--ac-ink); }
+body.at #homeDiff .hdf-side button svg, body.at #homeDiff .hdf-acts button svg, body.at #homeDiff .hdf-foot button svg { stroke: currentColor; color: var(--ac-ink); }
+body.at #homeDiff .hdf-foot, body.at #homeDiff .hdf-foot span, body.at #homeDiff .hdf-opt { color: var(--ac-ink); }
+/* リザルト: 上の帯は黒、カードの中の字は黒（ダークは白） */
+body.at #result:not(.res-calib) .res-top { background: #0a0d0f; }
+body.at #result:not(.res-calib) .res-stage { background: #0a0d0f; color: #fff; }
+body.at #result .res-counts li b, body.at #result .res-rec b, body.at #result .res-tbar em { color: var(--ac-ink) !important; }
+body.at #result:not(.res-calib) .res-counts li { background: var(--ac-row1) !important; }
+body.at #result:not(.res-calib) .res-counts li:nth-child(2n) { background: var(--ac-row2) !important; }
+body.at #result .res-rec small, body.at #result .res-tim-h, body.at #result .res-tbar small { color: var(--ac-sub); }
+body.at #result:not(.res-calib) .res-side .buttons button:not(.primary) { -webkit-text-stroke: 0; }
+body.at #result:not(.res-calib) .res-gauge { background: #0a0d0f; }
+body.at #result:not(.res-calib) .res-card::after { background: var(--ac-panel); }
+body.at #result:not(.res-calib) .res-course::before { background: var(--ac-card); }
+body.at #result:not(.res-calib) .res-course s { background: var(--ac-row2); }
+body.at #result:not(.res-calib) .res-course em { color: var(--ac-ink); }
 
 /* ---------- エディタとシート（案B: 右の列と下の道具を青い帯に） ---------- */
 /* B: 青い帯（右の列と下の道具を青と黒の帯にする） */

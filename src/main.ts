@@ -5,7 +5,7 @@ import { loadBest, saveBest } from './home/home';
 import { canNativeSave, nativeAppVersion, nativeSave, onNativeSaveError } from './io/nativeSave';
 import './style.css';
 import './atelier.css';
-import { preloadAtelier } from './render/atelier';
+import { dropAtelierCaches, preloadAtelier } from './render/atelier';
 import { applyAtelierBg } from './ui/atelierBg';
 import { AudioEngine, type HitSound } from './audio/audio';
 import { beatTicks, branchPath, COURSE_NAMES, contentEnd, FORCE_COND, forcedOf, measureAt, measures, preMeasureOf, newChart, parseScroll, type BranchNo, type EBranch, scrollText, sortCourse, toPlayable, TPB, type EChart, type ECourse, type EEvent, type ENote } from './chart/model';
@@ -106,6 +106,8 @@ const settings = {
   autoRes: true,
   /** プレイ画面の絵: アトリエ（std） / TNDE スキン */
   skin: 'std' as 'std' | 'tnde',
+  /** アトリエのダークモード（白い板を黒にする） */
+  atDark: false,
   /** タッチ用の太鼓を半透明で表示する（隠しても叩ける） */
   padVisible: true,
   /** 譜面情報: 連打・風船のシミュレーションの秒速（打/秒） */
@@ -733,6 +735,11 @@ const BASE_URL = new URL('./', document.baseURI).href;
 function applyEdSkin() {
   const on = settings.skin === 'tnde';
   document.body.classList.toggle('at', settings.skin === 'std');
+  const dark = settings.skin === 'std' && !!settings.atDark;
+  if (document.body.classList.contains('at-dark') !== dark) {
+    document.body.classList.toggle('at-dark', dark);
+    dropAtelierCaches();
+  }
   useMakinas(settings.skin === 'std');
   applyAtelierBg(settings.skin === 'std');
   if (settings.skin === 'std') preloadAtelier();
@@ -2300,14 +2307,17 @@ const HIT_MODES = [['on', 'オン'], ['playOff', 'プレイだけオフ'], ['off
 function playRows() {
   return hitRow() + chartRows() + skinRow();
 }
-const SKINS: [typeof settings.skin, string][] = [['std', 'アトリエ'], ['tnde', 'TNDE']];
+/** 画面の色（アトリエのライト・ダーク）。TNDE スキンは画面では選べない（設定に残っていればそのまま） */
+const SKINS: [string, string][] = [['light', 'ライト'], ['dark', 'ダーク']];
 /** プレイ画面の絵の欄 */
 function skinRow() {
+  const cur = settings.skin === 'std' ? (settings.atDark ? 'dark' : 'light') : '';
   return `
-    <div class="st-row"><span>スキン</span><div class="st-seg">${SKINS.map(([v, l]) => `<button data-skin="${v}" class="${settings.skin === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+    <div class="st-row"><span>スキン</span><div class="st-seg">${SKINS.map(([v, l]) => `<button data-skin="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
 }
 function onSkinClick(b: HTMLButtonElement) {
-  settings.skin = b.dataset.skin as typeof settings.skin;
+  settings.skin = 'std';
+  settings.atDark = b.dataset.skin === 'dark';
   saveSettings();
   b.parentElement!.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   play.applySettings();

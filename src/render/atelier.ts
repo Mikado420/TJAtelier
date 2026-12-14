@@ -1,4 +1,5 @@
 // アトリエ スキンのプレイ画面。位置と大きさは TNDE と同じ（1280×720 の座標で描いて 1.5 倍）、絵はすべて図形で描く
+import { atelierBgName } from '../ui/atelierBg';
 import { CLEAR_LINE, type Game } from '../engine/game';
 import type { Note } from '../chart/types';
 import type { TndeFrame, PlayMods } from './tnde';
@@ -74,6 +75,8 @@ export function dropAtelierCaches() {
   for (const s of splash.values()) s.cv.width = s.cv.height = 0;
   splash.clear();
   digitW.clear();
+  for (const o of rasters.values()) o.width = o.height = 0;
+  rasters.clear();
 }
 
 /**
@@ -136,7 +139,7 @@ function pic(name: string) {
   }
   return im.complete && im.naturalWidth > 0 ? im : null;
 }
-/** SVG は描くたびに読み直すと重いので、今の細かさで 1 度だけ絵にしておく */
+/** 絵（SVG・背景）は描くたびに縮めると重いので、今の細かさで 1 度だけ絵にしておく */
 const rasters = new Map<string, HTMLCanvasElement>();
 function raster(c: CanvasRenderingContext2D, name: string, w: number, h: number) {
   const im = pic(name);
@@ -172,7 +175,7 @@ function loadFonts() {
 /** アトリエの絵を先に読み込む */
 export function preloadAtelier() {
   loadFonts();
-  pic('bg.svg');
+  pic(atelierBgName());
   pic('drum.svg');
 }
 
@@ -799,7 +802,7 @@ export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeF
   c.save();
   c.scale(K, K);
   if (all && !F.bgMode) {
-    const bg = raster(c, 'bg.svg', 1280, 720);
+    const bg = raster(c, atelierBgName(), 1280, 720);
     if (bg) c.drawImage(bg, 0, 0, 1280, 720);
     else { c.fillStyle = '#050b0c'; c.fillRect(0, 0, 1280, 720); }
   }
