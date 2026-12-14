@@ -490,6 +490,7 @@ function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
 // ---------- 曲の終わりの演出（Failed... / Clear / Fullcombo! / Perfect!!）----------
 // 重なったひし形の枠が判定枠から回りながら広がり、小さなひし形が飛び散る → 光って角切りの板が開く
 // （両はし: 色と点の模様・真ん中: 暗い楕円と斜めのしま）→ 字が大きく出て縮んで止まる。色は止まってからもゆっくり動く
+// 板が開く瞬間に十字の光が走り、星が舞う（星の数は Clear → Fullcombo! → Perfect!! で増える。Failed... は無し）
 
 type EndLook = { t: string; hue: [number, number]; sat: number; lit: number; dim?: boolean; rainbow?: boolean };
 const END_LOOK: Record<string, EndLook> = {
@@ -570,6 +571,38 @@ function endGem(c: CanvasRenderingContext2D, x: number, y: number, s: number, a:
   c.fill();
   c.restore();
 }
+/** 十字の星（まわりがぼんやり光る） */
+function endStar(c: CanvasRenderingContext2D, x: number, y: number, s: number, col: string, a: number) {
+  if (a <= 0 || s <= 0) return;
+  c.save();
+  c.globalAlpha = a;
+  c.translate(x, y);
+  c.globalCompositeOperation = 'lighter';
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, s * 1.6);
+  g.addColorStop(0, col);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, 0, s * 1.6, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.moveTo(0, -s);
+  c.quadraticCurveTo(0, 0, s * 0.22, 0);
+  c.quadraticCurveTo(0, 0, 0, s);
+  c.quadraticCurveTo(0, 0, -s * 0.22, 0);
+  c.quadraticCurveTo(0, 0, 0, -s);
+  c.moveTo(-s * 0.7, 0);
+  c.quadraticCurveTo(0, 0, 0, s * 0.16);
+  c.quadraticCurveTo(0, 0, s * 0.7, 0);
+  c.quadraticCurveTo(0, 0, 0, -s * 0.16);
+  c.quadraticCurveTo(0, 0, -s * 0.7, 0);
+  c.fill();
+  c.restore();
+}
+const endRnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+/** 舞う星の数（Failed... は無し、Clear → Fullcombo! → Perfect!! で増える） */
+const END_STARS: Record<string, number> = { fail: 0, clear: 14, fc: 26, allgood: 40 };
 function drawEndAt(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
   const e = F.end;
   if (!e) return;
@@ -706,6 +739,43 @@ function drawEndAt(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
       }
       c.restore();
     }
+  }
+  // 板が開く瞬間の十字の光と、そのあと舞う星
+  const n = END_STARS[e.kind] ?? 0;
+  const ts2 = t - 0.33;
+  if (n > 0 && ts2 >= 0) {
+    const a = Math.max(0, 1 - ts2 / 0.5);
+    if (a > 0) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = a;
+      let g = c.createLinearGradient(TX - 640, 0, TX + 640, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.5, '#fff');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g;
+      c.fillRect(TX - 640, LY - 3, 1280, 6);
+      g = c.createLinearGradient(0, LY - 150, 0, LY + 150);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.5, '#fff');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g;
+      c.fillRect(TX - 3, LY - 150, 6, 300);
+      c.restore();
+      endStar(c, TX, LY, 60 * Math.max(0, 1 - ts2), hsl(endHue(L, 0.5, t), L.sat, 80), a);
+    }
+    c.save();
+    c.beginPath();
+    c.rect(E_X0, E_T0 - 2, E_X1 - E_X0, E_T1 - E_T0 + 4);
+    c.clip();
+    for (let i = 0; i < n; i++) {
+      const sp = 0.3 + endRnd(i) * 0.7;
+      const x = TX + (endRnd(i + 1) - 0.5) * 900 * Math.min(1, ts2 * 2) * sp + Math.sin(ts2 * 2 + i) * 20;
+      const y = LY + (endRnd(i + 2) - 0.5) * 130 - ts2 * 20 * sp;
+      const tw = 0.5 + 0.5 * Math.sin(ts2 * 12 + i * 1.7);
+      endStar(c, x, y, (3 + endRnd(i + 3) * 6) * tw, hsl(endHue(L, endRnd(i), t), L.sat, 75), 0.9 * Math.min(1, ts2 * 4));
+    }
+    c.restore();
   }
 }
 
