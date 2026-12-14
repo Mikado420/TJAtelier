@@ -417,7 +417,7 @@ export function drawModRow(cv: HTMLCanvasElement, m: PlayMods | null | undefined
   list.forEach(([kind, lab], i) => modIcon(c, kind, i * (S + gap), 0, S, lab));
 }
 
-// ---------- 連打数・風船の残り（角切りの札に大きな数。横は TNDE の扇・吹き出しの数と同じ所、縦は判定の字と重ならない高さ） ----------
+// ---------- 連打数・風船の残り（角切りの札に大きな数。横は判定枠の真ん中、縦は判定の字と重ならない高さ） ----------
 
 function rollPlate(c: CanvasRenderingContext2D, cx: number, cy: number, n: number, pop: number, alpha: number) {
   const E = edge();
@@ -440,21 +440,21 @@ function rollPlate(c: CanvasRenderingContext2D, cx: number, cy: number, n: numbe
   text(c, String(Math.max(0, Math.floor(n))), 0, 0, 66, '#fff', 'center', [E.c, 8]);
   c.restore();
 }
-function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
+function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
   const r = F.fx.rollFx;
   if (!r) return;
   const since = F.wall - r.t;
   const pop = Math.max(0, 1 - since / 80);
   if (r.balloon) {
-    // 風船: 叩いている風船が判定枠にある間、残りの数を出す（TNDE の吹き出しの数の所）
+    // 風船: 叩いている風船が判定枠にある間、残りの数を出す
     const { now } = F;
     const on = F.game.states.some((s) => s.note.type === 'balloon' && s.count > 0 && !(s.done && s.count >= (s.note.hits ?? 5)) && now >= s.note.time && now < (s.note.endTime ?? s.note.time));
-    if (on && r.count < r.hits) rollPlate(c, 486, 70, r.hits - r.count, pop, 1);
+    if (on && r.count < r.hits) rollPlate(c, jx, 70, r.hits - r.count, pop, 1);
     return;
   }
-  // 連打: 最後に叩いてから 2 秒出し、最後の 0.3 秒で消える（TNDE の扇の数の所）
+  // 連打: 最後に叩いてから 2 秒出し、最後の 0.3 秒で消える
   if (since > 2000) return;
-  rollPlate(c, 382, 70, r.count, pop, since > 1700 ? (2000 - since) / 300 : 1);
+  rollPlate(c, jx, 70, r.count, pop, since > 1700 ? (2000 - since) / 300 : 1);
 }
 
 // ---------- プレイ画面 ----------
@@ -494,7 +494,7 @@ export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeF
   sk.drawEndFx(c, F);
   c.save();
   c.scale(K, K);
-  if (!F.laneOnly) drawRollPlate(c, F);
+  if (!F.laneOnly) drawRollPlate(c, F, jx / K);
   drawJudge(c, F, jx / K);
   c.restore();
 }
