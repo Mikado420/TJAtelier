@@ -7,22 +7,22 @@ body.at {
   --at-hi: #8fe7ff;
   --at-blue: #2aadd0;
   /* ライト（白い板・黒い字と縁・水色の決定）。ダークは白を黒に反転する（body.at-dark） */
-  --ac-card: #f8fbfc;
-  --ac-panel: rgba(248, 251, 252, 0.93);
+  --ac-card: rgba(255, 255, 255, 0.62);
+  --ac-panel: rgba(255, 255, 255, 0.62);
   --ac-ink: #0a0d0f;
   --ac-sub: #4e6068;
-  --ac-edge: #0a0d0f;
+  --ac-edge: rgba(255, 255, 255, 0.95);
   --ac-icon: #1f97bd;
   --ac-row1: #eef3f5;
   --ac-row2: #e2eaee;
   --ac-base: #e3e9ec;
 }
 body.at.at-dark {
-  --ac-card: #0a0d0f;
-  --ac-panel: rgba(10, 13, 15, 0.93);
+  --ac-card: rgba(8, 11, 13, 0.58);
+  --ac-panel: rgba(8, 11, 13, 0.58);
   --ac-ink: #ffffff;
   --ac-sub: #9fb2ba;
-  --ac-edge: #000000;
+  --ac-edge: rgba(255, 255, 255, 0.2);
   --ac-icon: #8fe7ff;
   --ac-row1: #16212c;
   --ac-row2: #101820;
@@ -265,8 +265,12 @@ body.at .at-card:not(.big) svg { color: var(--ac-icon); }
 body.at .at-card::after { background: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.07) 0 2px, transparent 2px 14px); }
 body.at .at-pl small { color: var(--ac-sub); }
 body.at .at-crowns { color: var(--ac-ink); }
-body.at:not(.at-dark) .at-logo img { filter: drop-shadow(1.2px 0 0 #0a0d0f) drop-shadow(-1.2px 0 0 #0a0d0f) drop-shadow(0 1.2px 0 #0a0d0f) drop-shadow(0 -1.2px 0 #0a0d0f); }
+body.at:not(.at-dark) .at-logo img { filter: drop-shadow(0 2px 3px rgba(10, 13, 15, 0.45)); }
 body.at:not(.at-dark) .cr-clear { --crc: #93a3ab; }
+/* すりガラス: 板の後ろの背景をぼかす */
+body.at .at-sq, body.at .at-card, body.at .at-btns button, body.at .at-pl, body.at #home .cst, body.at #home .home-mh button, body.at #home .hr,
+body.at #homeDiff .hdf-box, body.at #homeDiff .hdf-card, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button,
+body.at #result .res-card, body.at #result button, body.at #result .res-rec, body.at #result .res-tim { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 body.at:not(.at-dark) .crn.cr-clear { background: linear-gradient(#c9d4da, #7f9099); }
 body.at #result:not(.res-calib) .res-rec, body.at #result:not(.res-calib) .res-tim { --fl: var(--ac-panel); --st: var(--ac-edge); }
 body.at #home .home-mh, body.at #home .home-mh b, body.at #home .home-mh span, body.at #home .home-mh small { color: var(--ac-ink) !important; opacity: 1; }
@@ -276,6 +280,12 @@ body.at #home .hr:not(.on) .hr-t b, body.at #home .hr:not(.on) .hr-n, body.at #h
 body.at #home .hr:not(.on) .hr-t small, body.at #home .hr:not(.on) .hr-bpm, body.at #home .hr:not(.on) .hr-meta { color: var(--ac-sub); }
 body.at #home .hfb-add { --st: var(--ac-edge); }
 body.at #homeDiff .hdf-card:not(.on) span, body.at #homeDiff .hdf-card:not(.on) b, body.at #homeDiff .hdf-card:not(.on) i { color: var(--ac-ink); }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [fill="#fff"] { fill: #0a0d0f; }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [fill="rgba(255,255,255,0.3)"] { fill: rgba(10, 13, 15, 0.22); }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [stroke="#fff"] { stroke: #0a0d0f; }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i { background: rgba(10, 13, 15, 0.16); }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i.on { background: #0a0d0f; }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i.red { background: #ff3b3b; }
 body.at #homeDiff .hdf-side button svg, body.at #homeDiff .hdf-acts button svg, body.at #homeDiff .hdf-foot button svg { stroke: currentColor; color: var(--ac-ink); }
 body.at #homeDiff .hdf-foot, body.at #homeDiff .hdf-foot span, body.at #homeDiff .hdf-opt { color: var(--ac-ink); }
 /* リザルト: 上の帯は黒、カードの中の字は黒（ダークは白） */
