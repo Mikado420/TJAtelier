@@ -417,12 +417,14 @@ export function drawModRow(cv: HTMLCanvasElement, m: PlayMods | null | undefined
   list.forEach(([kind, lab], i) => modIcon(c, kind, i * (S + gap), 0, S, lab));
 }
 
-// ---------- 連打数・風船の残り（角切りの札: 上に青い帯の名前・下に大きな数） ----------
+// ---------- 連打数・風船の残り（角切りの札に大きな数。位置は TNDE の扇・吹き出しの数と同じ所） ----------
 
-function rollPlate(c: CanvasRenderingContext2D, x: number, y: number, label: string, n: number, pop: number, alpha: number) {
+function rollPlate(c: CanvasRenderingContext2D, cx: number, cy: number, n: number, pop: number, alpha: number) {
   const E = edge();
-  const W = 220;
-  const H = 112;
+  const W = 190;
+  const H = 96;
+  const x = cx - W / 2;
+  const y = cy - H / 2;
   c.save();
   c.globalAlpha = alpha;
   const ew = 3 * E.w;
@@ -432,34 +434,27 @@ function rollPlate(c: CanvasRenderingContext2D, x: number, y: number, label: str
   oct(c, x + ew, y + ew, W - ew * 2, H - ew * 2, 14 - ew * 0.6);
   c.fillStyle = 'rgba(10,15,22,0.94)';
   c.fill();
-  oct(c, x + 10, y + 10, W - 20, 26, 7);
-  c.fillStyle = E.c;
-  c.fill();
-  oct(c, x + 10 + ew * 0.75, y + 10 + ew * 0.75, W - 20 - ew * 1.5, 26 - ew * 1.5, 7 - ew * 0.45);
-  c.fillStyle = vgrad(c, y + 10, y + 36, '#36b0d4', '#1d6f8c');
-  c.fill();
-  text(c, label, x + W / 2, y + 23, 18, '#fff', 'center', [E.c, 3]);
   // 叩くたびに数が少しふくらむ（80 ms で戻る）
-  c.translate(x + W / 2, y + 76);
+  c.translate(cx, cy + 2);
   c.scale(1, 1 + 0.25 * pop);
-  text(c, String(Math.max(0, Math.floor(n))), 0, 0, 60, '#fff', 'center', [E.c, 8]);
+  text(c, String(Math.max(0, Math.floor(n))), 0, 0, 72, '#fff', 'center', [E.c, 8]);
   c.restore();
 }
-function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
   const r = F.fx.rollFx;
   if (!r) return;
   const since = F.wall - r.t;
   const pop = Math.max(0, 1 - since / 80);
   if (r.balloon) {
-    // 風船: 叩いている風船が判定枠にある間、残りの数を判定枠の上に出す
+    // 風船: 叩いている風船が判定枠にある間、残りの数を出す（TNDE の吹き出しの数の所）
     const { now } = F;
     const on = F.game.states.some((s) => s.note.type === 'balloon' && s.count > 0 && !(s.done && s.count >= (s.note.hits ?? 5)) && now >= s.note.time && now < (s.note.endTime ?? s.note.time));
-    if (on && r.count < r.hits) rollPlate(c, jx - 110, 18, 'ふうせん', r.hits - r.count, pop, 1);
+    if (on && r.count < r.hits) rollPlate(c, 486, 150, r.hits - r.count, pop, 1);
     return;
   }
-  // 連打: 最後に叩いてから 2 秒出し、最後の 0.3 秒で消える
+  // 連打: 最後に叩いてから 2 秒出し、最後の 0.3 秒で消える（TNDE の扇の数の所）
   if (since > 2000) return;
-  rollPlate(c, 222, 18, '連打', r.count, pop, since > 1700 ? (2000 - since) / 300 : 1);
+  rollPlate(c, 382, 108, r.count, pop, since > 1700 ? (2000 - since) / 300 : 1);
 }
 
 // ---------- プレイ画面 ----------
@@ -499,7 +494,7 @@ export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeF
   sk.drawEndFx(c, F);
   c.save();
   c.scale(K, K);
-  if (!F.laneOnly) drawRollPlate(c, F, jx / K);
+  if (!F.laneOnly) drawRollPlate(c, F);
   drawJudge(c, F, jx / K);
   c.restore();
 }
