@@ -417,6 +417,51 @@ export function drawModRow(cv: HTMLCanvasElement, m: PlayMods | null | undefined
   list.forEach(([kind, lab], i) => modIcon(c, kind, i * (S + gap), 0, S, lab));
 }
 
+// ---------- 連打数・風船の残り（角切りの札: 上に青い帯の名前・下に大きな数） ----------
+
+function rollPlate(c: CanvasRenderingContext2D, x: number, y: number, label: string, n: number, pop: number, alpha: number) {
+  const E = edge();
+  const W = 220;
+  const H = 112;
+  c.save();
+  c.globalAlpha = alpha;
+  const ew = 3 * E.w;
+  oct(c, x, y, W, H, 14);
+  c.fillStyle = E.c;
+  c.fill();
+  oct(c, x + ew, y + ew, W - ew * 2, H - ew * 2, 14 - ew * 0.6);
+  c.fillStyle = 'rgba(10,15,22,0.94)';
+  c.fill();
+  oct(c, x + 10, y + 10, W - 20, 26, 7);
+  c.fillStyle = E.c;
+  c.fill();
+  oct(c, x + 10 + ew * 0.75, y + 10 + ew * 0.75, W - 20 - ew * 1.5, 26 - ew * 1.5, 7 - ew * 0.45);
+  c.fillStyle = vgrad(c, y + 10, y + 36, '#36b0d4', '#1d6f8c');
+  c.fill();
+  text(c, label, x + W / 2, y + 23, 18, '#fff', 'center', [E.c, 3]);
+  // 叩くたびに数が少しふくらむ（80 ms で戻る）
+  c.translate(x + W / 2, y + 76);
+  c.scale(1, 1 + 0.25 * pop);
+  text(c, String(Math.max(0, Math.floor(n))), 0, 0, 60, '#fff', 'center', [E.c, 8]);
+  c.restore();
+}
+function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+  const r = F.fx.rollFx;
+  if (!r) return;
+  const since = F.wall - r.t;
+  const pop = Math.max(0, 1 - since / 80);
+  if (r.balloon) {
+    // 風船: 叩いている風船が判定枠にある間、残りの数を判定枠の上に出す
+    const { now } = F;
+    const on = F.game.states.some((s) => s.note.type === 'balloon' && s.count > 0 && !(s.done && s.count >= (s.note.hits ?? 5)) && now >= s.note.time && now < (s.note.endTime ?? s.note.time));
+    if (on && r.count < r.hits) rollPlate(c, jx - 110, 18, 'ふうせん', r.hits - r.count, pop, 1);
+    return;
+  }
+  // 連打: 最後に叩いてから 2 秒出し、最後の 0.3 秒で消える
+  if (since > 2000) return;
+  rollPlate(c, 222, 18, '連打', r.count, pop, since > 1700 ? (2000 - since) / 300 : 1);
+}
+
 // ---------- プレイ画面 ----------
 
 type Skin = {
@@ -427,7 +472,6 @@ type Skin = {
   visFor(F: TndeFrame): { notes: { at(t: number): number[] }; bars: { at(t: number): number[] } } | null;
   label(game: Game, n: Note, base: (n: Note) => string | undefined): string | undefined;
   flyPos(theta: number, jx: number): { x: number; y: number };
-  drawRoll(c: CanvasRenderingContext2D, F: TndeFrame): void;
   drawEndFx(c: CanvasRenderingContext2D, F: TndeFrame): void;
 };
 
@@ -453,9 +497,9 @@ export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeF
   if (all) drawFlyers(sk, c, F, jx);
   c.restore();
   sk.drawEndFx(c, F);
-  sk.drawRoll(c, F);
   c.save();
   c.scale(K, K);
+  if (!F.laneOnly) drawRollPlate(c, F, jx / K);
   drawJudge(c, F, jx / K);
   c.restore();
 }
@@ -655,7 +699,7 @@ function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: num
     if (n.type === 'balloon') {
       if (s.done && s.count >= (n.hits ?? 5)) continue;
       if (now >= (n.endTime ?? n.time)) continue;
-      if (now >= n.time && s.count > 0) continue;
+      // 叩き始めたら、終わりまで判定枠に止めておく
       if (now >= n.time) x = jxc / K;
       if (!F.doron) balloonBaked(c, x, y);
       labels.push(['ふうせん', x, y]);
