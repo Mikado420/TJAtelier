@@ -718,10 +718,10 @@ function drawJudge(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
   c.textBaseline = 'middle';
   c.lineJoin = 'round';
   c.strokeStyle = '#0b2a33';
-  c.lineWidth = 12;
+  c.lineWidth = 10;
   c.strokeText(t, jx, y);
   c.strokeStyle = g;
-  c.lineWidth = size * 0.08;
+  c.lineWidth = size * 0.045;
   c.strokeText(t, jx, y);
   c.fillStyle = g;
   c.fillText(t, jx, y);
