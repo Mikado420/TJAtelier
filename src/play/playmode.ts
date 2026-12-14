@@ -701,6 +701,8 @@ export class PlayMode {
         this.endHold = this.renderer.showEnd(kind, (this.cur?.tailEnd ?? 0) > 0);
         // TNDE スキン: 「クリア成功！」「フルコンボだドン！」などの声
         if (this.renderer.skinEnd(kind)) this.audio.playUi(`tnde:${kind}`);
+        // アトリエ: 板が開く瞬間（0.35 秒）にジングルのいちばん大きい所（頭から 0.15 秒）が来るように鳴らす。Failed... は鳴らさない
+        else if (this.renderer.atelierEnd && kind !== 'fail') setTimeout(() => this.audio.playUi('at-end'), 200);
       }
       // 帯を出したら、曲が終わっても帯を見せきってから結果へ
       // 演出を出す前に曲が終わっても、演出を見せてから結果へ（演出の時刻より前には終えない）

@@ -292,6 +292,8 @@ if (settings.zoomSet) view.zoom = Math.min(2400, Math.max(20, settings.zoom));
 applyMix();
 // 画面の音（タップ・フォルダの開け閉め・結果・曲名）
 for (const n of ['tap', 'folder', 'result', 'title']) void audio.loadUi(n, `sfx/${n}.mp3`);
+// アトリエの曲の終わりのジングル（OtoLogic「プレゼンタイトル表示2」CC BY 4.0。大きさは効果音にそろえる）
+void audio.loadUi('at-end', 'sfx/at-end.mp3', 'se');
 setUiSound((n) => audio.playUi(n));
 /** タップで鳴らすもの（プレイ中の太鼓は鳴らさない。フォルダの帯はフォルダの音） */
 const TAP_SEL = 'button, a[href], input, select, summary, label, [data-song], [data-h], [data-dcourse], [role="button"], .hr';

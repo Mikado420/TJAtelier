@@ -911,7 +911,7 @@ export class Renderer {
     return this.endHoldFor(kind);
   }
   /** アトリエの演出（失敗も含めて、レーンの上に自分で描く） */
-  private get atelierEnd() {
+  get atelierEnd() {
     return (this.skinOn || this.skinLane) && !!this.tnde?.atelier;
   }
   /** showEnd が返す、演出を見せる長さ（演出は始めない） */
