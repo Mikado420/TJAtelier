@@ -317,6 +317,8 @@ body.at .bc .bc-chip { --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(
 body.at .bc .bc-cell i, body.at .bc .bc-sub, body.at .bc .bc-maker { color: #9fb2ba; opacity: 1; }
 body.at .bc .bc-name { text-shadow: none; }
 body.at .bc .bc-jk img.bc-logo { opacity: 1; }
+/* 波形とシークは 1 枚の板にまとめる */
+body.at .bc .bc-tlp { display: block; left: 36px; top: 446px; width: 1375px; height: 154px; --k: 14px; }
 
 /* ---------- エディタとシート（右の列と下の道具を青い帯に） ---------- */
 body.at #app { --bg: #0a1316; --panel: #0e1a1d; --btn: #0f262c; --accent: #2aadd0; --accent-hi: #8fe7ff; }

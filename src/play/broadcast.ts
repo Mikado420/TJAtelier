@@ -215,6 +215,7 @@ export class Broadcast {
         <div class="bc-pnl bc-cell"><i>MEASURE</i><b data-k="meas"></b></div>
         <div class="bc-pnl bc-cell"><i>BAR</i><b><span data-k="bar"></span><small>/ ${course.measures?.length ?? course.bars.length}</small></b></div>
       </div>
+      <div class="bc-tlp bc-pnl"></div>
       <div class="bc-tl"></div>
       <div class="bc-seek"><i class="bc-seek-on"><i></i></i><i class="bc-knob"></i></div>
       <div class="bc-foot bc-pnl">
