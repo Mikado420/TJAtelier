@@ -897,7 +897,26 @@ function gaugeBase(c: CanvasRenderingContext2D, lit: number) {
   }
 }
 
-const BRANCH_TINT = ['', 'rgba(42,179,176,0.22)', 'rgba(164,108,240,0.24)'];
+/** 分岐ごとのレーンの色（TNDE と同じ: 普通はそのまま、玄人は青緑、達人は赤紫） */
+const BRANCH_TINT = ['', 'rgba(43,82,103,0.9)', 'rgba(119,36,102,0.9)'];
+const BRANCH_NAME = ['NORMAL', 'EXPERT', 'MASTER'];
+/** 分岐の名前（レーンの右端。前の名前は上へ抜けて消え、新しい名前は下から入る） */
+function branchLabel(c: CanvasRenderingContext2D, F: TndeFrame) {
+  const br = F.branch;
+  if (!br) return;
+  const one = (b: number, dy: number, a: number) => {
+    if (a <= 0) return;
+    c.save();
+    c.globalAlpha *= a;
+    text(c, BRANCH_NAME[b] ?? BRANCH_NAME[0], 1250, 254 + dy, 46, '#fff', 'right');
+    c.restore();
+  };
+  if (br.p >= 1) one(br.cur, 0, 1);
+  else {
+    one(br.from, -20 * br.p, 1 - br.p);
+    one(br.cur, 20 * (1 - br.p), br.p);
+  }
+}
 function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: number, gogoAt: number) {
   const lp = c.createLinearGradient(-5, 0, 333, 0);
   lp.addColorStop(0, '#126075');
@@ -938,6 +957,12 @@ function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: 
   flash(COL.don, don);
   flash(COL.ka, ka);
   flash('#ffd23a', hit);
+  c.save();
+  c.beginPath();
+  c.rect(333, 186, 952, 140);
+  c.clip();
+  branchLabel(c, F);
+  c.restore();
   c.fillStyle = '#132024';
   c.fillRect(333, 326, 952, 26);
   const E = edge();
