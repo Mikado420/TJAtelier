@@ -2061,6 +2061,7 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .hfb-n { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hfb small { font: 800 15px var(--fd); opacity: 0.85; white-space: nowrap; }
 .hfb small span { font: 700 11px var(--ff); }
+.hfb-more { flex: none; width: 40px; height: 34px; padding: 0 0 6px; display: grid; place-items: center; font-size: 22px; letter-spacing: 1px; color: inherit; background: rgba(0, 0, 0, 0.22); }
 .hfb-ar { width: 9px; height: 9px; flex: none; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.25s; opacity: 0.8; }
 .home .hr.hfb.open .hfb-ar { transform: translateY(2px) rotate(-135deg); }
 .home .hr.hfb.open { box-shadow: inset 0 -3px 0 var(--fc), 0 0 0 0; }
@@ -2172,11 +2173,6 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .hr-go svg { width: 15px; height: 15px; fill: #fff; }
 .home .hr.on .hr-crn { right: auto; left: auto; position: static; margin-left: 4px; align-self: flex-start; margin-top: 14px; }
 /* 選んだフォルダの帯: 新しい譜面・名前・消す */
-.hfb-acts { display: none; }
-.home .hr.hfb.on .hfb-acts { display: flex; gap: 4px; flex: none; }
-.hfb-acts button { min-width: 44px; height: 44px; padding: 0 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: rgba(0, 0, 0, 0.28) !important; }
-.hfb-acts svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.hfb-acts small { font: 800 9px var(--ff); line-height: 1; opacity: 1 !important; }
 /* まとめて操作のバー */
 .home-pick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .home-pick::-webkit-scrollbar { display: none; }
@@ -2243,7 +2239,6 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .hr-empty.in { margin-left: calc(22px + var(--dp, 1) * 24px); }
 .home-list.picking .hr.hfb { margin-left: calc(14px + var(--dp, 0) * 24px); }
 .home-list.picking .hr.in { margin-left: calc(16px + var(--dp, 1) * 24px); }
-.hfb-acts button { min-width: 42px; }
 
 /* ---------- 起動のロゴ（案1: 斜めの帯が駆け抜けてロゴ） ---------- */
 .splash { position: absolute; inset: 0; z-index: 9999; overflow: hidden; pointer-events: auto; --u: min(calc(100vw / 844), calc(100vh / 390)); --ac: #30a8c8; --ink: #0a0d0f; }

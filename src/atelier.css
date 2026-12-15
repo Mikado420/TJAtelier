@@ -322,6 +322,19 @@ body.at .bc .bc-jk img.bc-logo { opacity: 1; }
 /* 波形とシークは 1 枚の板にまとめる */
 body.at .bc .bc-tlp { display: block; left: 36px; top: 446px; width: 1375px; height: 154px; --k: 14px; }
 
+/* ---------- 曲えらびのフォルダの帯: フォルダの色のグラデーション＋光沢（字の色は --ft）。メニューは「…」から ---------- */
+body.at #home .hr.hfb:not(.hfb-add) { --fl: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 55%), linear-gradient(90deg, color-mix(in srgb, var(--fc) 88%, #fff), color-mix(in srgb, var(--fc) 82%, #000)) !important; }
+body.at #home .hr.hfb.on { --fl: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 55%), repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 14px), linear-gradient(90deg, color-mix(in srgb, var(--fc) 88%, #fff), color-mix(in srgb, var(--fc) 82%, #000)) !important; --st: #fff !important; --sw: 2.5px !important; }
+body.at #home .hr.hfb:not(.hfb-add), body.at #home .hr.hfb:not(.hfb-add) .hfb-n, body.at #home .hr.hfb:not(.hfb-add) small, body.at #home .hr.hfb:not(.hfb-add) small span { color: var(--ft, #fff) !important; }
+body.at #home .hr.hfb:not(.hfb-add) .hfb-ic { stroke: var(--ft, #fff); }
+body.at #home .hr.hfb .hfb-more { font-family: var(--at-font); --k: 7px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+/* 「…」のメニュー: 黒いすりガラスの角切りの板 */
+body.at .home-pop { padding: 6px; border: 0; box-shadow: none; background: rgba(8, 11, 13, 0.88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); --k: 12px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); font-family: var(--at-font); }
+body.at .home-pop button { margin-bottom: 4px; background: rgba(255, 255, 255, 0.06); color: #fff; font-family: var(--at-font); font-weight: 400; --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at .home-pop button:last-child { margin-bottom: 0; }
+body.at .home-pop button:active { background: #1f97bd; }
+body.at .home-pop button.bad { color: #ff8a8a; font-weight: 400; text-decoration: none; }
+
 /* ---------- エディタとシート（右の列と下の道具を青い帯に） ---------- */
 body.at #app { --bg: #0a1316; --panel: #0e1a1d; --btn: #0f262c; --accent: #2aadd0; --accent-hi: #8fe7ff; }
 body.at .side { background: linear-gradient(#239dbd, #126075); border-left: calc(3px * var(--at-ew)) solid var(--at-edge); box-shadow: none; }

@@ -368,7 +368,6 @@ export class Home {
         // フォルダの帯（すべて・未分類・作ったフォルダ）。開いている帯の下に、中のフォルダと曲（フォルダの中のフォルダは字下げ）
         const chain = this.openChain();
         const deepest = this.open ? this.keyOf(this.folder) : '';
-        const ic = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
         const bar = (k: string, dp: number) => {
           const n = this.folderSongs(k).length;
           const col = folderColor(k, this.colors);
@@ -377,9 +376,7 @@ export class Home {
           const isOpen = chain.has(k);
           const on = this.focus === 'folder' && k === this.fbar && !pk;
           const user = k !== ALL && k !== UNCAT;
-          const acts = pk ? '' : `<span class="hfb-acts">${user
-            ? `<button data-fsub="${esc(k)}" aria-label="中にフォルダを作る">${ic('M3 6.5h6l2 2h10v10H3zM12 11v6M9 14h6')}<small>フォルダ</small></button><button data-frename="${esc(k)}" aria-label="名前を変える">${ic('M4 20h4L19 9l-4-4L4 16z')}<small>名前</small></button><button data-fdel="${esc(k)}" aria-label="フォルダを消す">${ic('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}<small>消す</small></button>`
-            : ''}</span>`;
+          const acts = !pk && user ? `<button class="hfb-more" data-fmore="${esc(k)}" aria-label="フォルダのメニュー">…</button>` : '';
           rows.push(`<div class="hr hfb ${on ? 'on' : ''} ${isOpen ? 'open' : ''} ${k === UNCAT ? 'hf-uncat' : ''}" data-fbar="${esc(k)}" style="--fc:${col};--ft:${ft};--dp:${dp}"><svg class="hfb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2h10v10H3z"/></svg><span class="hfb-n">${esc(this.folderName(k))}</span><small>${n}<span> 曲</span></small>${acts}<i class="hfb-ar" aria-hidden="true"></i></div>`);
           if (!isOpen) return;
           const kids = user ? this.childFolders(k) : [];
@@ -1029,6 +1026,15 @@ export class Home {
     if ((x = d('[data-collabopen]')) || (x = d('[data-collab]'))) { this.stopPreview(); this.host.collab?.open((x.dataset.collabopen ?? x.dataset.collab)!); return; }
     if (d('[data-stat]')) { this.nextStat(); return; }
     if ((x = d('[data-fopen]'))) { this.toggleFolder(x.dataset.fopen!); return; }
+    if ((x = d('[data-fmore]'))) {
+      const k = x.dataset.fmore!;
+      this.popup(x, [
+        ['フォルダを作る', () => this.newSubfolder(k)],
+        ['名前を変える', () => this.renameFolderAsk(k)],
+        ['消す', () => this.deleteFolderAsk(k), true],
+      ]);
+      return;
+    }
     if ((x = d('[data-fsub]'))) { void this.newSubfolder(x.dataset.fsub!); return; }
     if ((x = d('[data-frename]'))) { void this.renameFolderAsk(x.dataset.frename!); return; }
     if ((x = d('[data-fdel]'))) { void this.deleteFolderAsk(x.dataset.fdel!); return; }
