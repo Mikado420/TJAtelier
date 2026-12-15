@@ -1130,8 +1130,8 @@ function drawPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
       fr.forEach((col, i) => rg.addColorStop(i / (fr.length - 1), col));
       c.strokeStyle = rg;
     } else c.strokeStyle = fr[0];
-    c.lineWidth = 2;
-    c.strokeRect(69, 37, 68, 40);
+    c.lineWidth = 3.5;
+    c.strokeRect(69.75, 37.75, 66.5, 38.5);
     let ink: string | CanvasGradient = '#fff';
     if (p.danPass === 'gold') {
       // text() は字の左の真ん中を原点にして塗るので、縦は -10〜10
@@ -1139,12 +1139,15 @@ function drawPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
       gg.addColorStop(0, '#fff3b0'); gg.addColorStop(1, '#e0a520');
       ink = gg;
     }
-    text(c, dan, 103, 57, 18, ink, 'center', undefined, 62);
+    // 段位の字は同じ色の縁で少し太らせる
+    text(c, dan, 103, 57, 18, ink, 'center', [p.danPass === 'gold' ? '#f0c040' : '#fff', 2.2], 62);
   }
   text(c, F.name, dan ? 232 : 197, 57, 22, '#0a0d0f', 'center', undefined, dan ? 168 : 240);
-  // 1P（左の端で、帯と白い所にまたがる）
-  oct(c, 0, 6, 68, 69, 12);
-  c.fillStyle = vgrad(c, 6, 75, '#f0503c', '#a8221a');
+  // 1P（左の端で、帯と白い所にまたがる。上下は板とそろえ、右は四角）
+  c.beginPath();
+  c.moveTo(11, 3); c.lineTo(68, 3); c.lineTo(68, 78); c.lineTo(11, 78); c.lineTo(0, 67); c.lineTo(0, 14);
+  c.closePath();
+  c.fillStyle = vgrad(c, 3, 78, '#f0503c', '#a8221a');
   c.fill();
   text(c, '1P', 34, 41, 27, '#fff');
   c.restore();

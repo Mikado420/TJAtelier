@@ -615,7 +615,7 @@ export class Home {
 
   /** 指でなぞる量・ホイールで 1 曲ずつ送る */
   private bindStepScroll() {
-    const PER = 70;
+    const PER = 44;
     let drag: { y: number; acc: number; moved: boolean } | null = null;
     let dragged = false;
     this.list.addEventListener('pointerdown', (e) => {
@@ -649,7 +649,7 @@ export class Home {
       if (!this.stepMode) return;
       e.preventDefault();
       wheel += e.deltaY;
-      while (Math.abs(wheel) >= 60) { const d = Math.sign(wheel); wheel -= d * 60; this.stepSel(d); }
+      while (Math.abs(wheel) >= 36) { const d = Math.sign(wheel); wheel -= d * 36; this.stepSel(d); }
     }, { passive: false });
   }
 

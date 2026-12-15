@@ -318,9 +318,10 @@ body.at #result:not(.res-calib) .res-course em { color: var(--ac-ink); }
 .atnp b { left: calc(72 * var(--np)); right: calc(10 * var(--np)); top: calc(36 * var(--np)); bottom: calc(3 * var(--np)); display: grid; place-items: center; font-size: calc(22 * var(--np)); font-weight: 400; color: #0a0d0f; white-space: nowrap; overflow: hidden; }
 .atnp.dan b { left: calc(142 * var(--np)); }
 .atnp em { left: calc(68 * var(--np)); top: calc(36 * var(--np)); width: calc(70 * var(--np)); bottom: calc(3 * var(--np)); display: grid; place-items: center; background: #0a0d0f; font-style: normal; font-size: calc(18 * var(--np)); color: #fff; }
-.atnp em::before { content: ''; position: absolute; inset: 0; padding: calc(2 * var(--np)); background: var(--fr); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.atnp em .gold { background: linear-gradient(#fff3b0, #e0a520); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.atnp u { left: 0; top: calc(6 * var(--np)); width: calc(68 * var(--np)); height: calc(69 * var(--np)); display: grid; place-items: center; text-decoration: none; font-size: calc(27 * var(--np)); color: #fff; background: linear-gradient(#f0503c, #a8221a); --k: calc(12 * var(--np)); clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+.atnp em::before { content: ''; position: absolute; inset: 0; padding: calc(3.5 * var(--np)); background: var(--fr); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.atnp em > span { position: relative; -webkit-text-stroke: calc(1.1 * var(--np)) #fff; paint-order: stroke fill; }
+.atnp em .gold { background: linear-gradient(#fff3b0, #e0a520); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: calc(1.1 * var(--np)) #f0c040; }
+.atnp u { left: 0; top: calc(3 * var(--np)); width: calc(68 * var(--np)); bottom: calc(3 * var(--np)); display: grid; place-items: center; text-decoration: none; font-size: calc(27 * var(--np)); color: #fff; background: linear-gradient(#f0503c, #a8221a); --k: calc(11 * var(--np)); clip-path: polygon(var(--k) 0, 100% 0, 100% 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
 body.at #home .at-plate { --np: 0.6px; }
 body.at .at-top { --np: 0.56px; }
 body.at #result:not(.res-calib) .res-plate { display: block; position: absolute; z-index: 2; left: calc(30 * var(--u)); top: calc(626 * var(--u)); --np: calc(var(--u) * 2 / 3); }
