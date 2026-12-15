@@ -1,4 +1,5 @@
-/* アトリエ（スキン「アトリエ」= いつもの）。青と黒・四隅を小さく角切りした形（形H）・幾何学の背景 */
+/* アトリエ（スキン「アトリエ」= いつもの）。水・白・黒・四隅を小さく角切りした形（形H）・幾何学の背景 */
+/* 色はライト（白い板・黒い字と縁・水色の決定）を基本にし、ダーク（body.at-dark）は板を黒に、字と縁を白に入れ替える */
 body.at {
   --at-edge: #0b2a33;
   --at-ew: 0.5;
@@ -6,16 +7,25 @@ body.at {
   --at-font: 'Atelier ACS', 'Makinas 4 Flat', 'Hiragino Sans', sans-serif;
   --at-hi: #8fe7ff;
   --at-blue: #2aadd0;
-  /* ライト（白い板・黒い字と縁・水色の決定）。ダークは白を黒に反転する（body.at-dark） */
+  /* 板・ボタンの中 */
   --ac-card: rgba(255, 255, 255, 0.62);
+  /* 大きな板（王冠の数・難易度えらび・リザルトのカード）の中 */
   --ac-panel: rgba(255, 255, 255, 0.62);
+  /* 板の上の字 */
   --ac-ink: #0a0d0f;
+  /* 板の上の小さな字 */
   --ac-sub: #4e6068;
+  /* 板の縁 */
   --ac-edge: rgba(255, 255, 255, 0.95);
+  /* 板の上のアイコン */
   --ac-icon: #1f97bd;
+  /* 判定の数の行（交互） */
   --ac-row1: #eef3f5;
   --ac-row2: #e2eaee;
+  /* 背景の絵の下の色 */
   --ac-base: #e3e9ec;
+  /* 決定・選んでいる所（水色） */
+  --ac-accent: linear-gradient(#45c3e6, #1f97bd);
 }
 body.at.at-dark {
   --ac-card: rgba(8, 11, 13, 0.58);
@@ -28,8 +38,8 @@ body.at.at-dark {
   --ac-row2: #101820;
   --ac-base: #0c1316;
 }
-/* 角切りの枠（形H）: 外側を縁の色で塗り、::before で中を塗る（斜めの辺にも縁が付く） */
-body.at .at-sq, body.at .at-card, body.at .at-btns button, body.at .at-pl,
+/* 角切りの枠（形H）: 外側を縁の色（--st）で塗り、::before で中（--fl）を塗る（斜めの辺にも縁が付く） */
+body.at .at-sq, body.at .at-card, body.at .at-btns button,
 body.at #home .cst, body.at #home .home-mh button, body.at #home .hr,
 body.at #homeDiff .hdf-box, body.at #homeDiff .hdf-card, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button,
 body.at #result .res-card, body.at #result button, body.at #result .res-rec, body.at #result .res-tim, body.at #playPause, body.at #pauseMenu button {
@@ -38,7 +48,7 @@ body.at #result .res-card, body.at #result button, body.at #result .res-rec, bod
   clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
   background: var(--st, #000) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: 0;
 }
-body.at .at-sq::before, body.at .at-card::before, body.at .at-btns button::before, body.at .at-pl::before,
+body.at .at-sq::before, body.at .at-card::before, body.at .at-btns button::before,
 body.at #home .cst::before, body.at #home .home-mh button::before, body.at #home .hr::before,
 body.at #homeDiff .hdf-box::before, body.at #homeDiff .hdf-card::before, body.at #homeDiff .hdf-side button::before, body.at #homeDiff .hdf-foot button::before, body.at #homeDiff .hdf-acts button::before,
 body.at #result .res-card::before, body.at #result button::before, body.at #result .res-rec::before, body.at #result .res-tim::before, body.at #playPause::before, body.at #pauseMenu button::before {
@@ -47,91 +57,126 @@ body.at #result .res-card::before, body.at #result button::before, body.at #resu
   clip-path: polygon(var(--k2) 0, calc(100% - var(--k2)) 0, 100% var(--k2), 100% calc(100% - var(--k2)), calc(100% - var(--k2)) 100%, var(--k2) 100%, 0 calc(100% - var(--k2)), 0 var(--k2));
   background: var(--fl, #0e1a1d);
 }
+/* ふつうの板・ボタン（白。ダークは黒）と、決定・選んでいる所（水色） */
+body.at .at-sq, body.at .at-btns button, body.at #home .home-mh button, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button:not(.hdf-go), body.at #homeDiff .hdf-acts button, body.at #result button:not(.primary), body.at #pauseMenu button:not(.primary), body.at #playPause,
+body.at .at-card:not(.big), body.at #home .hr:not(.on), body.at #homeDiff .hdf-card:not(.on) { --fl: var(--ac-card); --st: var(--ac-edge); color: var(--ac-ink) !important; }
+body.at #home .cst, body.at #homeDiff .hdf-box, body.at #result .res-rec, body.at #result .res-tim, body.at #result:not(.res-calib) .res-card { --fl: var(--ac-panel); --st: var(--ac-edge); color: var(--ac-ink); }
+body.at .at-card.big, body.at #home .hr.on, body.at #homeDiff .hdf-foot .hdf-go, body.at #result button.primary, body.at #pauseMenu button.primary { --fl: var(--ac-accent); --st: var(--ac-edge); color: #fff !important; }
+/* すりガラス: 板の後ろの背景をぼかす */
+body.at .at-sq, body.at .at-card, body.at .at-btns button, body.at #home .cst, body.at #home .home-mh button, body.at #home .hr,
+body.at #homeDiff .hdf-box, body.at #homeDiff .hdf-card, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button,
+body.at #result .res-card, body.at #result button, body.at #result .res-rec, body.at #result .res-tim { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 /* 英数字は ACS。Makinas はアトリエでは字の形を太らせた版になる（main.ts の useMakinas） */
 body.at #home, body.at #result { font-family: var(--at-font); }
+body.at #home, body.at #result, body.at #homeDiff, body.at #pauseMenu { --fd: var(--at-font); --ff: var(--at-font); }
 /* 太字の指定があっても、ブラウザが字を太らせない（太さは太らせた Makinas の太さにそろえる） */
 body.at { font-synthesis: none; }
 body.at #home input { -webkit-text-stroke: 0; }
+/* 背景の上にじかに出る字: 白い字＋黒い縁＋黒い影（ライト・ダーク共通） */
+body.at #home .home-mh #homePath, body.at #home .home-mh #homePath *, body.at #home .home-mh #homeCount, body.at .at-crowns b, body.at #homeDiff span.hdf-opt {
+  color: #fff !important; -webkit-text-stroke: 3px #0a0d0f; paint-order: stroke fill;
+  text-shadow: 0 2px 3px rgba(10, 13, 15, 0.55), 0 0 5px rgba(10, 13, 15, 0.55);
+}
+/* 王冠の印のクリア（ライトは灰色を濃く） */
+body.at:not(.at-dark) .cr-clear { --crc: #93a3ab; }
+body.at:not(.at-dark) .crn.cr-clear { background: linear-gradient(#c9d4da, #7f9099); }
 
 /* ---------- 背景 ---------- */
-body.at #home, body.at #result { background: #050b0c var(--at-bg) center / cover no-repeat; }
+body.at #home, body.at #result { background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
 body.at #home > .grid-bg, body.at #home > .home-bg, body.at #result > .grid-bg, body.at #result .res-bg { display: none; }
 
 /* ---------- モードえらび ---------- */
-body.at .at-mode { position: absolute; inset: 0; z-index: 30; background: #050b0c var(--at-bg) center / cover no-repeat; padding: calc(10px + var(--safe-t)) calc(16px + var(--safe-r)) calc(10px + var(--safe-b)) calc(16px + var(--safe-l)); display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; gap: 10px 12px; }
+body.at .at-mode { position: absolute; inset: 0; z-index: 30; background: var(--ac-base) var(--at-bg) center / cover no-repeat; padding: calc(10px + var(--safe-t)) calc(16px + var(--safe-r)) calc(10px + var(--safe-b)) calc(16px + var(--safe-l)); display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; gap: 10px 12px; }
 body.at .at-mode.hidden { display: none; }
 body.at .at-mode svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .at-logo { margin: 0; height: 44px; }
 .at-logo img { height: 100%; display: block; }
+body.at:not(.at-dark) .at-logo img { filter: drop-shadow(0 2px 3px rgba(10, 13, 15, 0.45)); }
 .at-top { display: flex; align-items: center; gap: 10px; justify-self: end; }
-.at-sq { width: 42px; height: 42px; padding: 10px !important; --fl: #112226; --st: var(--at-edge); border-style: solid; border-width: 0; color: #dfeef2; }
+.at-sq { width: 42px; height: 42px; padding: 10px !important; border-style: solid; border-width: 0; }
 .at-cards { grid-column: 1 / -1; display: grid; grid-template-columns: 1.9fr 1fr 1fr 1fr; gap: 12px; min-height: 0; }
-.at-card { position: relative; --fl: #112226; --st: var(--at-edge); --k: 10px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 16px 18px 20px !important; color: #fff; text-align: left; overflow: hidden; }
-.at-card::after { content: ''; position: absolute; z-index: -1; inset: 6px; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 14px); clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
-.at-card svg { position: absolute; left: 18px; top: 16px; width: 30px !important; height: 30px !important; color: var(--at-hi); }
+.at-card { position: relative; --k: 10px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 16px 18px 20px !important; text-align: left; overflow: hidden; }
+.at-card::after { content: ''; position: absolute; z-index: -1; inset: 6px; background: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.07) 0 2px, transparent 2px 14px); clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
+.at-card svg { position: absolute; left: 18px; top: 16px; width: 30px !important; height: 30px !important; color: var(--ac-icon); }
 .at-card b { position: relative; font-size: 22px; font-weight: 400; }
 .at-card b::after { content: ''; display: block; width: 100%; min-width: 120px; height: 3px; margin-top: 8px; background: var(--at-blue); }
-.at-card.big { --fl: linear-gradient(#2fb3d6, #1d97b8); --st: #8fe7ff; }
 .at-card.big svg { left: auto; right: 22px; top: 22px; width: 50px !important; height: 50px !important; color: #fff; stroke-width: 2.2; }
 .at-card.big b { font-size: 40px; }
 .at-card.big b::after { display: none; }
 .at-card.big small { position: relative; margin-top: 6px; font-size: 12px; padding: 2px 10px; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: 4px; -webkit-text-stroke: 0; }
-.at-crowns { align-self: end; display: flex; gap: 16px; font-size: 16px; }
+.at-crowns { align-self: end; display: flex; gap: 16px; font-size: 16px; color: var(--ac-ink); }
 .at-crowns span { display: flex; align-items: center; gap: 6px; -webkit-text-stroke: 0; }
 .at-crowns .crn { width: 22px; height: 18px; }
 .at-crowns .none { opacity: 0.45; }
 .at-btns { display: flex; gap: 10px; align-self: end; }
-.at-btns button { height: 44px; min-width: 120px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px !important; --fl: #112226; --st: var(--at-edge); --k: 10px; color: #fff; font-size: 15px; }
+.at-btns button { height: 44px; min-width: 120px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px !important; --k: 10px; font-size: 15px; }
 .at-btns svg { width: 20px !important; height: 20px !important; }
-.at-pl { display: inline-flex; align-items: stretch; height: 38px; min-width: 190px; --fl: rgba(8,16,18,0.85); --st: var(--at-edge); --k: 10px; overflow: hidden; }
-.at-pl u { text-decoration: none; display: grid; place-items: center; width: 34px; margin: 3px 0 3px 3px; background: linear-gradient(#f0503c, #a8221a); clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); font-size: 14px; -webkit-text-stroke: 0; }
-.at-pl > span { display: flex; flex-direction: column; justify-content: center; padding: 0 12px 0 8px; min-width: 0; }
-.at-pl small { font-size: 9px; color: #8fc9d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.at-pl b { font-size: 13px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.at .at-sq svg, body.at .at-btns svg, body.at #home .at-back svg, body.at #playPause svg { stroke: currentColor; }
 
 /* ---------- 曲えらび ---------- */
 body.at #home .home-logo, body.at #home .home-navb { display: none; }
 body.at #home .home-nav { background: transparent; border-right: 0; padding: calc(10px + var(--safe-t)) 0 calc(10px + var(--safe-b)) calc(12px + var(--safe-l)); justify-content: space-between; }
 body.at #home .home-folders { padding: 0; }
-body.at #home .cst { --fl: rgba(8,16,18,0.85); --st: var(--at-edge); --k: 10px; background: none; box-shadow: none; padding: 10px 12px; }
-body.at #home .at-plate { padding: 0; }
-body.at #home .at-plate .at-pl { width: 100%; }
+body.at #home .cst { --k: 10px; background: none; box-shadow: none; padding: 10px 12px; }
+body.at #home .cst * { color: var(--ac-ink); }
+body.at #home .at-plate { padding: 0; --np: 0.6px; }
 body.at #home .home-mid { background: transparent; }
 body.at #home .home-mh { background: transparent; border-bottom: 0; padding-right: calc(12px + var(--safe-r)); }
-body.at #home .home-mh button { --fl: #112226; --st: var(--at-edge); --k: 10px; padding: 0 10px; }
+body.at #home .home-mh, body.at #home .home-mh b, body.at #home .home-mh span, body.at #home .home-mh small { color: var(--ac-ink); opacity: 1; }
+body.at #home .home-mh button { --k: 10px; padding: 0 10px; }
+body.at #home .home-mh button svg { stroke: currentColor; }
 .at-back { display: none !important; }
 body.at #home .at-back { display: flex !important; width: 40px; }
-body.at #home .at-back svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body.at #home .at-back svg { width: 20px; height: 20px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 body.at #home .home-mh b { font-weight: 400; }
-body.at #home .hr { border-bottom: 0; margin: 4px 10px 4px 6px; --fl: #0e1a1d; --st: var(--at-edge); --k: 10px; background: none; }
+body.at #home .hr { border-bottom: 0; margin: 4px 10px 4px 6px; --k: 10px; background: none; }
 body.at #home .hr::after { display: none; }
-body.at #home .hr.on { color: #fff; --fl: linear-gradient(#2fb3d6, #16728a); --st: #8fe7ff; }
 body.at #home .hr.on .hr-t small, body.at #home .hr.on .hr-bpm { color: rgba(255, 255, 255, 0.85); }
 body.at #home .hr-t b { font-weight: 400; }
-body.at #home .hfb { color: #fff; }
-body.at #home .hfb.on { --fl: linear-gradient(#2aadd0, #1a7f9a); --st: var(--at-edge); }
-body.at #home .hfb-add { --fl: #0e1a1d; --st: #2a474f; }
+body.at #home .hr:not(.on) .hr-t b, body.at #home .hr:not(.on) svg { color: var(--ac-ink); }
+body.at #home .hr:not(.on) .hr-t small, body.at #home .hr:not(.on) .hr-bpm, body.at #home .hr:not(.on) .hr-meta { color: var(--ac-sub); }
+body.at #home .hr.on .hr-t { align-items: flex-start; text-align: left; }
+body.at #home .hr.on .hr-x { align-items: flex-start; }
+body.at #home .hr.on .hr-t b { font-size: 22px; }
+body.at #home .hr.on .hr-meta { color: #cfebf2; -webkit-text-stroke: 0; font-weight: 400; }
+body.at #home .hr.on .hr-cs { justify-content: flex-start; }
+body.at #home .hr.on .hc { background: rgba(4,12,14,0.55); color: var(--cc); box-shadow: inset 0 0 0 1.5px var(--cc); border-radius: 0; clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); font-weight: 400; }
+body.at #home .hr.on .hc b { color: #fff; font-weight: 400; }
+/* 1 曲ずつ送る: 指で一覧を流さない（home.ts の bindStepScroll） */
+body.at #home .home-list:not(.picking) { overflow-y: hidden; touch-action: none; }
 
 /* ---------- 難易度えらび ---------- */
 body.at #homeDiff { background: rgba(3,8,9,0.55); font-family: var(--at-font); }
-body.at #homeDiff .hdf-box { --fl: rgba(8,16,18,0.85); --st: var(--at-edge); --k: 10px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+body.at #homeDiff .hdf-box { --k: 10px; background: none; box-shadow: none; border-radius: 0; overflow: visible; position: absolute; left: calc(13% + var(--safe-l)); right: calc(6% + var(--safe-r)); width: auto; max-width: none; }
 body.at #homeDiff .hdf-head { background: linear-gradient(#239dbd, #16728a); border-radius: 0; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px); }
 body.at #homeDiff .hdf-head b { font-weight: 400; }
-body.at #homeDiff .hdf-card { --fl: #0e1a1d; --st: var(--at-edge); --k: 10px; background: none; border-radius: 0; box-shadow: none; }
-body.at #homeDiff .hdf-card.on { --fl: linear-gradient(var(--cc), var(--cd)); --st: var(--at-hi); --sw: 3px; }
+body.at #homeDiff .hdf-card { --k: 10px; background: none; border-radius: 0; box-shadow: none; opacity: 1; }
+body.at #homeDiff .hdf-card.none { opacity: 0.45; }
+/* 選んだ難易度のカード: 暗い色へ沈めず、明るい色 → 難易度の色 → 少し暗い色にする */
+body.at #homeDiff .hdf-card[data-dcourse="Easy"] { --cv: #ff6b3d; }
+body.at #homeDiff .hdf-card[data-dcourse="Normal"] { --cv: #86cf2c; }
+body.at #homeDiff .hdf-card[data-dcourse="Hard"] { --cv: #12b5a6; }
+body.at #homeDiff .hdf-card[data-dcourse="Oni"] { --cv: #ec2f8c; }
+body.at #homeDiff .hdf-card[data-dcourse="Edit"] { --cv: #8b4ff2; }
+body.at #homeDiff .hdf-card.on { --fl: linear-gradient(170deg, color-mix(in srgb, var(--cv, var(--cc)) 62%, #fff) 0%, var(--cv, var(--cc)) 42%, color-mix(in srgb, var(--cv, var(--cc)) 80%, #000) 100%); --st: var(--at-hi); --sw: 3px; color: #fff !important; transform: translateY(-4px); }
 body.at #homeDiff .hdf-card span, body.at #homeDiff .hdf-card b { font-weight: 400; }
-body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button { --fl: #112226; --st: var(--at-edge); --k: 10px; background: none; border-radius: 0; box-shadow: none; }
-body.at #homeDiff .hdf-foot .hdf-go { --fl: linear-gradient(#2fb3d6, #1d97b8); --st: #8fe7ff; color: #fff; font-weight: 400; }
+body.at #homeDiff .hdf-card:not(.on) span, body.at #homeDiff .hdf-card:not(.on) b, body.at #homeDiff .hdf-card:not(.on) i { color: var(--ac-ink); }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [fill="#fff"] { fill: #0a0d0f; }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [fill="rgba(255,255,255,0.3)"] { fill: rgba(10, 13, 15, 0.22); }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [stroke="#fff"] { stroke: #0a0d0f; }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i { background: rgba(10, 13, 15, 0.16); }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i.on { background: #0a0d0f; }
+body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i.red { background: #ff3b3b; }
+body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button { --k: 10px; background: none; border-radius: 0; box-shadow: none; }
+body.at #homeDiff .hdf-side button svg, body.at #homeDiff .hdf-acts button svg, body.at #homeDiff .hdf-foot button svg { stroke: currentColor; color: var(--ac-ink); }
+body.at #homeDiff .hdf-foot .hdf-go { font-weight: 400; flex: 1; max-width: 300px; height: 44px; font-size: 17px; }
 body.at #homeDiff .hdf-left { display: none; }
-body.at #homeDiff .hdf-box { position: absolute; left: calc(13% + var(--safe-l)); right: calc(6% + var(--safe-r)); width: auto !important; max-width: none; }
 body.at #homeDiff .hdf-side button svg { width: 22px; height: 22px; margin: auto; }
 body.at #homeDiff .hdf-side .hdf-narrow { display: flex; }
-body.at #homeDiff .hdf-card { color: #fff !important; opacity: 1; }
-body.at #homeDiff .hdf-card.none { opacity: 0.45; }
-body.at #homeDiff .hdf-card.on { color: #fff !important; transform: translateY(-4px); }
 body.at #homeDiff .hdf-foot { justify-content: flex-end; padding-left: 16%; }
+body.at #homeDiff .hdf-foot, body.at #homeDiff .hdf-foot span, body.at #homeDiff .hdf-opt { color: var(--ac-ink); }
 body.at #homeDiff .hdf-opt button { width: 32px; height: 32px; }
-body.at #homeDiff .hdf-foot .hdf-go { flex: 1; max-width: 300px; height: 44px; font-size: 17px; }
+body.at #homeDiff span.hdf-opt button { -webkit-text-stroke: 0; text-shadow: none; color: var(--ac-ink); }
 
 /* ---------- リザルト ---------- */
 /* 1280×720 の点で置く（--u = 1 点の大きさ）。曲名は上の帯・左に結果のカード（上から ゲージ・スコアと判定の数・記録）・右下にタイミングとボタン */
@@ -139,45 +184,52 @@ body.at #homeDiff .hdf-foot .hdf-go { flex: 1; max-width: 300px; height: 44px; f
 body.at #result { color: #fff; inset: 0; left: 0; right: 0; margin: auto; width: calc(1280 * var(--u, 0.66px)); height: calc(720 * var(--u, 0.54px)); padding: 0; box-shadow: 0 0 0 100vmax #000; }
 body.at #result.res-calib { width: auto; height: auto; }
 #result .res-stage, #result .res-mods, #result .res-soul, #result .res-srank, #result .res-plate, #result .rr-acc { display: none; }
-body.at #result .res-counts li span, body.at #result .res-counts li b, body.at #result .res-score b, body.at #result .res-score small { color: #fff; font-weight: 400; }
-body.at #result button { --fl: #112226; --st: var(--at-edge); --k: 10px; background: none !important; border-radius: 0; box-shadow: none; color: #fff; font-weight: 400; }
-body.at #result button.primary { --fl: linear-gradient(#36b0d4, #1d6f8c); --st: var(--at-edge); }
-body.at #result .res-rec, body.at #result .res-tim { --fl: rgba(8,12,18,0.9); --st: var(--at-edge); background: none; box-shadow: none; }
-body.at #result .res-side { background: transparent !important; box-shadow: none !important; }
-body.at #result .res-rec .res-diff.up { color: #ffd23a; }
-body.at #result .res-rec small, body.at #result .res-tim-h { color: #9fb2ba; font-weight: 400; }
+body.at #result .res-counts li span, body.at #result .res-score b, body.at #result .res-score small { color: #fff; font-weight: 400; }
+body.at #result .res-counts li b { font-weight: 400; }
+/* カードの中の字は黒（ダークは白） */
+body.at #result .res-counts li b, body.at #result .res-rec b, body.at #result .res-tbar em { color: var(--ac-ink); }
+body.at #result button { --k: 10px; background: none !important; border-radius: 0; box-shadow: none; font-weight: 400; }
+body.at #result .res-rec, body.at #result .res-tim { background: none; box-shadow: none; }
+body.at #result .res-side { background: transparent; box-shadow: none; }
+body.at #result .res-rec small, body.at #result .res-tim-h { font-weight: 400; }
+body.at #result .res-rec small, body.at #result .res-tim-h, body.at #result .res-tbar small { color: var(--ac-sub); }
 body.at #result .res-rec b { font-family: var(--at-font); font-weight: 400; }
 
 body.at #result:not(.res-calib) .res-main, body.at #result:not(.res-calib) .res-body, body.at #result:not(.res-calib) .res-left, body.at #result:not(.res-calib) .res-head, body.at #result:not(.res-calib) .res-rk, body.at #result:not(.res-calib) .res-side, body.at #result:not(.res-calib) .res-crowns { display: contents; }
-body.at #result:not(.res-calib) .res-top { position: absolute; left: 0; right: 0; top: 0; height: calc(100 * var(--u)); padding: 0; background: linear-gradient(#0e141d, #0b1118); border-bottom: calc(3 * var(--u)) solid #30a8c8; box-shadow: none; }
+/* 上の帯（黒） */
+body.at #result:not(.res-calib) .res-top { position: absolute; left: 0; right: 0; top: 0; height: calc(100 * var(--u)); padding: 0; background: #0a0d0f; border-bottom: calc(3 * var(--u)) solid #30a8c8; box-shadow: none; }
 body.at #result:not(.res-calib) .res-top::before, body.at #result:not(.res-calib) .res-top::after { display: none; }
 body.at #result:not(.res-calib) .res-title { position: absolute; left: calc(240 * var(--u)); right: calc(240 * var(--u)); top: calc(22 * var(--u)); text-align: center; max-width: none; font-size: calc(40 * var(--u)); line-height: 1.3; font-weight: 400; color: #fff; text-shadow: none; -webkit-text-stroke: calc(6 * var(--u)) #0b2a33; paint-order: stroke fill; }
-body.at #result:not(.res-calib) .res-stage { display: grid; place-items: center; position: absolute; left: calc(1080 * var(--u)); top: calc(14 * var(--u)); width: calc(180 * var(--u)); height: calc(40 * var(--u)); font-size: calc(18 * var(--u)); background: #111a26; box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); }
-/* カード */
-body.at #result:not(.res-calib) .res-card { position: absolute; left: calc(30 * var(--u)); top: calc(160 * var(--u)); width: calc(586 * var(--u)); height: calc(500 * var(--u)); margin: 0; --k: calc(16 * var(--u)); --sw: calc(1.5 * var(--u)); --fl: rgba(10,15,22,0.94); --st: var(--at-edge); overflow: visible; }
-/* 難易度の札（暗い札・左に難易度の色の線・名前と 10 の目盛り・右にレベル） */
+body.at #result:not(.res-calib) .res-stage { display: grid; place-items: center; position: absolute; left: calc(1080 * var(--u)); top: calc(14 * var(--u)); width: calc(180 * var(--u)); height: calc(40 * var(--u)); font-size: calc(18 * var(--u)); color: #fff; background: #0a0d0f; box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); }
+/* カード（カードの外にはみ出す札・印を切らないよう、枠は ::before（縁）と ::after（中）で描く） */
+body.at #result:not(.res-calib) .res-card { position: absolute; left: calc(30 * var(--u)); top: calc(160 * var(--u)); width: calc(586 * var(--u)); height: calc(500 * var(--u)); margin: 0; --k: calc(16 * var(--u)); --sw: calc(1.5 * var(--u)); overflow: visible; clip-path: none; background: none !important; }
+body.at #result:not(.res-calib) .res-card::before { inset: 0; background: var(--at-edge); clip-path: polygon(calc(16 * var(--u)) 0, calc(100% - calc(16 * var(--u))) 0, 100% calc(16 * var(--u)), 100% calc(100% - calc(16 * var(--u))), calc(100% - calc(16 * var(--u))) 100%, calc(16 * var(--u)) 100%, 0 calc(100% - calc(16 * var(--u))), 0 calc(16 * var(--u))); }
+body.at #result:not(.res-calib) .res-card::after { content: ''; position: absolute; inset: calc(1.5 * var(--u)); z-index: -1; background: var(--ac-panel); clip-path: polygon(calc(15.4 * var(--u)) 0, calc(100% - calc(15.4 * var(--u))) 0, 100% calc(15.4 * var(--u)), 100% calc(100% - calc(15.4 * var(--u))), calc(100% - calc(15.4 * var(--u))) 100%, calc(15.4 * var(--u)) 100%, 0 calc(100% - calc(15.4 * var(--u))), 0 calc(15.4 * var(--u))); }
+/* 難易度の札（札・左に難易度の色の線・名前と 10 の目盛り・右にレベル） */
 body.at #result:not(.res-calib) .res-course { position: absolute; left: 0; top: calc(-50 * var(--u)); width: calc(200 * var(--u)); height: calc(50 * var(--u)); padding: 0; border-radius: 0; background: var(--at-edge); clip-path: polygon(calc(9 * var(--u)) 0, calc(100% - calc(9 * var(--u))) 0, 100% calc(9 * var(--u)), 100% calc(100% - calc(9 * var(--u))), calc(100% - calc(9 * var(--u))) 100%, calc(9 * var(--u)) 100%, 0 calc(100% - calc(9 * var(--u))), 0 calc(9 * var(--u))); font-size: calc(20 * var(--u)); font-weight: 400; color: var(--cc); }
-body.at #result:not(.res-calib) .res-course::before { content: ''; position: absolute; inset: calc(1.5 * var(--u)); background: #111a26; clip-path: polygon(calc(8.4 * var(--u)) 0, calc(100% - calc(8.4 * var(--u))) 0, 100% calc(8.4 * var(--u)), 100% calc(100% - calc(8.4 * var(--u))), calc(100% - calc(8.4 * var(--u))) 100%, calc(8.4 * var(--u)) 100%, 0 calc(100% - calc(8.4 * var(--u))), 0 calc(8.4 * var(--u))); }
+body.at #result:not(.res-calib) .res-course::before { content: ''; position: absolute; inset: calc(1.5 * var(--u)); background: var(--ac-card); clip-path: polygon(calc(8.4 * var(--u)) 0, calc(100% - calc(8.4 * var(--u))) 0, 100% calc(8.4 * var(--u)), 100% calc(100% - calc(8.4 * var(--u))), calc(100% - calc(8.4 * var(--u))) 100%, calc(8.4 * var(--u)) 100%, 0 calc(100% - calc(8.4 * var(--u))), 0 calc(8.4 * var(--u))); }
 body.at #result:not(.res-calib) .res-course::after { content: ''; position: absolute; left: calc(2 * var(--u)); top: calc(2 * var(--u)); bottom: calc(2 * var(--u)); width: calc(8 * var(--u)); background: var(--cc); }
 body.at #result:not(.res-calib) .res-course b { position: absolute; left: calc(22 * var(--u)); top: calc(2 * var(--u)); font-weight: 400; line-height: 1.3; -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
 body.at #result:not(.res-calib) .res-course i { position: absolute; left: calc(24 * var(--u)); top: calc(30 * var(--u)); display: flex; gap: calc(3 * var(--u)); }
-body.at #result:not(.res-calib) .res-course s { width: calc(9 * var(--u)); height: calc(13 * var(--u)); background: #2a3640; }
+body.at #result:not(.res-calib) .res-course s { width: calc(9 * var(--u)); height: calc(13 * var(--u)); background: var(--ac-row2); }
 body.at #result:not(.res-calib) .res-course s.on { background: var(--cc); }
-body.at #result:not(.res-calib) .res-course em { position: absolute; right: calc(14 * var(--u)); top: 0; bottom: 0; display: flex; align-items: center; font-style: normal; font-size: calc(34 * var(--u)); color: #fff; }
+body.at #result:not(.res-calib) .res-course em { position: absolute; right: calc(14 * var(--u)); top: 0; bottom: 0; display: flex; align-items: center; font-style: normal; font-size: calc(34 * var(--u)); color: var(--ac-ink); }
 body.at #result:not(.res-calib) .res-mods { display: block; position: absolute; left: calc(210 * var(--u)); top: calc(-41 * var(--u)); height: calc(32 * var(--u)); }
 body.at #result:not(.res-calib) .res-mods.hidden { display: none; }
 /* ゲージ（真っ直ぐな 50 の目盛り。クリアまでは赤・クリアからは黄色）と魂 */
-body.at #result:not(.res-calib) .res-gauge { position: absolute; left: calc(22 * var(--u)); top: calc(20 * var(--u)); width: calc(500 * var(--u)); height: calc(30 * var(--u)); flex: none; border-radius: 0; overflow: visible; background: #0c1118; box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--at-edge); }
+body.at #result:not(.res-calib) .res-gauge { position: absolute; left: calc(22 * var(--u)); top: calc(20 * var(--u)); width: calc(500 * var(--u)); height: calc(30 * var(--u)); flex: none; border-radius: 0; overflow: visible; background: #0a0d0f; box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--at-edge); }
 body.at #result:not(.res-calib) .res-gauge::before { content: ''; position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(5 * var(--u)); bottom: calc(5 * var(--u)); background: #222c36; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 50 - calc(2 * var(--u))), transparent 0 calc(100% / 50)); mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 50 - calc(2 * var(--u))), transparent 0 calc(100% / 50)); }
+body.at #result:not(.res-calib) .res-gauge::after { display: none; }
 body.at #result:not(.res-calib) .res-gauge i { left: calc(4 * var(--u)); top: calc(5 * var(--u)); bottom: calc(5 * var(--u)); max-width: calc(100% - calc(8 * var(--u))); background: linear-gradient(90deg, #f2442b 0 var(--cl, 80%), #ffc21a var(--cl, 80%)) !important; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(calc(492 * var(--u)) / 50 - calc(2 * var(--u))), transparent 0 calc(calc(492 * var(--u)) / 50)); mask: repeating-linear-gradient(90deg, #000 0 calc(calc(492 * var(--u)) / 50 - calc(2 * var(--u))), transparent 0 calc(calc(492 * var(--u)) / 50)); }
+body.at #result:not(.res-calib) .res-gauge i.full { background: linear-gradient(90deg, #f2442b 0 var(--cl, 80%), #ffc21a var(--cl, 80%)) !important; }
 body.at #result:not(.res-calib) .res-gauge em { top: calc(-16 * var(--u)); bottom: auto; width: 0; background: none; margin-left: calc(2 * var(--u)); }
 body.at #result:not(.res-calib) .res-gauge em::after { content: 'CLEAR'; position: absolute; right: 0; bottom: 0; font-style: normal; font-size: calc(11 * var(--u)); line-height: 1; color: #ffc21a; }
 body.at #result:not(.res-calib) .res-gauge u { display: none; }
 body.at #result:not(.res-calib) .res-soul { display: grid; place-items: center; position: absolute; left: calc(528 * var(--u)); top: calc(12 * var(--u)); width: calc(46 * var(--u)); height: calc(46 * var(--u)); background: linear-gradient(#ff7a2a, #d8341c); box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); font-size: calc(26 * var(--u)); -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
 /* スコア */
-body.at #result:not(.res-calib) .res-score { position: absolute; left: calc(18 * var(--u)); top: calc(66 * var(--u)); width: calc(286 * var(--u)); height: calc(92 * var(--u)); padding: 0; border-radius: 0; background: linear-gradient(#36b0d4, #1d6f8c) !important; box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--at-edge); clip-path: polygon(calc(10 * var(--u)) 0, calc(100% - calc(10 * var(--u))) 0, 100% calc(10 * var(--u)), 100% calc(100% - calc(10 * var(--u))), calc(100% - calc(10 * var(--u))) 100%, calc(10 * var(--u)) 100%, 0 calc(100% - calc(10 * var(--u))), 0 calc(10 * var(--u))); text-align: center; }
-body.at #result:not(.res-calib) .res-score small { display: block; margin-top: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1.2; color: #e6f7fc; opacity: 1; }
-body.at #result:not(.res-calib) .res-score b { display: block; text-align: center; font-size: calc(56 * var(--u)); line-height: 1.1; letter-spacing: 0; font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; }
+body.at #result:not(.res-calib) .res-score { display: block; position: absolute; left: calc(18 * var(--u)); top: calc(66 * var(--u)); width: calc(286 * var(--u)); height: calc(92 * var(--u)); padding: 0; border-radius: 0; background: linear-gradient(#36b0d4, #1d6f8c); box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--at-edge); clip-path: polygon(calc(10 * var(--u)) 0, calc(100% - calc(10 * var(--u))) 0, 100% calc(10 * var(--u)), 100% calc(100% - calc(10 * var(--u))), calc(100% - calc(10 * var(--u))) 100%, calc(10 * var(--u)) 100%, 0 calc(100% - calc(10 * var(--u))), 0 calc(10 * var(--u))); text-align: center; }
+body.at #result:not(.res-calib) .res-score small { display: block; margin-top: calc(4 * var(--u)); padding: 0; font-size: calc(16 * var(--u)); line-height: 1.2; color: #e6f7fc; opacity: 1; }
+body.at #result:not(.res-calib) .res-score b { flex: none; display: block; text-align: center; font-size: calc(56 * var(--u)); line-height: 1.1; letter-spacing: 0; font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; }
 body.at #result:not(.res-calib) .res-best { display: none; }
 /* スコアのランク（ひし形）と王冠 */
 body.at #result:not(.res-calib) .res-srank { display: grid; place-items: center; position: absolute; left: calc(36 * var(--u)); top: calc(162 * var(--u)); width: calc(118 * var(--u)); height: calc(118 * var(--u)); background: #0b2a33; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
@@ -185,7 +237,7 @@ body.at #result:not(.res-calib) .res-srank.hidden { display: none; }
 body.at #result:not(.res-calib) .res-srank::before { content: ''; position: absolute; inset: calc(6 * var(--u)); background: linear-gradient(135deg, #8fe7ff, #30a8c8 50%, #b48aff); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 body.at #result:not(.res-calib) .res-srank::after { content: ''; position: absolute; inset: calc(18 * var(--u)); background: #0e141d; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 body.at #result:not(.res-calib) .res-srank b { position: relative; z-index: 1; font-weight: 400; font-size: calc(42 * var(--u)); line-height: 1; color: #fff; -webkit-text-stroke: calc(6 * var(--u)) #0b2a33; paint-order: stroke fill; }
-body.at #result:not(.res-calib) .res-crown { position: absolute; left: calc(166 * var(--u)); top: calc(178 * var(--u)); width: calc(110 * var(--u)); height: calc(90 * var(--u)); background: none !important; clip-path: none; }
+body.at #result:not(.res-calib) .res-crown { position: absolute; left: calc(166 * var(--u)); top: calc(178 * var(--u)); width: calc(110 * var(--u)); height: calc(90 * var(--u)); background: none; clip-path: none; }
 body.at #result:not(.res-calib) .res-crown svg { display: block; width: 100%; height: 100%; overflow: visible; }
 body.at #result:not(.res-calib) .res-crown path { fill: url(#atCrC); stroke: #0b2a33; stroke-width: 6; stroke-linejoin: round; }
 body.at #result:not(.res-calib).r-fc .res-crown path { fill: url(#atCrF); }
@@ -193,28 +245,19 @@ body.at #result:not(.res-calib).r-allgood .res-crown path { fill: url(#atCrA); }
 body.at #result:not(.res-calib) .res-rank, body.at #result:not(.res-calib) .res-acc { display: none; }
 #result .res-crown svg { display: none; }
 body.at #result .res-crown svg { display: block; }
-/* カードの外にはみ出す札・印を切らないよう、カードの枠は ::before（縁）と ::after（中）で描く */
-body.at #result:not(.res-calib) .res-card { clip-path: none; background: none !important; }
-body.at #result:not(.res-calib) .res-card::before { inset: 0; background: var(--at-edge); clip-path: polygon(calc(16 * var(--u)) 0, calc(100% - calc(16 * var(--u))) 0, 100% calc(16 * var(--u)), 100% calc(100% - calc(16 * var(--u))), calc(100% - calc(16 * var(--u))) 100%, calc(16 * var(--u)) 100%, 0 calc(100% - calc(16 * var(--u))), 0 calc(16 * var(--u))); }
-body.at #result:not(.res-calib) .res-card::after { content: ''; position: absolute; inset: calc(1.5 * var(--u)); z-index: -1; background: rgba(10,15,22,0.94); clip-path: polygon(calc(15.4 * var(--u)) 0, calc(100% - calc(15.4 * var(--u))) 0, 100% calc(15.4 * var(--u)), 100% calc(100% - calc(15.4 * var(--u))), calc(100% - calc(15.4 * var(--u))) 100%, calc(15.4 * var(--u)) 100%, 0 calc(100% - calc(15.4 * var(--u))), 0 calc(15.4 * var(--u))); }
-body.at #result:not(.res-calib) .res-gauge::after { display: none; }
-body.at #result:not(.res-calib) .res-gauge i.full { background: linear-gradient(90deg, #f2442b 0 var(--cl, 80%), #ffc21a var(--cl, 80%)) !important; }
-body.at #result:not(.res-calib) .res-score { display: block; }
-body.at #result:not(.res-calib) .res-score b { flex: none; }
-body.at #result:not(.res-calib) .res-score small { padding: 0; }
 /* 判定の数（1 行ごとに色を変える） */
 body.at #result:not(.res-calib) .res-counts { position: absolute; left: calc(316 * var(--u)); top: calc(66 * var(--u)); width: calc(252 * var(--u)); gap: calc(2 * var(--u)); }
-body.at #result:not(.res-calib) .res-counts li { height: calc(40 * var(--u)); padding: 0 calc(12 * var(--u)); border: 0; border-radius: 0; background: #16212c !important; }
-body.at #result:not(.res-calib) .res-counts li:nth-child(2n) { background: #101820 !important; }
-body.at #result:not(.res-calib) .res-counts span { padding: 0; font-size: calc(22 * var(--u)); font-weight: 400; background: transparent !important; text-shadow: none; -webkit-text-stroke: calc(4 * var(--u)) #0b2a33; paint-order: stroke fill; }
-body.at #result:not(.res-calib) .res-counts b { font-size: calc(30 * var(--u)); font-family: var(--at-font); font-weight: 400; color: #fff; -webkit-text-stroke: 0; }
+body.at #result:not(.res-calib) .res-counts li { height: calc(40 * var(--u)); padding: 0 calc(12 * var(--u)); border: 0; border-radius: 0; background: var(--ac-row1); }
+body.at #result:not(.res-calib) .res-counts li:nth-child(2n) { background: var(--ac-row2) !important; }
+body.at #result:not(.res-calib) .res-counts span { padding: 0; font-size: calc(22 * var(--u)); font-weight: 400; background: transparent; text-shadow: none; -webkit-text-stroke: calc(4 * var(--u)) #0b2a33; paint-order: stroke fill; }
+body.at #result:not(.res-calib) .res-counts b { font-size: calc(30 * var(--u)); font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; }
 body.at #result:not(.res-calib) .res-counts li.good span { color: #ffc21a; }
 body.at #result:not(.res-calib) .res-counts li.ok span { color: #f2f6f8; }
 body.at #result:not(.res-calib) .res-counts li.bad span { color: #6fb6e6; }
 body.at #result:not(.res-calib) .res-counts li.roll span { color: #ffb03a; }
 body.at #result:not(.res-calib) .res-counts li.combo span { color: #ff8a3a; }
 /* 記録（カードの下の箱） */
-body.at #result:not(.res-calib) .res-rec { position: absolute; left: calc(48 * var(--u)); top: calc(446 * var(--u)); width: calc(550 * var(--u)); height: calc(196 * var(--u)); --k: calc(12 * var(--u)); --sw: calc(1.5 * var(--u)); --fl: #0e141d; display: flex; flex-direction: column; gap: 0; padding: calc(24 * var(--u)) calc(18 * var(--u)) 0; }
+body.at #result:not(.res-calib) .res-rec { position: absolute; left: calc(48 * var(--u)); top: calc(446 * var(--u)); width: calc(550 * var(--u)); height: calc(196 * var(--u)); --k: calc(12 * var(--u)); --sw: calc(1.5 * var(--u)); display: flex; flex-direction: column; gap: 0; padding: calc(24 * var(--u)) calc(18 * var(--u)) 0; }
 body.at #result:not(.res-calib) .res-rec .rr { flex: none; height: calc(44 * var(--u)); margin-bottom: calc(6 * var(--u)); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(143, 231, 255, 0.15); }
 body.at #result:not(.res-calib) .res-rec .rr.hidden { display: none; }
 body.at #result:not(.res-calib) .res-rec .rr-acc { display: flex; }
@@ -223,96 +266,25 @@ body.at #result:not(.res-calib) .res-rec b { font-size: calc(30 * var(--u)); }
 /* 数え上げる数: 数字は同じ幅の箱の真ん中に（ACS の数字の幅 0.635em） */
 body.at #result #resScore i, body.at #result .res-counts b i { display: inline-block; width: 0.635em; text-align: center; font-style: normal; }
 /* ネームプレート（カードの左下に重ねる） */
+body.at #result:not(.res-calib) .res-plate { display: block; position: absolute; z-index: 2; left: calc(30 * var(--u)); top: calc(626 * var(--u)); --np: calc(var(--u) * 2 / 3); }
 /* 右下: タイミング（横いっぱい）・提案のボタン・もう一度と戻る */
 body.at #result:not(.res-calib) .res-tim { position: absolute; left: calc(646 * var(--u)); top: calc(470 * var(--u)); width: calc(604 * var(--u)); height: calc(138 * var(--u)); --k: calc(10 * var(--u)); --sw: calc(1.5 * var(--u)); padding: calc(14 * var(--u)) calc(18 * var(--u)); }
 body.at #result:not(.res-calib) .res-tim.hidden { display: none; }
 body.at #result:not(.res-calib) .res-tim-h { font-size: calc(15 * var(--u)); }
 body.at #result:not(.res-calib) .res-tbar { height: calc(8 * var(--u)); margin: calc(28 * var(--u)) 0 0; }
 body.at #result:not(.res-calib) .res-tbar small { font-size: calc(13 * var(--u)); }
-body.at #result:not(.res-calib) .res-tbar em { top: calc(36 * var(--u)); font-size: calc(15 * var(--u)); color: #fff; }
+body.at #result:not(.res-calib) .res-tbar em { top: calc(36 * var(--u)); font-size: calc(15 * var(--u)); }
 body.at #result:not(.res-calib) .res-tim .calib { position: absolute; right: calc(18 * var(--u)); top: calc(8 * var(--u)); }
 body.at #result:not(.res-calib) .res-tim .calib button, body.at #result:not(.res-calib) .edgehint button { height: calc(34 * var(--u)); padding: 0 calc(14 * var(--u)); font-size: calc(14 * var(--u)); }
 body.at #result:not(.res-calib) .edgehint { position: absolute; left: calc(646 * var(--u)); top: calc(420 * var(--u)); }
 body.at #result:not(.res-calib) .res-side .buttons { position: absolute; left: calc(646 * var(--u)); top: calc(628 * var(--u)); width: calc(604 * var(--u)); margin: 0; padding: 0; display: grid; grid-template-columns: 1.4fr; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(8 * var(--u)); background: none; box-shadow: none; }
 body.at #result:not(.res-calib) .res-side .buttons button { height: calc(56 * var(--u)); font-size: calc(21 * var(--u)); --k: calc(10 * var(--u)); -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
-
-body.at #playPause { --fl: #0e1a1d; --st: var(--at-edge); --k: 9px; color: #fff; }
-body.at #playPause svg { stroke: #fff; }
-body.at #pauseMenu { font-family: var(--at-font); }
-body.at #pauseMenu button { --fl: #112226; --st: var(--at-edge); color: #fff; font-weight: 400; }
-body.at #pauseMenu button.primary { --fl: linear-gradient(#2fb3d6, #1d97b8); --st: #8fe7ff; }
-body.at #home .hr.on .hr-t { align-items: flex-start; text-align: left; }
-body.at #home .hr.on .hr-x { align-items: flex-start; }
-body.at #home .hr.on .hr-t b { font-size: 22px; }
-body.at #home .hr.on .hr-meta { color: #cfebf2; -webkit-text-stroke: 0; font-weight: 400; }
-body.at #home .hr.on .hr-cs { justify-content: flex-start; }
-/* 1 曲ずつ送る: 指で一覧を流さない（home.ts の bindStepScroll） */
-body.at #home .home-list:not(.picking) { overflow-y: hidden; touch-action: none; }
-body.at #home .hr.on .hc { background: rgba(4,12,14,0.55) !important; color: var(--cc) !important; box-shadow: inset 0 0 0 1.5px var(--cc) !important; border-radius: 0; clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); font-weight: 400; }
-body.at #home .hr.on .hc b { color: #fff; font-weight: 400; }
-body.at #home, body.at #result, body.at #homeDiff, body.at #pauseMenu { --fd: var(--at-font); --ff: var(--at-font); }
-
-/* ---------- ライト／ダーク（水・白・黒）: 板とボタンは白（ダークは黒）、字と縁は黒（ダークは白）、決定と選択は水色 ---------- */
-body.at #home, body.at #result, body.at .at-mode { background-color: var(--ac-base); }
-body.at .at-sq, body.at .at-btns button, body.at #home .home-mh button, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button:not(.hdf-go), body.at #homeDiff .hdf-acts button, body.at #result button:not(.primary), body.at #pauseMenu button:not(.primary), body.at #playPause,
-body.at .at-card:not(.big), body.at #home .hr:not(.on), body.at #home .hfb-add, body.at #homeDiff .hdf-card:not(.on) { --fl: var(--ac-card); --st: var(--ac-edge); color: var(--ac-ink) !important; }
-body.at .at-pl, body.at #home .cst, body.at #homeDiff .hdf-box, body.at #result .res-rec, body.at #result .res-tim, body.at #result:not(.res-calib) .res-card { --fl: var(--ac-panel); --st: var(--ac-edge); color: var(--ac-ink); }
-body.at .at-card.big, body.at #home .hr.on, body.at #home .hfb.on, body.at #homeDiff .hdf-foot .hdf-go, body.at #result button.primary, body.at #pauseMenu button.primary { --fl: linear-gradient(#45c3e6, #1f97bd); --st: var(--ac-edge); color: #fff !important; }
-/* 板の上の字・アイコン */
-body.at .at-sq svg, body.at .at-btns svg, body.at #home .at-back svg, body.at #playPause svg { stroke: currentColor; }
-body.at .at-card:not(.big) svg { color: var(--ac-icon); }
-body.at .at-card::after { background: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.07) 0 2px, transparent 2px 14px); }
-body.at .at-pl small { color: var(--ac-sub); }
-body.at .at-crowns { color: var(--ac-ink); }
-body.at:not(.at-dark) .at-logo img { filter: drop-shadow(0 2px 3px rgba(10, 13, 15, 0.45)); }
-body.at:not(.at-dark) .cr-clear { --crc: #93a3ab; }
-/* すりガラス: 板の後ろの背景をぼかす */
-body.at .at-sq, body.at .at-card, body.at .at-btns button, body.at .at-pl, body.at #home .cst, body.at #home .home-mh button, body.at #home .hr,
-body.at #homeDiff .hdf-box, body.at #homeDiff .hdf-card, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button,
-body.at #result .res-card, body.at #result button, body.at #result .res-rec, body.at #result .res-tim { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-body.at:not(.at-dark) .crn.cr-clear { background: linear-gradient(#c9d4da, #7f9099); }
-body.at #result:not(.res-calib) .res-rec, body.at #result:not(.res-calib) .res-tim { --fl: var(--ac-panel); --st: var(--ac-edge); }
-body.at #home .home-mh, body.at #home .home-mh b, body.at #home .home-mh span, body.at #home .home-mh small { color: var(--ac-ink) !important; opacity: 1; }
-body.at #home .home-mh button svg { stroke: currentColor; }
-body.at #home .cst, body.at #home .cst * { color: var(--ac-ink); }
-body.at #home .hr:not(.on) .hr-t b, body.at #home .hr:not(.on) .hr-n, body.at #home .hr:not(.on) svg { color: var(--ac-ink); }
-body.at #home .hr:not(.on) .hr-t small, body.at #home .hr:not(.on) .hr-bpm, body.at #home .hr:not(.on) .hr-meta { color: var(--ac-sub); }
-body.at #home .hfb-add { --st: var(--ac-edge); }
-body.at #homeDiff .hdf-card:not(.on) span, body.at #homeDiff .hdf-card:not(.on) b, body.at #homeDiff .hdf-card:not(.on) i { color: var(--ac-ink); }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [fill="#fff"] { fill: #0a0d0f; }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [fill="rgba(255,255,255,0.3)"] { fill: rgba(10, 13, 15, 0.22); }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [stroke="#fff"] { stroke: #0a0d0f; }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i { background: rgba(10, 13, 15, 0.16); }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i.on { background: #0a0d0f; }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i.red { background: #ff3b3b; }
-/* 選んだ難易度のカード: 暗い色へ沈めず、明るい色 → 難易度の色 → 少し暗い色にする */
-body.at #homeDiff .hdf-card[data-dcourse="Easy"] { --cv: #ff6b3d; }
-body.at #homeDiff .hdf-card[data-dcourse="Normal"] { --cv: #86cf2c; }
-body.at #homeDiff .hdf-card[data-dcourse="Hard"] { --cv: #12b5a6; }
-body.at #homeDiff .hdf-card[data-dcourse="Oni"] { --cv: #ec2f8c; }
-body.at #homeDiff .hdf-card[data-dcourse="Edit"] { --cv: #8b4ff2; }
-body.at #homeDiff .hdf-card.on { --fl: linear-gradient(170deg, color-mix(in srgb, var(--cv, var(--cc)) 62%, #fff) 0%, var(--cv, var(--cc)) 42%, color-mix(in srgb, var(--cv, var(--cc)) 80%, #000) 100%); }
-body.at #homeDiff .hdf-side button svg, body.at #homeDiff .hdf-acts button svg, body.at #homeDiff .hdf-foot button svg { stroke: currentColor; color: var(--ac-ink); }
-body.at #homeDiff .hdf-foot, body.at #homeDiff .hdf-foot span, body.at #homeDiff .hdf-opt { color: var(--ac-ink); }
-/* 背景の上にじかに出る字: 白い字＋黒い縁＋黒い影（ライト・ダーク共通） */
-body.at #home .home-mh #homePath, body.at #home .home-mh #homePath *, body.at #home .home-mh #homeCount, body.at .at-crowns b, body.at #homeDiff span.hdf-opt {
-  color: #fff !important; -webkit-text-stroke: 3px #0a0d0f; paint-order: stroke fill;
-  text-shadow: 0 2px 3px rgba(10, 13, 15, 0.55), 0 0 5px rgba(10, 13, 15, 0.55);
-}
-body.at #homeDiff span.hdf-opt button { -webkit-text-stroke: 0; text-shadow: none; color: var(--ac-ink) !important; }
-/* リザルト: 上の帯は黒、カードの中の字は黒（ダークは白） */
-body.at #result:not(.res-calib) .res-top { background: #0a0d0f; }
-body.at #result:not(.res-calib) .res-stage { background: #0a0d0f; color: #fff; }
-body.at #result .res-counts li b, body.at #result .res-rec b, body.at #result .res-tbar em { color: var(--ac-ink) !important; }
-body.at #result:not(.res-calib) .res-counts li { background: var(--ac-row1) !important; }
-body.at #result:not(.res-calib) .res-counts li:nth-child(2n) { background: var(--ac-row2) !important; }
-body.at #result .res-rec small, body.at #result .res-tim-h, body.at #result .res-tbar small { color: var(--ac-sub); }
 body.at #result:not(.res-calib) .res-side .buttons button:not(.primary) { -webkit-text-stroke: 0; }
-body.at #result:not(.res-calib) .res-gauge { background: #0a0d0f; }
-body.at #result:not(.res-calib) .res-card::after { background: var(--ac-panel); }
-body.at #result:not(.res-calib) .res-course::before { background: var(--ac-card); }
-body.at #result:not(.res-calib) .res-course s { background: var(--ac-row2); }
-body.at #result:not(.res-calib) .res-course em { color: var(--ac-ink); }
+
+/* ---------- ポーズ ---------- */
+body.at #playPause { --k: 9px; }
+body.at #pauseMenu { font-family: var(--at-font); }
+body.at #pauseMenu button { font-weight: 400; }
 
 /* ---------- ネームプレート（ui/atelierPlate.ts の plateHtml。--np = 幅の 330 分の 1。ダークでも白い板） ---------- */
 .atnp { position: relative; display: block; width: calc(330 * var(--np)); height: calc(81 * var(--np)); flex: none; font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; }
@@ -328,37 +300,39 @@ body.at #result:not(.res-calib) .res-course em { color: var(--ac-ink); }
 .atnp em > span { position: relative; }
 .atnp em .gold { background: linear-gradient(#fff3b0, #e0a520); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .atnp u { left: 0; top: calc(3 * var(--np)); width: calc(68 * var(--np)); bottom: calc(3 * var(--np)); display: grid; place-items: center; text-decoration: none; font-size: calc(27 * var(--np)); color: #fff; background: linear-gradient(#f0503c, #a8221a); --k: calc(11 * var(--np)); clip-path: polygon(var(--k) 0, 100% 0, 100% 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
-body.at #home .at-plate { --np: 0.6px; }
 body.at .at-top { --np: 0.56px; }
-body.at #result:not(.res-calib) .res-plate { display: block; position: absolute; z-index: 2; left: calc(30 * var(--u)); top: calc(626 * var(--u)); --np: calc(var(--u) * 2 / 3); }
 
-/* ---------- エディタとシート（案B: 右の列と下の道具を青い帯に） ---------- */
-/* B: 青い帯（右の列と下の道具を青と黒の帯にする） */
+/* ---------- エディタとシート（右の列と下の道具を青い帯に） ---------- */
 body.at #app { --bg: #0a1316; --panel: #0e1a1d; --btn: #0f262c; --accent: #2aadd0; --accent-hi: #8fe7ff; }
-body.at .side { background: linear-gradient(#239dbd, #126075) !important; border-left: calc(3px * var(--at-ew)) solid var(--at-edge) !important; box-shadow: none !important; }
+body.at .side { background: linear-gradient(#239dbd, #126075); border-left: calc(3px * var(--at-ew)) solid var(--at-edge); box-shadow: none; }
 body.at .side svg { stroke: #fff; }
-body.at .tools::before { background: linear-gradient(#126075, #0b3a47) !important; }
-body.at .tool { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at .tool::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0b2026; width:auto; height:auto; display:block; }
-body.at .tool.active { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at .tool.active::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #f4fdff; width:auto; height:auto; display:block; }
+body.at .tools::before { background: linear-gradient(#126075, #0b3a47); }
+/* 小さな角切りのボタン（外を縁の色で塗り、::before で中を塗る。--in = 中の色） */
+body.at .tool, body.at .tool.active, body.at #zoomCtl button, body.at #sheet .sheet-body button, body.at #sheet .sheet-body button.on, body.at #sheet .sheet-body button.primary {
+  position: relative; isolation: isolate; --k: 6px;
+  clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
+  background: var(--at-edge); border: 0; border-radius: 0; box-shadow: none;
+}
+body.at .tool::before, body.at .tool.active::before, body.at #zoomCtl button::before, body.at #sheet .sheet-body button::before, body.at #sheet .sheet-body button.on::before, body.at #sheet .sheet-body button.primary::before {
+  content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px);
+  clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
+  background: var(--in); width: auto; height: auto; display: block;
+}
+body.at .tool, body.at #zoomCtl button { --in: #0b2026; }
+body.at .tool.active { --in: #f4fdff; }
+body.at #sheet .sheet-body button { --in: #0f262c; }
+body.at #sheet .sheet-body button.on, body.at #sheet .sheet-body button.primary { --in: linear-gradient(#2fb3d6, #1d97b8); }
 body.at .tool.active svg { filter: drop-shadow(0 0 0 #000); }
-body.at #zoomCtl button { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at #zoomCtl button::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0b2026; width:auto; height:auto; display:block; }
 
 body.at #sheet { background: rgba(3,8,9,0.6); }
-body.at #sheet .sheet-panel { position: relative; isolation: isolate; --k:0px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.at #sheet .sheet-panel { position: relative; isolation: isolate; --k:0px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge); border: 0; border-radius: 0; box-shadow: none; }
 body.at #sheet .sheet-panel::before { content: ''; position: absolute; inset: 3px; z-index: -1; --k: calc(0px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0d1c20; width:auto; height:auto; display:block; }
 body.at #sheet .sheet-head { background: linear-gradient(#239dbd, #16728a); }
-body.at #sheet .sheet-body button { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at #sheet .sheet-body button::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: #0f262c; width:auto; height:auto; display:block; }
-body.at #sheet .sheet-body button.on, body.at #sheet .sheet-body button.primary { position: relative; isolation: isolate; --k:6px; clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-body.at #sheet .sheet-body button.on::before, body.at #sheet .sheet-body button.primary::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: calc(6px - 1px); clip-path: polygon(var(--k,8px) 0, calc(100% - var(--k,8px)) 0, 100% var(--k,8px), 100% calc(100% - var(--k,8px)), calc(100% - var(--k,8px)) 100%, var(--k,8px) 100%, 0 calc(100% - var(--k,8px)), 0 var(--k,8px)); background: linear-gradient(#2fb3d6, #1d97b8); width:auto; height:auto; display:block; }
 
 body.at #app, body.at #sheet { font-family: var(--at-font); --fd: var(--at-font); --ff: var(--at-font); }
 body.at #sheet input { -webkit-text-stroke: 0; }
 
 body.at #menuPanel { background: #0d1c20; border-left: calc(3px * var(--at-ew)) solid var(--at-edge); }
-body.at #menuPanel button, body.at #pauseMenu .pause-tabs button { --k: 6px; position: relative; isolation: isolate; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: var(--at-edge) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.at #menuPanel button { --k: 6px; position: relative; isolation: isolate; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: var(--at-edge); border: 0; border-radius: 0; box-shadow: none; }
 body.at #menuPanel button::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: 5px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: #0f262c; }
 body.at #menuPanel button.primary::before, body.at #menuPanel button.on::before { background: linear-gradient(#2fb3d6, #1d97b8); }

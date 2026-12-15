@@ -3321,7 +3321,6 @@ body:has(#home:not(.hidden)):not(:has(#homeDiff.on)) .toast.show { transform: tr
 .olr-slot { position: relative; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 3px 6px; overflow: hidden; cursor: default; border-radius: 8px; background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(255, 255, 255, 0.08); }
 .olr-slot.me { border-color: #e0503a; background: rgba(0, 0, 0, 0.35); }
 .olr-slot.empty { justify-content: center; color: rgba(255, 255, 255, 0.45); font-size: 16px; }
-.olr-plate { flex: none; height: min(40px, 100%); width: auto; max-width: 62%; object-fit: contain; object-position: left center; }
 .olr-name { flex: none; max-width: 45%; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .olr-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .olr-slot[data-ol] { cursor: pointer; }
