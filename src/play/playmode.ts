@@ -6,7 +6,6 @@ import { CLEAR_LINE, Game, WINDOW } from '../engine/game';
 import { bindInput, resetTouchStats, touchStats } from '../input';
 import { Renderer, type Opponent } from '../render/renderer';
 import { GlBlur } from './glblur';
-import { loadTndeFonts, TndeSkin } from '../render/tnde';
 import type { PlateStyle, SkinNeed } from '../render/frame';
 import { AtelierSkin, drawModRow, preloadAtelier } from '../render/atelier';
 import { applyMods } from '../chart/mods';
@@ -16,7 +15,6 @@ import { blurRGBA } from './boxblur';
 import { suggestDonWidth, zoneSamples } from './zone';
 import { buildAutoEvents, type AutoEvent } from './auto';
 import { Broadcast, type PlayInfo } from './broadcast';
-import { TndeOverlay } from './tndeflow';
 
 /** Expo Go のアプリ（expo/App.js）の中で動いているか */
 /**
@@ -96,8 +94,8 @@ export interface PlaySettings {
   fps60?: boolean;
   /** コマが落ちるときは、絵の細かさを自動で下げる */
   autoRes?: boolean;
-  /** プレイ画面の絵: いつもの / TNDE スキン */
-  skin?: 'std' | 'tnde';
+  /** プレイ画面の絵: アトリエ */
+  skin?: 'std';
   /** プロフィール（ネームプレートの名前・称号・段位） */
   profile?: PlateStyle & { name: string; title: string };
   /** タッチ用の太鼓を半透明で表示する（false で隠す。隠しても叩ける） */
@@ -322,7 +320,6 @@ export class PlayMode {
     // 終わりの帯は、音源と譜面がどちらも終わってから
     this.cur = { course, info, endAt, clicks: [], fxAt: this.endFxTime(lastTime, course.endTime), tailEnd };
     this.endWall = 0;
-    this.fadeAt = 0;
     this.timeFloor = -Infinity;
     this.runLoop();
   }
@@ -373,7 +370,6 @@ export class PlayMode {
 
   /** プレイ画面を閉じる（結果画面は出さない） */
   private leaveScreen() {
-    this.closeTnde();
     this.stopVideo();
     this.bc.hide();
     this.root.classList.add('hidden');
@@ -512,10 +508,6 @@ export class PlayMode {
     resetTouchStats();
     this.game = game;
 
-    // 選曲画面で先に閉じ始めた幕（beginLoading）があれば、それをそのまま使う
-    const early = this.early;
-    this.early = null;
-    if (!early) this.closeTnde();
     this.renderer.prevBest = this.auto || clicks || fromTime > 0 ? null : this.bestScore();
     // スキンの読み込みは 8 秒まで待つ（読み込めない絵があっても遊べるように）
     // 譜面に風船・ゴーゴーが無ければ、その動きの絵は読まない（メモリを抑える）
@@ -527,19 +519,6 @@ export class PlayMode {
       balloonAt: (firstBalloon?.time ?? Infinity) - fromTime, gogoAt: (firstGogo?.[0] ?? Infinity) - fromTime,
     };
     const prep = Promise.race([this.applySkin(info.title, need).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]);
-    // TNDE スキンで曲の最初から遊ぶとき: 本家と同じ読み込み画面（幕が閉じて曲名 → 用意ができたら幕が開く）
-    let curtain: { open(): Promise<void> } | null = null;
-    if (early) {
-      early.ready(prep);
-      curtain = await early.curtain;
-    } else if (this.settings.skin === 'tnde' && this.tnde && !clicks && fromTime <= 0 && !cmp) {
-      const sk = this.tnde;
-      const ok = await Promise.race([sk.needScreen('load').then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 1500))]);
-      if (ok) {
-        this.audio.playUi('tnde:decide');
-        curtain = await this.overlay.loading(sk, info.title, info.sub, prep, undefined, info.jacket);
-      }
-    }
     // スキンの用意ができて最初のコマを描くまでは、ゲーム画面を隠しておく（前のコマやいつもの見た目が一瞬見えないように）
     this.canvasEl.style.visibility = 'hidden';
     forgetRects();
@@ -567,7 +546,6 @@ export class PlayMode {
     postNative({ type: 'play', active: true });
     await this.audio.startAt(from - 2, 1);
     for (const t of clicks ?? []) this.audio.scheduleTick(t);
-    if (curtain) void curtain.open().then(() => this.tnde?.dropScreen('load'));
 
     const lastTime = Math.max(from, ...notes.filter((n) => !n.dummy).map((n) => n.endTime ?? n.time));
     // 音源があるときは、音源が完全に終わってから 1 秒後に終える。ないときは最後の音符の 2 秒後
@@ -581,11 +559,9 @@ export class PlayMode {
     this.soundIdx = 0;
     this.perf = { frames: 0, work: 0, workMax: 0, gapMax: 0, slow: 0, last: 0 };
     // 終わりの帯は、音源と譜面がどちらも終わってから
-    // TNDE スキン: 本家と同じく、最後の音符を叩き終えたらすぐ演出を出す
     const fxAt = this.calibrating ? lastTime + 0.4 : this.endFxTime(lastTime, course.endTime);
     this.cur = { course, info, endAt, clicks: clicks ?? [], fxAt, tailEnd };
     this.endWall = 0;
-    this.fadeAt = 0;
     this.timeFloor = -Infinity;
     this.runLoop();
   }
@@ -701,36 +677,12 @@ export class PlayMode {
         const fc = st.bad === 0 && game.totalHitNotes > 0;
         const kind = fc && st.ok === 0 ? 'allgood' : fc ? 'fc' : st.gauge >= CLEAR_LINE ? 'clear' : 'fail';
         this.endHold = this.renderer.showEnd(kind, (this.cur?.tailEnd ?? 0) > 0);
-        // TNDE スキン: 「クリア成功！」「フルコンボだドン！」などの声
-        if (this.renderer.skinEnd(kind)) this.audio.playUi(`tnde:${kind}`);
         // アトリエ: 板が開く瞬間（0.35 秒）にジングルのいちばん大きい所（頭から 0.15 秒）が来るように鳴らす。Failed... は鳴らさない
-        else if (this.renderer.atelierEnd && kind !== 'fail') setTimeout(() => this.audio.playUi('at-end'), 200);
+        if (this.renderer.atelierEnd && kind !== 'fail') setTimeout(() => this.audio.playUi('at-end'), 200);
       }
       // 帯を出したら、曲が終わっても帯を見せきってから結果へ
       // 演出を出す前に曲が終わっても、演出を見せてから結果へ（演出の時刻より前には終えない）
       if (this.endWall ? performance.now() - this.endWall > this.endHold && now > (this.cur?.tailEnd ?? 0) + 1 : now > endAt && (this.calibrating || this.spectating || now > (this.cur?.fxAt ?? 0))) {
-        // TNDE スキン: 本家と同じく、1.5 秒かけて暗くしてからリザルトへ
-        if (this.tndeResult() && this.endWall) {
-          if (!this.fadeAt) {
-            this.fadeAt = performance.now();
-            this.overlay.fadeOut(1500);
-            this.resReady = false;
-            this.resLoad = false;
-          }
-          const el = performance.now() - this.fadeAt;
-          // ほぼ暗くなったら、プレイの絵を手放してからリザルトの絵を読む（両方を一度に持つと iPhone はメモリが足りずに落ちる）
-          if (el >= 1400 && !this.resLoad) {
-            this.resLoad = true;
-            const sk = this.tnde!;
-            sk.release(true);
-            void sk.needScreen('res').then(() => { this.resReady = true; });
-          }
-          // 読み込めるまで暗いまま待つ（8 秒まで）
-          if (el < 1500 || (!this.resReady && el < 8000)) {
-            this.raf = requestAnimationFrame(loop);
-            return;
-          }
-        }
         this.finish();
         return;
       }
@@ -790,121 +742,28 @@ export class PlayMode {
   }
 
   /** 設定（ハイスピード・ドンの幅・太鼓の表示など）を今のプレイに反映する */
-  /** TNDE スキン（初めて使うときに読み込む） */
-  private tnde: TndeSkin | null = null;
-  /** TNDE スキンの読み込み画面・リザルト画面を描く所 */
-  private overlay = new TndeOverlay();
-  /** リザルトの曲 */
-  private resBgm: { stop(): void } | null = null;
-  private resBgmTimer = 0;
-  /** 終わりの暗転を始めた時刻（performance.now()。0 = まだ） */
-  private fadeAt = 0;
-  /** リザルトの絵を読み始めたか・読み終えたか */
-  private resLoad = false;
-  private resReady = false;
-  /** 選曲画面で決めてすぐに閉じ始めた読み込み画面の幕（start で受け取る） */
-  private early: { curtain: Promise<{ open(): Promise<void> }>; ready(p: Promise<unknown>): void } | null = null;
-  /**
-   * TNDE スキン: 選曲画面で曲を決めたらすぐに読み込み画面の幕を閉じ始める（音源などを読み込む間、
-   * 後ろのエディタや前の画面が見えないように）。続けて start を呼ぶ。呼ばなかったときは cancelLoading で消す
-   */
-  async beginLoading(info: { title: string; sub?: string; jacket?: string }) {
-    if (this.settings.skin !== 'tnde') return false;
-    const sk = await this.tndeSkin();
-    if (!sk) return false;
-    const ok = await Promise.race([sk.needScreen('load').then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 6000))]);
-    if (!ok) return false;
-    this.closeTnde();
-    // （「さあ始まるドン！」の声は、曲えらびで決めたときに鳴らしている）
-    let done!: (p: Promise<unknown>) => void;
-    const ready = new Promise<unknown>((r) => { done = (p) => r(p); });
-    this.early = { curtain: this.overlay.loading(sk, info.title, info.sub, ready, undefined, info.jacket), ready: done };
-    return true;
-  }
-  cancelLoading() {
-    if (!this.early) return;
-    this.early.ready(Promise.resolve());
-    this.early = null;
-    this.closeTnde();
-  }
-  /** 読み込み画面・リザルト画面を消す（曲も止める） */
-  closeTnde() {
-    this.overlay.hide();
-    clearTimeout(this.resBgmTimer);
-    this.resBgm?.stop();
-    this.resBgm = null;
-    this.tnde?.dropScreen('res');
-  }
-  /** TNDE スキンのリザルト画面を出すか */
-  private tndeResult() {
-    return !!this.tnde && this.renderer.skin === this.tnde && this.settings.skin === 'tnde' && !this.calibrating && !this.spectating && !this.online;
-  }
-  private tndeLoad: Promise<void> | null = null;
   /** スキンの用意ができてから最初のコマを描くまで（ゲーム画面を隠しておく） */
   private firstFrame = false;
-  /** 設定のスキンを渡す。まだ読み込んでいなければ読み込み、読み込めたら描き直す */
-  /** TNDE スキン（読み込んでから。スキンが TNDE でなければ null） */
-  async tndeSkin() {
-    await this.applySkin().catch(() => {});
-    return this.settings.skin === 'tnde' ? this.tnde : null;
-  }
-  /** スキン（アトリエでも TNDE でも。エディタの見本に使う） */
+  /** アトリエ スキン（絵は読み込まずに図形で描く） */
+  private atelier = new AtelierSkin();
+  /** スキン（エディタの見本に使う） */
   async anySkin() {
     await this.applySkin().catch(() => {});
-    return this.settings.skin === 'tnde' ? this.tnde : this.atelier;
+    return this.atelier;
   }
   /** アプリを開いたときに、スキンの絵（曲で変わらないもの）を裏で読み込み始める */
   preloadSkin() {
     void this.applySkin().catch(() => {});
   }
 
-  /** TNDE スキンの声・リザルトの音（アトリエでは使わないので読まない。iPhone のメモリを抑える） */
-  private tndeSounds = false;
-  private loadTndeSounds() {
-    if (this.tndeSounds) return;
-    this.tndeSounds = true;
-    for (const [k, f] of [['clear', 'clear'], ['fc', 'fc'], ['allgood', 'dfc']]) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${f}.ogg`, true);
-    // 読み込み画面・リザルト画面の音（声は曲と同じくらいの大きさに）
-    for (const k of ['decide', 'resGauge', 'resPom', 'rankIn', 'crownClear', 'crownFc', 'crownDfc', 'best']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`, 'se');
-    for (const k of ['resIn', 'resBgm']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`);
-    for (const k of ['resClear', 'resFailed']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`, true);
-  }
-
-  /** アトリエ スキン（絵は読み込まずに図形で描く） */
-  private atelier = new AtelierSkin();
-  private atelierFonts: Promise<void> | null = null;
-
   private applySkin(title?: string, need?: SkinNeed) {
     const R = this.renderer;
-    if (this.settings.skin !== 'tnde') {
-      preloadAtelier();
-      this.atelierFonts ??= loadTndeFonts('skins/tnde/');
-      return this.atelierFonts.then(() => {
-        if (R.skin !== this.atelier) {
-          if (R.skin) this.atelier.dropCaches();
-          R.skin = this.atelier;
-          R.resize();
-        }
-        return title === undefined ? undefined : this.atelier.prepare(title, need);
-      });
+    preloadAtelier();
+    if (R.skin !== this.atelier) {
+      R.skin = this.atelier;
+      R.resize();
     }
-    // 曲ごとに使う背景・踊り子の絵だけを読み込んでおく（ほかは手放す。iPhone は絵のメモリが足りないと描くたびに読み直して重くなる）
-    if (this.tnde) {
-      if (R.skin !== this.tnde) this.tnde.dropCaches();
-      this.loadTndeSounds();
-      R.skin = this.tnde;
-      return title === undefined ? Promise.resolve() : this.tnde.prepare(title, need);
-    }
-    this.tndeLoad ??= TndeSkin.load('skins/tnde/', title).then(
-      (s) => {
-        this.tnde = s;
-        this.loadTndeSounds();
-        if (this.settings.skin === 'tnde') R.skin = s;
-        R.resize();
-      },
-      () => { this.tndeLoad = null; },
-    );
-    return this.tndeLoad.then(() => (title !== undefined ? this.tnde?.prepare(title, need) : undefined));
+    return title === undefined ? Promise.resolve() : this.atelier.prepare(title, need);
   }
 
   /** プロフィールをネームプレートに */
@@ -1763,64 +1622,7 @@ export class PlayMode {
       }
     }
     this.result.querySelector('dl')!.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-    if (this.tndeResult() && this.showTndeResult(g, acc)) return;
     this.showResultCard(g, acc);
-  }
-
-  /** TNDE スキンのリザルト画面（絵が読み込めていなければ false: いつもの結果を出す） */
-  private showTndeResult(g: Game, acc: number) {
-    const sk = this.tnde!;
-    if (!sk.pic('res/Panel3') || !sk.pic('res/Bg0')) return false;
-    const s = g.stats;
-    const info = this.cur?.info ?? { title: '', course: '', level: 0 };
-    const fc = s.bad === 0 && g.totalHitNotes > 0;
-    const allGood = fc && s.ok === 0;
-    const rec = this.showResultCard(g, acc, undefined, false);
-    const pf = this.settings.profile;
-    const COURSE: Record<string, number> = { Easy: 0, Normal: 1, Hard: 2, Oni: 3, Edit: 4 };
-    this.audio.stop();
-    // 曲: 始まりの音 → くり返しの曲
-    const intro = this.audio.playUi('tnde:resIn');
-    this.resBgmTimer = window.setTimeout(() => { this.resBgm = this.audio.playUi('tnde:resBgm', true); }, (intro?.duration ?? 0) * 1000);
-    const back = document.getElementById('back');
-    this.overlay.showResult(
-      sk,
-      {
-        title: info.title,
-        stage: info.stage ?? 1,
-        course: COURSE[info.course] ?? 3,
-        score: s.score,
-        good: s.good,
-        ok: s.ok,
-        bad: s.bad,
-        rolls: s.rolls,
-        maxCombo: s.maxCombo,
-        gauge: Math.max(0, Math.min(100, s.gauge)),
-        clearLine: CLEAR_LINE,
-        crown: allGood ? 'dfc' : fc ? 'fc' : s.gauge >= CLEAR_LINE ? 'clear' : 'none',
-        best: rec?.best ? Math.max(0, rec.diff ?? 0) : null,
-        plate: { name: pf?.name || 'プレイヤー', title: pf?.title ?? '', profile: pf ? { ...pf } : undefined },
-        mods: this.renderer.mods,
-      },
-      (n) => this.audio.playUi(`tnde:${n}`),
-      [
-        ['もう一度', () => { this.closeTnde(); document.getElementById('retry')?.click(); }],
-        // （リザルトの絵は、戻る先の画面が出るまで残す。曲えらびへ戻るときに後ろのエディタが一瞬見えないように）
-        [back?.textContent || 'エディタへ', () => { back?.click(); }],
-      ],
-      {
-        acc: this.auto ? undefined : `${acc.toFixed(2)}%`,
-        tim: this.auto ? null : timingSpan([...g.deltas, ...g.outside]),
-        don: this.suggestedDonWidth == null ? null : {
-          label: document.getElementById('growFace')?.textContent ?? '',
-          act: () => document.getElementById('growFace')?.click(),
-        },
-      },
-    );
-    // リザルトの間は、プレイの絵（どんちゃん・背景など）を手放す（リザルトの絵と合わせるとメモリが足りなくなる）。
-    // もう一度遊ぶときは、読み込み画面の間に読み直す
-    sk.release(true);
-    return true;
   }
 
   /**
@@ -1888,7 +1690,7 @@ export class PlayMode {
   }
 
   /** 結果のカード（スコア・良可不可・王冠など）を出して、数を数え上げる */
-  private showResultCard(g: Game, acc: number, given?: ReturnType<PlayMode['onFinished']>, show = true) {
+  private showResultCard(g: Game, acc: number) {
     const R = this.result;
     const s = g.stats;
     const info = this.cur?.info ?? { title: '', course: '', level: 0 };
@@ -1903,7 +1705,7 @@ export class PlayMode {
     R.classList.remove('res-calib', 'go', 'counting', 'r-best', 'r-allgood', 'r-fc', 'r-clear', 'r-fail');
     R.classList.add(`r-${rank}`);
     // 自己ベストを更新したときだけ印を出す（はじめて遊んだときは出さない）
-    const rec = given !== undefined ? given : this.auto ? null : this.onFinished({ score: s.score, crown: rank });
+    const rec = this.auto ? null : this.onFinished({ score: s.score, crown: rank });
     if (rec?.best) R.classList.add('r-best');
     // 記録: 自己ベストとの差（はじめてのときは出さない）・精度（オートでは出さない）・プレイ回数
     R.querySelector('.res-rec')!.classList.remove('hidden');
@@ -1957,7 +1759,6 @@ export class PlayMode {
     const targets: [HTMLElement, number][] = [[R.querySelector<HTMLElement>('#resScore')!, s.score]];
     for (const k of ['good', 'ok', 'bad', 'rolls', 'maxCombo'] as const) targets.push([R.querySelector<HTMLElement>(`[data-c="${k}"]`)!, s[k]]);
     for (const [el] of targets) setNum(el, '0');
-    if (!show) return rec;
     R.classList.remove('hidden');
     this.audio.playUi('result');
     // 数え上げ（0.35 秒後から 0.8 秒かけて）→ 背景が明るくなり、王冠と吹き出しが出る（CSS）
@@ -2031,17 +1832,13 @@ export class PlayMode {
     return this.calibrating;
   }
 
-  /** keepScreen: 読み込み・リザルトの画面は残す（次の画面が出てから closeTnde で消す） */
-  close(keepScreen = false) {
+  close() {
     // 途中でやめたときは結果も記録も出さずに止める（最後まで遊んだときは finish 済み）
     if (this.active && !this.online) this.stopQuietly();
     else this.finish();
     this.root.classList.add('hidden');
     document.body.classList.remove('playing');
     this.result.classList.add('hidden');
-    if (!keepScreen) this.closeTnde();
-    // プレイの絵（曲ごとの背景など）を手放す。選曲画面の絵と合わせてメモリが足りなくならないように
-    this.tnde?.release();
     this.onExit();
   }
 }
@@ -2058,21 +1855,3 @@ function setNum(el: HTMLElement, s: string) {
   }));
 }
 
-/** タイミングのバー（TNDE のリザルト）: 外れ値を除いた遅れ・早い所と平均を 0〜100%（50 がちょうど）で。少ないときは null */
-function timingSpan(raw: number[]) {
-  const v = raw.filter((d) => Math.abs(d) < 0.3).sort((a, b) => a - b);
-  if (v.length < 8) return null;
-  const q = (p: number) => v[Math.round(p * (v.length - 1))];
-  const q1 = q(0.25), q3 = q(0.75), iqr = q3 - q1;
-  const ok = v.filter((d) => d >= q1 - 1.5 * iqr && d <= q3 + 1.5 * iqr);
-  const early = ok[0], late = ok[ok.length - 1];
-  const mean = ok.reduce((a, b) => a + b, 0) / ok.length;
-  const range = Math.max(0.03, Math.max(Math.abs(early), Math.abs(late)) * 1.25);
-  const x = (d: number) => 50 - (d / range) * 50;
-  const L = x(late), E = x(early);
-  return {
-    late: L < Math.min(E, 50) ? [L, Math.min(E, 50)] as [number, number] : null,
-    early: Math.max(L, 50) < E ? [Math.max(L, 50), E] as [number, number] : null,
-    mean: x(mean),
-  };
-}

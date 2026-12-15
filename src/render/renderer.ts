@@ -4,11 +4,8 @@ import { jposRange, plainScroll, VisibleIndex } from './visible';
 import { CLEAR_LINE, type Game, type HitKind, type Judge, type JudgeEvent, type NoteState } from '../engine/game';
 import { starSlots, STAR_RED } from '../chart/stars';
 import { drawEndFx, END_HOLD, type EndKind } from './endfx';
-/** TNDE スキンが自分で演出する終わり方 */
-const TNDE_END = new Set<string>(['clear', 'fc', 'allgood']);
 import { pixelRatio } from '../orient';
-import type { TndeSkin } from './tnde';
-import { AtelierSkin } from './atelier';
+import type { AtelierSkin } from './atelier';
 import { TW, TH, type PlayInfo, type PlateStyle, type PlayMods } from './frame';
 import { BIG_SCALE, clearTextCache, drawCachedText, drawAny, drawBalloon, drawNoteHead, isBig, outlinedText } from './notes';
 
@@ -195,7 +192,7 @@ export class Renderer {
   speed = 1;
   /** 演奏オプションのドロン: 自分のレーンの音符を描かない（下の文字は出す） */
   doron = false;
-  /** 演奏オプション（TNDE スキンは印を出す） */
+  /** 演奏オプション（スキンは印を出す） */
   mods: PlayMods | null = null;
   /** タッチ用: 中央のドンの帯の幅（画面の幅に対する割合） */
   donWidth = 0.6;
@@ -260,7 +257,7 @@ export class Renderer {
   private bandTile: HTMLCanvasElement | null = null;
   /** 動かない背景（上の模様・下の背景・帯）を前もって描いておいたもの */
   private bg: HTMLCanvasElement | null = null;
-  /** 背景の canvas が真っ黒（#000）だけか（TNDE スキンで、後ろに何も出さないとき。後ろの .play も黒なので隠してよい） */
+  /** 背景の canvas が真っ黒（#000）だけか（スキンで、後ろに何も出さないとき。後ろの .play も黒なので隠してよい） */
   private bgBlack = false;
   /** 背景の canvas を画面に出しているか */
   private bgShown = true;
@@ -298,7 +295,7 @@ export class Renderer {
     const w = this.canvas.clientWidth || window.innerWidth;
     const h = this.canvas.clientHeight || window.innerHeight;
     this.dpr = Math.min(this.opponents.length ? 2 : 3, this.dprCap, pixelRatio());
-    // （TNDE スキンでも、字（曲名・ジャンル・ネームプレート）がぼやけないように、端末の細かさのまま描く。重いときは自動調整で下げる）
+    // （スキンでも、字（曲名・ジャンル・ネームプレート）がぼやけないように、端末の細かさのまま描く。重いときは自動調整で下げる）
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
 
@@ -372,19 +369,19 @@ export class Renderer {
   /** 16:9 の枠（画面 px。左上と倍率） */
   frame = { x: 0, y: 0, s: 1 };
 
-  /** プレイ画面のスキン（アトリエ・TNDE）。null ならいつもの絵 */
-  private skinObj: TndeSkin | AtelierSkin | null = null;
+  /** プレイ画面のスキン（アトリエ）。null ならいつもの絵 */
+  private skinObj: AtelierSkin | null = null;
   get skin() {
     return this.skinObj;
   }
-  set skin(t: TndeSkin | AtelierSkin | null) {
+  set skin(t: AtelierSkin | null) {
     if (t === this.skinObj) return;
     const was = !!this.skinObj;
     this.skinObj = t;
     // スキンの有無で絵の細かさの上限が変わる
     if (was !== !!t) this.resize();
   }
-  /** 自己ベスト（TNDE スキンの「ベストスコア更新」） */
+  /** 自己ベスト */
   prevBest: number | null = null;
   /** ネームプレートの称号と名前 */
   plate: { title: string; name: string; profile?: PlateStyle } = { title: 'TJAtelier テストプレイ', name: 'プレイヤー' };
@@ -392,11 +389,11 @@ export class Renderer {
   get background() {
     return this.bg;
   }
-  /** 今の画面を TNDE スキンで描くか（ひとりで遊ぶふつうの画面。背景の動画があれば、その所の背景は描かない） */
+  /** 今の画面をスキンで描くか（ひとりで遊ぶふつうの画面。背景の動画があれば、その所の背景は描かない） */
   private get skinOn() {
     return !!this.skin?.ready && !this.broadcast && !this.preview && !this.spectate && !this.opponents.length;
   }
-  /** 動画用の画面で、レーンと左のパネルだけ TNDE スキンで描くか */
+  /** 動画用の画面で、レーンと左のパネルだけスキンで描くか */
   private get skinLane() {
     return !!this.skin?.ready && (this.broadcast || this.preview) && !this.spectate && !this.opponents.length;
   }
@@ -524,8 +521,8 @@ export class Renderer {
   }
 
   /**
-   * 背景の canvas を隠してよいか: TNDE スキンで、背景の canvas が黒で塗っただけのとき（後ろの .play も黒なので、見た目は同じ）。
-   * TNDE スキンでも、太鼓・指置きの帯・背景の動画や画像があるときは今までどおり重ねる
+   * 背景の canvas を隠してよいか: スキンで、背景の canvas が黒で塗っただけのとき（後ろの .play も黒なので、見た目は同じ）。
+   * スキンでも、太鼓・指置きの帯・背景の動画や画像があるときは今までどおり重ねる
    */
   private bgHidable() {
     const bg = this.bg;
@@ -912,25 +909,15 @@ export class Renderer {
     this.endFx = { kind, t: performance.now(), fade };
     return this.endHoldFor(kind);
   }
-  /** スキンがアトリエか */
-  private get isAtelier() {
-    return this.skin instanceof AtelierSkin;
-  }
   /** アトリエの演出（失敗も含めて、レーンの上に自分で描く） */
   get atelierEnd() {
-    return (this.skinOn || this.skinLane) && this.isAtelier;
+    return this.skinOn || this.skinLane;
   }
   /** showEnd が返す、演出を見せる長さ（演出は始めない） */
   endHoldFor(kind: EndKind) {
     // アトリエ: 板が開いてから少し見せる
     if (this.atelierEnd) return 3600;
-    // TNDE スキンの演出は 7 秒見せてから 1.8 秒で暗くする（動画用の画面は暗くしない）
-    if ((this.skinOn || this.skinLane) && TNDE_END.has(kind)) return this.skinOn ? 8800 : 7000;
     return END_HOLD[kind];
-  }
-  /** スキンの演出を使うか（声を鳴らすかどうか。アトリエは今は音なし） */
-  skinEnd(kind: EndKind) {
-    return (this.skinOn || this.skinLane) && TNDE_END.has(kind) && !this.isAtelier;
   }
 
   reset() {
@@ -1046,7 +1033,7 @@ export class Renderer {
     // 重ねる canvas を減らす: 背景の canvas が後ろの黒と同じ絵なら隠す
     this.showBg(!this.bgHidable());
     if (this.skinOn || this.skinLane) {
-      this.drawTnde(game, course, now, wall, info, this.skinLane);
+      this.drawSkin(game, course, now, wall, info, this.skinLane);
       return;
     }
     ctx.setTransform(this.dpr * this.s, 0, 0, this.dpr * this.s, this.dpr * this.ox, this.dpr * this.oy);
@@ -1110,9 +1097,8 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  /** TNDE スキンで 1 フレーム描く（1920×1080 の座標を、この画面の基準座標に合わせて縮める） */
-  /** TNDE スキンのレーンの分岐の色（分岐の区間の始まりの小節線が判定枠に来たら、0.3 秒で切り替える） */
-  private tndeBranch(game: Game, now: number) {
+  /** スキンのレーンの分岐の色（分岐の区間の始まりの小節線が判定枠に来たら、0.3 秒で切り替える） */
+  private skinBranch(game: Game, now: number) {
     if (!this.hasBranch) return null;
     let fx = this.branchFx;
     if (fx && (now - fx.at > 1 || game.branch !== fx.to)) fx = this.branchFx = null;
@@ -1121,7 +1107,8 @@ export class Renderer {
     return { cur: fx.to, from: fx.from, p };
   }
 
-  private drawTnde(game: Game, course: Course, now: number, wall: number, info: PlayInfo, laneOnly = false) {
+  /** スキンで 1 フレーム描く（1920×1080 の座標を、この画面の基準座標に合わせて縮める） */
+  private drawSkin(game: Game, course: Course, now: number, wall: number, info: PlayInfo, laneOnly = false) {
     const ctx = this.ctx;
     const k = REF_W / TW;
     ctx.setTransform(this.dpr * this.s, 0, 0, this.dpr * this.s, this.dpr * this.ox, this.dpr * this.oy);
@@ -1150,7 +1137,7 @@ export class Renderer {
       preview: this.preview,
       bgMode: this.videoMode,
       end: this.endFx,
-      branch: this.tndeBranch(game, now),
+      branch: this.skinBranch(game, now),
       best: this.prevBest,
       doron: this.doron,
       mods: this.mods,
@@ -1161,8 +1148,8 @@ export class Renderer {
     }
     ctx.restore();
     if (!laneOnly) this.drawLyric(this.vis, course, now);
-    // クリア・フルコンボ・ドンだフルコンボはスキンの演出（TNDE のクリア失敗はいつもの帯。アトリエは失敗も自分で描く）
-    if (!this.endFx || (!TNDE_END.has(this.endFx.kind) && !this.atelierEnd)) this.drawEnd(this.vis, wall);
+    // 終わりの演出はアトリエが自分で描く（失敗も）
+    if (!this.endFx) this.drawEnd(this.vis, wall);
     ctx.restore();
     if (this.touch && !laneOnly) {
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

@@ -16,8 +16,6 @@ import { saveBest, type Crown } from '../home/home';
 import { listFolderColors, listFolders, listSongs, loadSongAudio, loadSongData, loadSongVideo, type SongEntry } from '../io/library';
 import type { PlayMode } from '../play/playmode';
 import type { Opponent } from '../render/renderer';
-import type { PlateStyle } from '../render/frame';
-import type { OnlineDiff } from '../home/tndeselect';
 import { getCachedAudio, getCachedVideo, putCachedAudio, putCachedVideo } from './cache';
 import {
   audioHash, listRooms, newRoomId, OnlineClient,
@@ -33,13 +31,6 @@ export interface OnlineHost {
   videoOn(): boolean;
   /** オンラインの画面を閉じた（曲選択へ戻る） */
   closed(): void;
-  /** TNDE スキンか */
-  tnde(): boolean;
-  /** 自分のネームプレート */
-  plate(): { name: string; title: string; profile?: PlateStyle };
-  /** TNDE スキンの難易度えらびを、オンラインの曲で出す（出せなければ false）・閉じる */
-  diffOpen(od: OnlineDiff): boolean;
-  diffClose(): void;
 }
 
 const COURSE: Record<string, [string, string]> = {
@@ -114,8 +105,6 @@ export class OnlineScreen {
   private cdTimer = 0;
   /** ルーム ID を見せているか */
   private showId = false;
-  /** ネームプレートの絵（名前・称号ごと） */
-  private plates = new Map<string, string>();
 
   constructor(private readonly host: OnlineHost) {
     const root = document.createElement('div');
@@ -201,7 +190,6 @@ export class OnlineScreen {
   private render() {
     const sub = this.root.querySelector('.ol-sub')!;
     this.root.classList.toggle('in-room', this.view === 'room');
-    this.root.classList.toggle('tnde', this.host.tnde());
     if (this.view === 'lobby') {
       this.root.querySelector('.ol-title')!.textContent = 'オンライン';
       sub.textContent = '';
@@ -364,9 +352,8 @@ export class OnlineScreen {
         : !songOn ? '待機中'
         : !p.ready ? '受け取り中'
         : p.ok ? '準備OK' : '準備中';
-      const pl = this.plateImg(p.p === me ? null : p.name);
       return `<div class="olr-slot${p.p === me ? ' me' : ''}"${amHost && p.p !== me ? ` data-ol="pmenu" data-who="${esc(p.p)}"` : ''}>
-        ${pl ? `<img class="olr-plate" src="${pl}" alt="">` : `<span class="olr-name">${esc(p.name)}</span>`}
+        <span class="olr-name">${esc(p.name)}</span>
         <div class="olr-info"><div class="olr-tags">${p.p === R.host ? '<span class="olr-tag red">ホスト</span>' : ''}${p.p === R.picker ? '<span class="olr-tag grn">選曲担当</span>' : ''}</div>
           <span class="olr-st${p.ok && songOn ? ' ok' : ''}">${st}</span></div>
       </div>`;
@@ -375,78 +362,11 @@ export class OnlineScreen {
     el.innerHTML = slots.join('');
   }
 
-  /** 選曲担当が決めた曲を、全員の TNDE の難易度えらびに出す（出せないとき・曲が無いときは閉じる） */
-  private diffShown = '';
-  private syncDiff() {
-    const R = this.roster;
-    const n = this.nextSong;
-    const want = !!R && !!this.client && this.view === 'room' && !this.playingNow && R.settings.pick === 'picker' && R.phase === 'wait'
-      && !!R.song && !!n && n.meta.key === R.song.key && this.host.tnde();
-    if (!want) {
-      if (this.diffShown) {
-        this.diffShown = '';
-        this.host.diffClose();
-        if (this.client && !this.playingNow) this.root.classList.remove('hidden');
-      }
-      return;
-    }
-    const key = n!.meta.key;
-    if (this.diffShown === key) return;
-    const ch = n!.chart;
-    const song: SongEntry = {
-      id: `online:${key}`, title: n!.meta.title, subtitle: n!.meta.subtitle.replace(/^(--|\+\+)/, ''), bpm: ch.bpm, length: 0, bpmMin: ch.bpm, bpmMax: ch.bpm,
-      courses: ch.courses.map((x) => ({ name: x.name, level: x.level })), folders: [], audioName: '', demoStart: 0, updatedAt: 0,
-    } as SongEntry;
-    const ok = this.host.diffOpen({
-      key,
-      song,
-      canBack: () => !!this.roster?.song && (this.roster.song.by === this.me || this.amHost),
-      players: () => (this.roster?.players ?? []).map((p) => ({ name: p.name, mine: p.p === this.me, course: p.course, ok: p.ok && p.ready, ready: p.ready })),
-      course: () => this.myCourse,
-      back: () => this.client?.send({ t: 'cancel' }),
-      pick: (c, okNow) => {
-        const cl = this.client;
-        if (!cl) return;
-        if (c !== this.myCourse) { this.myCourse = c; cl.send({ t: 'course', c }); }
-        const mine = this.roster?.players.find((p) => p.p === this.me);
-        if (!!mine?.ok !== okNow) cl.send({ t: 'ok', on: okNow });
-      },
-    });
-    if (!ok) return;
-    this.diffShown = key;
-    this.root.classList.add('hidden');
-  }
-
-  /** ネームプレートの絵（TNDE スキンのとき。null = 自分のプロフィールで） */
-  private plateImg(name: string | null) {
-    if (!this.host.tnde()) return '';
-    const mine = name === null ? this.host.plate() : null;
-    const key = mine ? `me|${mine.name}|${mine.title}|${JSON.stringify(mine.profile ?? null)}` : `o|${name}`;
-    const hit = this.plates.get(key);
-    if (hit !== undefined) return hit;
-    this.plates.set(key, '');
-    void this.host.play.tndeSkin().then((sk) => {
-      if (!sk) return;
-      const cv = document.createElement('canvas');
-      cv.width = 680;
-      cv.height = 180;
-      const g = cv.getContext('2d')!;
-      g.setTransform(2, 0, 0, 2, 0, 0);
-      g.translate(11, -439.5);
-      sk.plate(g, mine ? { name: mine.name, title: mine.title, profile: mine.profile, wall: 0 } : { name: name!, title: '', profile: undefined, wall: 0 }, 0, 0);
-      this.plates.set(key, cv.toDataURL());
-      cv.width = cv.height = 0;
-      if (this.view === 'room' && !this.playingNow) this.renderPlayers();
-    });
-    return '';
-  }
-
   /** 右: 選曲担当（選曲担当の部屋）。ほかの決まりの部屋は、今の曲・予約の一覧 */
   private renderSong() {
     const el = this.body.querySelector('#olSong');
     const R = this.roster;
     if (!el || !R) return;
-    this.syncDiff();
     if (R.settings.pick === 'picker' && !(R.song && R.phase === 'wait')) {
       const me = this.me;
       const isPicker = R.picker === me;
@@ -691,7 +611,6 @@ export class OnlineScreen {
   }
 
   private leaveRoom(msg?: string) {
-    if (this.diffShown) { this.diffShown = ''; this.host.diffClose(); }
     this.client?.close();
     this.client = null;
     this.roster = null;
@@ -956,7 +875,6 @@ export class OnlineScreen {
     // プレイ中は、終わってから準備する（遊んでいる曲の音源を差し替えないように）
     if (this.playingNow) return;
     if (!chart.courses.some((x) => x.name === this.myCourse)) this.myCourse = meta.course;
-    this.syncDiff();
     this.song = null;
     this.transfer = null;
     this.vtransfer = null;
@@ -1085,7 +1003,6 @@ export class OnlineScreen {
     if (spectate && !opps.length) { this.host.toast('観戦できる人がいません'); return; }
     this.playingNow = true;
     clearInterval(this.cdTimer);
-    if (this.diffShown) { this.diffShown = ''; this.host.diffClose(); }
     this.hide();
     try {
       await this.host.play.startOnline(course, { title: meta.title, course: ec.name, level: ec.level }, c.toPerf(zero), {

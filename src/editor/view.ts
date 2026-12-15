@@ -1,6 +1,5 @@
 import { measures, measureTicks, scrollText, Timing, TPB, type EChart, type EEvent, type ECourse, type ENote, type Measure } from '../chart/model';
-import { drawAny, drawRoll, hexPath, noteSkin } from '../render/notes';
-import { drawTndeNote } from '../render/tndeNotes';
+import { drawAny, drawRoll, hexPath } from '../render/notes';
 import { localPoint, pixelRatio } from '../orient';
 import type { Editor } from './editor';
 import { gradParts, inGradHole, type Grad } from './grad';
@@ -893,19 +892,10 @@ export class EditorView {
     // 隠れていて大きさが 0 のとき（プレイ中など）は描かない（見えるようになって大きさが戻ってから描く）
     if (!this.canvas.width || !this.canvas.height) return;
     this.dirty = false;
-    noteSkin.fn = this.tnde ? drawTndeNote : null;
-    try {
-      this.draw();
-    } finally {
-      noteSkin.fn = null;
-    }
+    this.draw();
   }
-  /** 音符を TNDE スキンの絵で描く */
-  tnde = false;
-  /** 字（TNDE スキンではプレイ画面の下の曲名と同じ丸ゴシック） */
-  private get ff() {
-    return this.tnde ? `'TNDE Seurat', 'Makinas 4 Flat', sans-serif` : `'Makinas 4 Flat', sans-serif`;
-  }
+  /** 字 */
+  private readonly ff = `'Makinas 4 Flat', sans-serif`;
 
   private draw() {
     const { ctx, ed } = this;

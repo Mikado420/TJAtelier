@@ -1,4 +1,4 @@
-/** 色を決めていないフォルダの色（名前から決まる。いつもの一覧と TNDE の選曲画面で同じ色にする） */
+/** 色を決めていないフォルダの色（名前から決まる） */
 export const FOLDER_COLORS = ['#3a7ca5', '#7b4bd0', '#c8337e', '#1fa59a', '#e8603c', '#c9a227', '#5a8f3c', '#b3477a'];
 
 export function nameColor(key: string) {

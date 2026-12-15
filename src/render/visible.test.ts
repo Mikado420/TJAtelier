@@ -60,7 +60,7 @@ function inside(m: { time: number; endTime?: number; bpm: number; scroll: number
 }
 
 describe('画面に入る音符の目次（VisibleIndex）', () => {
-  // [1 拍の px（速さ 1）、左、右、判定枠の x、JPOS の倍率]（renderer の音符・小節線、tnde の音符・小節線）
+  // [1 拍の px（速さ 1）、左、右、判定枠の x、JPOS の倍率]（renderer の音符・小節線、アトリエ スキンの音符・小節線）
   const geoms: [number, number, number, number, number][] = [
     [1470 / 4, 515 - 120, 1700 + 120, 634, 1700 / 1280],
     [1470 / 4, 515, 1700, 634, 1700 / 1280],

@@ -3301,103 +3301,9 @@ body:has(#home:not(.hidden)):not(:has(#homeDiff.on)) .toast.show { transform: tr
 
 .st-nav button span { white-space: nowrap; min-width: 0; }
 .sheet-body .st-nav button[data-sttab="prof"] span { display: inline-block; transform: scaleX(0.84); transform-origin: left center; }
-/* 曲えらびの「録画」・録画の進み具合の「やめる」 */
-
-/* TNDE スキンの読み込み画面・リザルト画面（プレイ画面・幕より手前） */
-.tnde-overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 90; touch-action: none; }
-/* TNDE のリザルト: 右上の記録の板・右下のボタン（canvas と同じ 1920×1080 の箱の中。--u = 1px） */
-.tnde-res-ui { position: fixed; inset: 0; z-index: 91; display: grid; place-items: center; pointer-events: none; --u: calc(min(100vw, 100vh * 16 / 9) / 1920); }
-.tnde-res-ui.hidden { display: none; }
-.tru-box { position: relative; width: calc(1920 * var(--u)); height: calc(1080 * var(--u)); font-family: 'TNDE Kantei', 'TNDE Seurat', sans-serif; }
-.tru-box button { pointer-events: auto; font-family: inherit; cursor: pointer; }
-.tru-btns { position: absolute; right: calc(20 * var(--u)); bottom: calc(18 * var(--u)); display: flex; gap: calc(12 * var(--u)); }
-.tru-btns button, .tru-don {
-  height: calc(84 * var(--u)); min-width: calc(214 * var(--u)); padding: 0 calc(24 * var(--u)); border-radius: calc(42 * var(--u));
-  border: calc(5 * var(--u)) solid #1a1410; background: #2a2d36; color: #fff; font-size: calc(38 * var(--u));
-  -webkit-text-stroke: calc(7 * var(--u)) #000; paint-order: stroke fill;
-  box-shadow: 0 calc(6 * var(--u)) calc(8 * var(--u)) rgba(60, 30, 10, 0.35), inset 0 calc(30 * var(--u)) 0 rgba(255, 255, 255, 0.14);
-}
-.tru-btns button.primary { background: #e8452c; }
-.tru-panel {
-  position: absolute; left: calc(960 * var(--u)); top: calc(190 * var(--u)); width: calc(920 * var(--u)); box-sizing: border-box;
-  padding: calc(22 * var(--u)) calc(28 * var(--u)); display: flex; flex-direction: column; gap: calc(22 * var(--u));
-  background: #fffaf0; border: calc(7 * var(--u)) solid #1a1410; border-radius: calc(30 * var(--u)); box-shadow: 0 calc(6 * var(--u)) calc(8 * var(--u)) rgba(60, 30, 10, 0.35);
-}
-.tru-top { display: flex; gap: calc(20 * var(--u)); align-items: center; }
-.tru-stat { flex: 1; display: flex; height: calc(62 * var(--u)); border: calc(5 * var(--u)) solid #1a1410; border-radius: calc(18 * var(--u)); background: #fff; overflow: hidden; box-sizing: border-box; }
-.tru-stat b { display: grid; place-items: center; width: 42%; background: #f39a1e; color: #fff; font-weight: normal; font-size: calc(32 * var(--u)); -webkit-text-stroke: calc(6 * var(--u)) #000; paint-order: stroke fill; }
-.tru-stat span { flex: 1; display: grid; place-items: center; color: #222; font: calc(36 * var(--u)) 'TNDE Seurat', sans-serif; }
-.tru-don { flex: 1; height: calc(62 * var(--u)); min-width: 0; background: #8a4fd8; font-size: calc(30 * var(--u)); }
-.tru-tim { display: flex; align-items: center; gap: calc(14 * var(--u)); }
-.tru-tim > b { font-weight: normal; font-size: calc(34 * var(--u)); -webkit-text-stroke: calc(6 * var(--u)) #000; paint-order: stroke fill; }
-.tru-tim > b.l { color: #ff6b5a; }
-.tru-tim > b.e { color: #58d0f0; }
-.tru-bar { position: relative; flex: 1; height: calc(50 * var(--u)); border: calc(4 * var(--u)) solid #1a1410; border-radius: calc(25 * var(--u)); background: #2c2a33; box-sizing: border-box; overflow: hidden; }
-.tru-bar i { position: absolute; top: calc(7 * var(--u)); bottom: calc(7 * var(--u)); }
-.tru-bar i.late { background: #ff6b5a; border-radius: calc(8 * var(--u)) 0 0 calc(8 * var(--u)); }
-.tru-bar i.early { background: #58d0f0; border-radius: 0 calc(8 * var(--u)) calc(8 * var(--u)) 0; }
-.tru-bar i.zero { left: 50%; top: calc(3 * var(--u)); bottom: calc(3 * var(--u)); width: calc(4 * var(--u)); margin-left: calc(-2 * var(--u)); background: #fff; }
-.tru-bar i.mean { top: calc(4 * var(--u)); bottom: calc(4 * var(--u)); width: calc(5 * var(--u)); margin-left: calc(-2.5 * var(--u)); background: #ffe14a; }
-
-/* TNDE スキンの選曲画面（canvas で全面に描く） */
-.home .tsel { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 40; touch-action: none; background: #fd8a2e; }
-.home .tsel.hidden { display: none; }
-.home .tsel-q {
-  position: absolute; z-index: 41; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-  width: min(560px, 70vw); height: 52px; padding: 0 22px; border-radius: 26px;
-  border: 4px solid #1a1410; background: #fffaf0; color: #222; outline: none;
-  font: 26px 'TNDE Kantei', 'TNDE Seurat', sans-serif; box-shadow: 0 5px 8px rgba(60, 30, 10, 0.35);
-}
-.home .tsel-q.hidden { display: none; }
-
-/* ---------- TNDE スキンの設定画面（本家のコンフィグ画面の地・木の札） ---------- */
-.sheet.tnde-set { --tk: 'TNDE Kantei', sans-serif; --ts: 'TNDE Seurat', sans-serif; --ink: #1a1410; --og: #ff6b2d; background: var(--tnde-cfg-bg2) 0 0 / 260px 260px, #ffd84a; align-items: stretch; }
-.sheet.tnde-set .sheet-panel { width: 100%; max-height: none; height: 100%; background: transparent; border: 0; box-shadow: none; padding: var(--safe-t) var(--safe-r) 0 var(--safe-l); }
-.sheet.tnde-set .sheet-head { background: transparent; padding: 8px 16px 6px; justify-content: flex-start; gap: 12px; align-items: center; }
-.sheet.tnde-set .sheet-title { order: 2; }
-.sheet.tnde-set #sheetTitle { font-family: var(--tk); font-weight: 400; font-size: 30px; line-height: 1; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
-.sheet.tnde-set #sheetClose { order: 1; width: 46px; min-width: 46px; height: 46px; padding: 0; font-size: 0; color: transparent; border-radius: 9px; background: var(--tnde-back) 0 0 / 526px 141.5px; box-shadow: none; }
-.sheet.tnde-set .sheet-body { padding: 6px 16px calc(14px + var(--safe-b)); overflow: hidden; }
-.sheet.tnde-set .st-wrap { flex: 1; min-height: 0; gap: 10px; align-items: stretch; }
-/* 左: 分類（どれも同じ大きさの木の札。選んでいるものだけ色を変える） */
-.sheet.tnde-set .st-nav { width: 200px; gap: 8px; background: transparent; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-bottom: 4px; }
-.sheet.tnde-set .st-ind, .sheet.tnde-set .st-nav svg { display: none; }
-.sheet.tnde-set .sheet-body .st-nav button { height: 50px; padding: 0; justify-content: center; background: var(--tnde-cfg-item) 0 0 / 100% 100%, #c49a6c; font-family: var(--tk); font-weight: 400; font-size: 20px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
-.sheet.tnde-set .sheet-body .st-nav button.on { filter: hue-rotate(-25deg) saturate(2.2) brightness(1.15); color: #fff; }
-.sheet.tnde-set .sheet-body .st-nav button[data-sttab="prof"] span { transform: none; }
-/* 右: 中身（クリーム色の箱・上に分類の色の帯） */
-.sheet.tnde-set .st-pane { position: relative; padding: 0 18px 12px; overflow-y: auto; overscroll-behavior: contain; background: #fffaf0; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 rgba(60, 30, 10, 0.3); color: var(--ink); -webkit-overflow-scrolling: touch; touch-action: pan-y; }
-.sheet.tnde-set .st-pane::before { content: attr(data-label); position: sticky; top: 0; z-index: 2; flex: none; margin: 0 -18px 8px; height: 44px; display: flex; align-items: center; padding-left: 16px; background: var(--tc, #b46cf0); font-family: var(--tk); font-size: 24px; color: #fff; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
-.sheet.tnde-set .st-pane[data-tab="prof"] { --tc: #3fa4ff; }
-.sheet.tnde-set .st-pane[data-tab="view"] { --tc: #2fc0a0; }
-.sheet.tnde-set .st-pane[data-tab="vol"] { --tc: #f0a020; }
-.sheet.tnde-set .st-pane[data-tab="ed"] { --tc: #a07a52; }
-.sheet.tnde-set .st-pane[data-tab="data"] { --tc: #8a96a8; }
-.sheet.tnde-set .st-h { margin: 12px 0 0; font-family: var(--tk); font-weight: 400; font-size: 14px; letter-spacing: 0.1em; color: #a0784a; }
-.sheet.tnde-set .st-h:first-child { margin-top: 0; }
-.sheet.tnde-set .st-row, .sheet.tnde-set .st-pane .st-row { min-height: 52px; gap: 10px; border-bottom: 2px dashed #e2cfa8; font-family: var(--tk); font-weight: 400; font-size: 18px; color: var(--ink); }
-.sheet.tnde-set .st-row > span { color: var(--ink); min-width: 110px; }
-.sheet.tnde-set .st-sub { font-family: var(--tk); font-weight: 400; color: #a0784a; }
-/* 選ぶボタン・オン/オフ（同じ高さ・同じ縁） */
-.sheet.tnde-set .st-seg { gap: 6px; }
-.sheet.tnde-set .st-seg button, .sheet.tnde-set .st-auto, .sheet.tnde-set .st-btns button, .sheet.tnde-set .st-link { height: 38px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); font-family: var(--tk); font-weight: 400; font-size: 15px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); }
-.sheet.tnde-set .st-seg button.on, .sheet.tnde-set .st-auto.on { background: var(--og); color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
-.sheet.tnde-set .st-btns { gap: 8px; }
-.sheet.tnde-set .st-sw { width: 58px; height: 32px; border-radius: 10px; border: 3px solid var(--ink); background: #fff; }
-.sheet.tnde-set .st-sw::after { top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 6px; background: #c8beb0; }
-.sheet.tnde-set .st-sw:checked { background: var(--og); }
-.sheet.tnde-set .st-sw:checked::after { transform: translateX(26px); background: #fff; }
-/* つまみと数（黒い地に白い数字） */
-.sheet.tnde-set input[type=range] { accent-color: var(--og); }
-.sheet.tnde-set .st-range output { min-width: 64px; height: 34px; line-height: 34px; padding: 0 8px; border-radius: 8px; background: #2a1e14; color: #fff; text-align: center; font-family: var(--ts); font-weight: 400; }
-.sheet.tnde-set .st-num input { height: 34px; border: 3px solid var(--ink); border-radius: 8px; background: #2a1e14; color: #fff; -webkit-text-fill-color: #fff; font-family: var(--ts); font-weight: 400; }
-.sheet.tnde-set .st-num i { color: #a0784a; }
-.sheet.tnde-set .st-text, .sheet.tnde-set .st-color { height: 36px; border: 3px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); -webkit-text-fill-color: var(--ink); }
-.sheet.tnde-set .st-file, .sheet.tnde-set .st-ver, .sheet.tnde-set .st-state { color: #8a6a4a; }
-.sheet.tnde-set .st-chip span { border-radius: 8px; opacity: 0.5; }
 
 /* ---------- オンライン対戦の部屋（左: プレイヤーと話す欄・右: 選曲担当と退出） ---------- */
-.ol.in-room { --k: 'TNDE Kantei', var(--fd), sans-serif; background: var(--tnde-pattern) 0 0 / 480px 238px, linear-gradient(#5a1a4a 0%, #a02a9a 25%, #8a3ad0 45%, #3a8ad8 62%, #3ab0a0 78%, #8ac040 100%); }
+.ol.in-room { --k: var(--fd), sans-serif; background: linear-gradient(#5a1a4a 0%, #a02a9a 25%, #8a3ad0 45%, #3a8ad8 62%, #3ab0a0 78%, #8ac040 100%); }
 .ol.in-room .ol-head { height: 50px; padding: 0 calc(10px + var(--safe-r)) 0 calc(12px + var(--safe-l)); background: rgba(60, 14, 40, 0.9); border-bottom: 2px solid #e04a3a; }
 .ol.in-room .ol-back { display: none; }
 .ol.in-room .ol-title { font-family: var(--k); font-weight: 400; font-size: 26px; color: #fff; -webkit-text-stroke: 6px #c0302a; paint-order: stroke fill; }
@@ -3433,7 +3339,7 @@ body:has(#home:not(.hidden)):not(:has(#homeDiff.on)) .toast.show { transform: tr
 .olr-b.big { flex: none; height: 54px; font-size: 22px; }
 .olr-side > .olr-b { flex: none; }
 .olr-pmenu { display: flex; flex-direction: column; gap: 8px; min-width: 240px; }
-.olr-pmenu h3 { margin: 0 0 4px; font-family: 'TNDE Kantei', var(--fd), sans-serif; font-weight: 400; }
+.olr-pmenu h3 { margin: 0 0 4px; font-family: var(--fd), sans-serif; font-weight: 400; }
 .olr-b:disabled { opacity: 0.4; }
 .ol-sub .olr-b { height: 32px; font-size: 14px; background: #2a3a5a; }
 .olr-h { flex: none; margin: 0; font-weight: 400; font-size: 20px; color: #ff7a4a; -webkit-text-stroke: 4px #1a1410; paint-order: stroke fill; }
@@ -3445,292 +3351,23 @@ body:has(#home:not(.hidden)):not(:has(#homeDiff.on)) .toast.show { transform: tr
 .olr-side .ol-prog { flex: none; }
 @media (max-width: 700px) { .olr { grid-template-columns: minmax(0, 1fr) 190px; } .olr-grid { grid-template-columns: 1fr; } }
 
-/* ---------- TNDE スキンの譜面情報（暗くした紺の地・白い箱・色の帯） ---------- */
-.sheet.tnde-an { --tk: 'TNDE Kantei', sans-serif; --ts: 'TNDE Seurat', var(--fd), sans-serif; --ink: #14110e; background: var(--tnde-cfg-bg2) 0 0 / 260px 260px, #ffd84a; }
-.sheet.tnde-an .sheet-panel { background: transparent; border: 0; box-shadow: none; }
-.sheet.tnde-an .sheet-head { background: transparent; padding: 8px 16px 6px; align-items: center; justify-content: flex-start; gap: 12px; }
-.sheet.tnde-an .sheet-title { order: 2; }
-.sheet.tnde-an #sheetTitle { align-items: center; }
-.sheet.tnde-an #sheetClose { order: 1; flex: none; width: 46px; min-width: 46px; height: 46px; padding: 0; font-size: 0; color: transparent; border-radius: 9px; background: var(--tnde-back) 0 0 / 526px 141.5px; box-shadow: none; }
-.sheet.tnde-an .an-ttl { justify-content: center; }
-.sheet.tnde-an .an-ttl b { font-family: var(--tk); font-weight: 400; font-size: 26px; line-height: 1.1; color: #f2ead8; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
-.sheet.tnde-an .an-ttl small { font-family: var(--ts); font-weight: 400; color: #d8d0c0; }
-.sheet.tnde-an .an-tabs { gap: 6px; }
-.sheet.tnde-an .an-tabs button { height: 36px; padding: 0 12px; align-items: center; border: 3px solid var(--ink); border-radius: 10px; font-family: var(--tk); font-weight: 400; font-size: 15px; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; opacity: 0.55; box-shadow: none; }
-.sheet.tnde-an .an-tabs button b { font-family: var(--tk); font-weight: 400; font-size: 14px; }
-.sheet.tnde-an .an-tabs button.on { opacity: 1; box-shadow: 0 0 0 3px #fff; }
-.sheet.tnde-an .an-c { background: #fff; border: 3px solid var(--ink); border-top-width: 3px; border-top-color: var(--ink); border-radius: 12px; overflow: hidden; color: #1e1a16; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); --hc: #3a78b0; }
-.sheet.tnde-an .an-cards > .an-c:nth-child(2) { --hc: #b8592e; }
-.sheet.tnde-an .an-cards > .an-c:nth-child(3) { --hc: #b08a2a; }
-.sheet.tnde-an .an-flow { --hc: #2a8a78; }
-.sheet.tnde-an .sheet-body > .an-c:not(.an-flow):not(.an-imgp) { --hc: #b08a2a; }
-.sheet.tnde-an .an-imgp { --hc: #6a5a9a; }
-.sheet.tnde-an .sheet-body .an-c > h3 { background: var(--hc); color: #f2ead8; font-family: var(--tk); font-weight: 400; font-size: 18px; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; border-left: 0; }
-.sheet.tnde-an .sheet-body .an-c > h3 .an-rate, .sheet.tnde-an .sheet-body .an-c > h3 .an-imgbtn { -webkit-text-stroke: 0; }
-.sheet.tnde-an .an-st { border-bottom: 2px dashed #ddd6c8; }
-.sheet.tnde-an .an-st:last-child { border-bottom: 0; }
-.sheet.tnde-an .an-st > span { font-family: var(--tk); font-weight: 400; color: #7a6a58; }
-.sheet.tnde-an .an-st > b { font-family: var(--ts); font-weight: 400; color: #1e1a16; }
-.sheet.tnde-an .an-st > b small { color: #7a6a58; }
-.sheet.tnde-an .an-ratio em.don { color: #d8402e; }
-.sheet.tnde-an .an-ratio em.ka { color: #1f9aa6; }
-.sheet.tnde-an .an-st em.roll { color: #c08a00; }
-.sheet.tnde-an .an-st em.balloon { color: #d06010; }
-.sheet.tnde-an .an-st em.pop { color: #2a9a4a; }
-.sheet.tnde-an .an-st em.miss { color: #d03a2a; }
-.sheet.tnde-an .an-c > h3 .an-rate small { color: #f2ead8; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
-
-/* ---------- TNDE スキンのエディタ（ボタンの大きさ・位置はそのまま。色・しるし・音符だけ変える） ---------- */
-#app.tnde-ed { --ed-sel: #4d9fbe; --ed-btn: #262c3d; --ed-edge: #323a50; --ed-k: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; }
-#app.tnde-ed .tools::before { background: #1b1f2c; box-shadow: inset 0 2px 0 var(--ed-sel); }
-#app.tnde-ed .tool, #app.tnde-ed .grid-step button { background: var(--ed-btn); border: 2px solid var(--ed-edge); border-radius: 8px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25); }
-#app.tnde-ed .tool.active { background: var(--ed-sel); border-color: #2b7290; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); }
-#app.tnde-ed .grid-step #divMid { background: var(--ed-btn); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25); }
-#app.tnde-ed .grid-step #divMid b { font-family: var(--ed-k); font-weight: 400; color: #f2ead8; }
-#app.tnde-ed .tool-lb { font-family: var(--ed-k); font-weight: 400; color: #f2ead8; }
-/* 音符: TNDE の音符の絵 */
-#app.tnde-ed .tool i { border: 0; border-radius: 0; box-shadow: none; background: center / contain no-repeat; width: calc(46px * var(--es, 0.45)); height: calc(46px * var(--es, 0.45)); }
-#app.tnde-ed .tool.big i { width: calc(70px * var(--es, 0.45)); height: calc(70px * var(--es, 0.45)); }
-#app.tnde-ed .tool.don i { background-image: var(--ed-don); }
-#app.tnde-ed .tool.ka i { background-image: var(--ed-ka); }
-#app.tnde-ed .tool.don.big i { background-image: var(--ed-bigDon); }
-#app.tnde-ed .tool.ka.big i { background-image: var(--ed-bigKa); }
-#app.tnde-ed .tool.roll i { background-image: var(--ed-roll); width: min(86%, calc(84px * var(--es, 0.45))); height: auto; aspect-ratio: 130 / 72; }
-#app.tnde-ed .tool.roll.big i { background-image: var(--ed-bigRoll); width: min(90%, calc(92px * var(--es, 0.45))); height: auto; aspect-ratio: 196 / 108; }
-#app.tnde-ed .tool.balloon i { background-image: var(--ed-balloon); width: min(88%, calc(96px * var(--es, 0.45))); height: auto; aspect-ratio: 178 / 73; }
-/* 命令のしるし（塗りだけ）。ゴーゴーは初期スキンのしるしのまま */
-#app.tnde-ed .tool.cmd svg { stroke: none; }
-#app.tnde-ed .tool.measure svg text { font-family: var(--ed-k); font-weight: 400; font-size: 18px; }
-#app.tnde-ed .tool.cmd.active svg { stroke: none; }
-/* 右の帯: 初期スキンと同じ水色に、白い塗りのしるし（縁なし） */
-#app.tnde-ed .side svg { stroke: none; fill: #fff; }
-#app.tnde-ed .side #btnTest svg { stroke: #fff; }
-#app.tnde-ed .side button:disabled svg { opacity: 0.45; }
-#app.tnde-ed .side b, #app.tnde-ed .side small { font-family: var(--ed-k); font-weight: 400; }
-/* 字: プレイ画面の下の曲名と同じ丸ゴシック */
-#app.tnde-ed { --fd: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; --ff: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; font-synthesis: none; }
-#app.tnde-ed .side b, #app.tnde-ed .side small, #app.tnde-ed .side span { font-family: var(--ed-k); }
-/* メニュー: 下の道具と同じ濃い紺。ふちと見出しの線は水色、選ぶと水色 */
-#app.tnde-ed .menu-panel { background: #1b1f2c; border-left: 4px solid var(--ed-sel); }
-#app.tnde-ed .menu-panel h4 { margin: 12px 0 6px; padding-left: 8px; border-left: 5px solid var(--ed-sel); font: 400 15px var(--ed-k); color: #f2ead8; letter-spacing: 0; }
-#app.tnde-ed .mp-grid button { background: var(--ed-btn); border: 2px solid var(--ed-edge); border-radius: 10px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25); color: #f2ead8; font: 400 15px var(--ed-k); }
-#app.tnde-ed .mp-grid svg { stroke: #f2ead8; }
-#app.tnde-ed .mp-grid button.primary, #app.tnde-ed .mp-grid button.on { background: var(--ed-sel); border-color: #2b7290; color: #fff; }
-#app.tnde-ed .mp-grid button.primary svg, #app.tnde-ed .mp-grid button.on svg { stroke: #fff; }
-
-/* ---------- TNDE スキンの譜面情報: エディタと同じ濃い紺・水色・丸ゴシック ---------- */
-.sheet.tnde-an { --tk: 'TNDE Seurat', sans-serif; --ts: 'TNDE Seurat', sans-serif; --fd: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; --ff: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; font-synthesis: none; background: #161a24; }
-.sheet.tnde-an .sheet-body * { font-family: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; }
-.sheet.tnde-an .an-imgbtn { border-radius: 10px; background: #4d9fbe; }
-.sheet.tnde-an .an-ttl b { font-family: var(--tk); font-size: 24px; color: #f2ead8; -webkit-text-stroke: 0; }
-.sheet.tnde-an .an-ttl small { color: #9aa6ba; }
-.sheet.tnde-an .an-tabs button { border: 2px solid #323a50; border-radius: 10px; background: #262c3d !important; color: #f2ead8; font-family: var(--tk); -webkit-text-stroke: 0; opacity: 1; box-shadow: none; }
-.sheet.tnde-an .an-tabs button b { font-family: var(--tk); }
-.sheet.tnde-an .an-tabs button.on { background: #4d9fbe !important; border-color: #2b7290; color: #fff; box-shadow: none; }
-.sheet.tnde-an .an-c { background: #1f2433; border: 2px solid #323a50; border-radius: 12px; box-shadow: none; color: #f2ead8; }
-.sheet.tnde-an .sheet-body .an-c > h3 { margin: 10px 12px 4px; padding: 2px 0 2px 10px; background: transparent; border-left: 5px solid #4d9fbe; color: #f2ead8; font-family: var(--tk); -webkit-text-stroke: 0; }
-.sheet.tnde-an .sheet-body .an-c > h3 .an-rate small { color: #9aa6ba; -webkit-text-stroke: 0; }
-.sheet.tnde-an .an-st { border-bottom: 1px solid #2c3346; }
-.sheet.tnde-an .an-st > span { font-family: var(--tk); color: #9aa6ba; }
-.sheet.tnde-an .an-st > b { color: #f2ead8; }
-.sheet.tnde-an .an-st > b small { color: #9aa6ba; }
-
-/* ---------- 設定（TNDE）: エディタ・譜面情報と同じ紺と水色 ---------- */
-.sheet.tnde-set { --tk: 'TNDE Seurat', sans-serif; --ts: 'TNDE Seurat', sans-serif; --ink: #11141c; --og: #4d9fbe; font-synthesis: none; background: #161a24; }
-.sheet.tnde-set .sheet-body * { font-family: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; -webkit-text-stroke: 0; }
-.sheet.tnde-set #sheetTitle { font-size: 26px; color: #f2ead8; -webkit-text-stroke: 0; }
-.sheet.tnde-set .sheet-body .st-nav button { background: #262c3d; border: 2px solid #323a50; border-radius: 10px; font-size: 18px; color: #f2ead8; -webkit-text-stroke: 0; filter: none; }
-.sheet.tnde-set .sheet-body .st-nav button.on { background: #4d9fbe; border-color: #2b7290; color: #fff; filter: none; }
-.sheet.tnde-set .st-pane { background: #1f2433; border: 2px solid #323a50; box-shadow: none; color: #f2ead8; }
-.sheet.tnde-set .st-pane::before { margin: 10px -4px 8px; height: 30px; padding-left: 10px; background: #1f2433; border-left: 5px solid #4d9fbe; font-family: var(--tk); font-size: 20px; color: #f2ead8; -webkit-text-stroke: 0; }
-.sheet.tnde-set .st-h, .sheet.tnde-set .st-sub, .sheet.tnde-set .st-num i, .sheet.tnde-set .st-file, .sheet.tnde-set .st-ver, .sheet.tnde-set .st-state { color: #9aa6ba; }
-.sheet.tnde-set .st-row, .sheet.tnde-set .st-pane .st-row { border-bottom: 1px solid #2c3346; font-size: 16px; color: #f2ead8; }
-.sheet.tnde-set .st-row > span { color: #f2ead8; }
-.sheet.tnde-set .st-seg button, .sheet.tnde-set .st-auto, .sheet.tnde-set .st-btns button, .sheet.tnde-set .st-link { border: 2px solid #323a50; background: #262c3d; color: #f2ead8; box-shadow: none; }
-.sheet.tnde-set .st-seg button.on, .sheet.tnde-set .st-auto.on { background: #4d9fbe; border-color: #2b7290; color: #fff; -webkit-text-stroke: 0; }
-.sheet.tnde-set .st-sw { border: 2px solid #323a50; background: #262c3d; }
-.sheet.tnde-set .st-sw::after { background: #6a7488; }
-.sheet.tnde-set .st-sw:checked { background: #4d9fbe; border-color: #2b7290; }
-.sheet.tnde-set .st-range output, .sheet.tnde-set .st-num input { background: #11141c; border: 2px solid #323a50; }
-.sheet.tnde-set .st-text, .sheet.tnde-set .st-color { background: #11141c; border: 2px solid #323a50; color: #f2ead8; -webkit-text-fill-color: #f2ead8; }
-
 /* ---------- ギミックのメニュー（選択の「ギミック」の上に出す） ---------- */
 .gim-menu { min-width: 150px; z-index: 9; }
 .gim-menu button:disabled { opacity: 0.35; }
-#app.tnde-ed .gim-menu { background: #1f2433; border: 2px solid #4d9fbe; border-radius: 10px; padding: 5px; gap: 4px; }
-#app.tnde-ed .gim-menu button { height: 36px; padding: 0 12px; border-radius: 7px; font: 400 15px 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; color: #f2ead8; }
-
-/* ---------- グラデ・同時出現・敷き詰め（TNDE）: 設定画面と同じ紺と水色 ---------- */
-.sheet.tnde-gr { font-synthesis: none; background: #161a24; }
-.sheet.tnde-gr .sheet-panel { background: transparent; border: 0; box-shadow: none; }
-.sheet.tnde-gr .sheet-head { background: transparent; padding: 8px 16px 6px; justify-content: flex-start; gap: 12px; align-items: center; }
-.sheet.tnde-gr .sheet-title { order: 2; }
-.sheet.tnde-gr #sheetTitle { font-family: 'TNDE Seurat', sans-serif; font-weight: 400; font-size: 26px; line-height: 1; color: #f2ead8; text-shadow: none; }
-.sheet.tnde-gr #sheetClose { order: 1; flex: none; width: 46px; min-width: 46px; height: 46px; padding: 0; font-size: 0; color: transparent; border: 0; border-radius: 9px; background: var(--tnde-back) 0 0 / 526px 141.5px; box-shadow: none; }
-.sheet.tnde-gr #sheetClose svg { display: none; }
-.sheet.tnde-gr .sheet-body { padding: 4px 16px calc(12px + var(--safe-b)); }
-.sheet.tnde-gr .sheet-body * { font-family: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; }
-.sheet.tnde-gr .grad-form { background: #1f2433; border: 2px solid #323a50; border-radius: 12px; padding: 8px 12px; gap: 5px; }
-.sheet.tnde-gr .grad-form h3 { margin: 2px 0 0; padding: 0 0 0 10px; border-left: 5px solid #4d9fbe; color: #f2ead8; font-size: 14px; line-height: 18px; font-weight: 400; }
-.sheet.tnde-gr .field > span { color: #9aa6ba; font-size: 14px; font-weight: 400; }
-.sheet.tnde-gr .field input { height: 30px; background: #11141c; border: 2px solid #323a50; border-radius: 8px; color: #f2ead8; -webkit-text-fill-color: #f2ead8; font-size: 16px; }
-.sheet.tnde-gr .btns button { height: 30px; padding: 0 4px; border: 2px solid #323a50; border-radius: 10px; background: #262c3d; color: #f2ead8; font-size: 15px; font-weight: 400; clip-path: none; box-shadow: none; }
-.sheet.tnde-gr .btns button.primary { background: #4d9fbe; border-color: #2b7290; color: #fff; }
-.sheet.tnde-gr .grad-tja { background: #11141c; border: 2px solid #323a50; border-radius: 12px; }
-.sheet.tnde-gr .grad-tja-head { padding: 8px 12px 6px; border-bottom: 1px solid #2c3346; color: #f2ead8; font-size: 15px; border-left: 5px solid #4d9fbe; margin: 8px 10px 0; padding: 0 0 0 10px; border-bottom: 0; }
-.sheet.tnde-gr .grad-tja pre { font-family: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; font-size: 14px; line-height: 20px; }
-.sheet.tnde-gr .grad-form .btns { gap: 5px; }
-.sheet.tnde-gr .sheet-head { padding-top: 6px; padding-bottom: 4px; }
-.sheet.tnde-gr .grad-form { gap: 5px; }
-.sheet.tnde-gr .field > span { font-size: 13px; }
 
 /* ---------- データの版（通し番号・日付・アプリの版） ---------- */
 .st-ver b { font-weight: 400; font-size: 17px; color: var(--text, #f2ead8); }
 .st-ver span { margin-left: 10px; font-size: 13px; }
-.sheet.tnde-set .st-ver { margin-top: 14px; }
-.sheet.tnde-set .st-ver b { color: #f2ead8; }
-
-/* ---------- エディタ（TNDE）: 選んでいるときの下のメニュー。枠をなくして線で区切る ---------- */
-#app.tnde-ed .stage .sel-bar { background: #1f2433; border-top: 2px solid #4d9fbe; }
-#app.tnde-ed .stage .sel-bar button { background: transparent; border: 0; border-left: 1px solid #323a50; border-radius: 0; color: #f2ead8; font: 400 15px 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; }
-#app.tnde-ed .stage .sel-bar button.on { background: #4d9fbe; color: #fff; }
-#app.tnde-ed .stage .sel-bar .sel-info { color: #9aa6ba; font: 400 15px 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; }
-#app.tnde-ed .stage .sel-bar .sel-exit { background: transparent; border: 0; }
-#app.tnde-ed .stage .sel-bar .sel-exit svg { stroke: #4d9fbe; }
-
-/* ---------- オンラインの部屋の一覧（TNDE）: 設定画面と同じ紺と水色 ---------- */
-.ol.tnde:not(.in-room) { background: #161a24; font-family: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; }
-.ol.tnde:not(.in-room) * { font-family: inherit; }
-.ol.tnde:not(.in-room) .ol-head { height: 58px; background: transparent; }
-.ol.tnde:not(.in-room) .ol-back { width: 46px; height: 46px; font-size: 0; border-radius: 9px; background: var(--tnde-back) 0 0 / 526px 141.5px; }
-.ol.tnde:not(.in-room) .ol-back svg { display: none; }
-.ol.tnde:not(.in-room) .ol-title { font-weight: 400; font-size: 26px; color: #f2ead8; }
-.ol.tnde:not(.in-room) .ol-lobby { gap: 10px; padding: 0 12px 12px; grid-template-columns: 230px 1fr; }
-.ol.tnde:not(.in-room) .ol-side { background: #1f2433; border: 2px solid #323a50; border-radius: 12px; }
-.ol.tnde:not(.in-room) .ol-rooms { background: #1f2433; border: 2px solid #323a50; border-radius: 12px; padding: 10px; }
-.ol.tnde:not(.in-room) .ol-field span { color: #9aa6ba; font-size: 13px; }
-.ol.tnde:not(.in-room) .ol-field input { background: #11141c; border: 2px solid #323a50; border-radius: 8px; }
-.ol.tnde:not(.in-room) .ol-btn { clip-path: none; transform: none; border-radius: 10px; background: #262c3d; border: 2px solid #323a50; font-weight: 400; color: #f2ead8; }
-.ol.tnde:not(.in-room) .ol-btn.primary { background: #4d9fbe; border-color: #2b7290; color: #fff; }
-.ol.tnde:not(.in-room) .ol-roomcard { background: #262c3d; border: 2px solid #323a50; border-radius: 10px; clip-path: none; }
-.ol.tnde:not(.in-room) .ol-rt { color: #f2ead8; }
-.ol.tnde:not(.in-room) .ol-rs, .ol.tnde:not(.in-room) .ol-rm { color: #9aa6ba; }
-.ol.tnde:not(.in-room) .ol-rm b { color: #4d9fbe; }
-.ol.tnde:not(.in-room) .ol-empty { color: #9aa6ba; }
-
-/* ===== TNDE: いつもの見た目のまま残っていた画面（浮かぶ紺の箱） ===== */
-.sheet.tnde-b, body.tnde-ui .pause-menu, body.tnde-ui .play .pause, body.tnde-ui .res.res-calib, body.tnde-ui .home-ask, .ol.tnde .ol-modal, #app.tnde-ed .div-menu, #app.tnde-ed .hits-pop, body.tnde-ui .toast, body.tnde-ui .busy {
-  --bg: #161a24; --bar: #161a24; --panel: #1f2433; --deep: #11141c; --inp: #11141c; --line: #323a50; --text: #f2ead8; --sub: #9aa6ba;
-  --accent: #4d9fbe; --accent-hi: #8fd0e8; --accent-tint: #2b4a5c; --btn: #262c3d; --btn-on: #2b7290;
-  --fd: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif; --ff: 'TNDE Seurat', 'Makinas 4 Flat', sans-serif;
-  font-family: var(--ff); font-synthesis: none; color: #f2ead8;
-}
-.sheet.tnde-b *, body.tnde-ui .pause-menu *, body.tnde-ui .res.res-calib *, body.tnde-ui .home-ask *, .ol.tnde .ol-modal *, #app.tnde-ed .div-menu *, #app.tnde-ed .hits-pop *, body.tnde-ui .toast, body.tnde-ui .busy * { font-weight: 400; font-style: normal; }
-
-/* シート（曲の情報・TJA・命令・イベント一覧・グラデの選択・BPM 測定・切り貼り） */
-.sheet.tnde-b { background: rgba(6, 8, 14, 0.62); }
-.sheet.tnde-b .sheet-panel { background: #1f2433; border: 2px solid #323a50; border-radius: 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); }
-.sheet.tnde-b.tja .sheet-panel, .sheet.tnde-b.tempo .sheet-panel, .sheet.tnde-b.grad .sheet-panel { border-radius: 0; border: 0; background: #161a24; box-shadow: none; }
-.sheet.tnde-b .sheet-head { background: transparent; clip-path: none; justify-content: flex-start; gap: 12px; padding: 10px 14px 8px; align-items: center; border-bottom: 2px solid #323a50; }
-.sheet.tnde-b .sheet-head::after { display: none; }
-.sheet.tnde-b .sheet-title { order: 2; }
-.sheet.tnde-b #sheetTitle { font: 400 22px/1.1 var(--fd); color: #f2ead8; text-shadow: none; border-left: 6px solid #4d9fbe; padding-left: 10px; }
-.sheet.tnde-b #sheetClose { order: 1; flex: none; width: 40px; min-width: 40px; height: 40px; padding: 0; font-size: 0; color: transparent; border: 0; border-radius: 8px; background: var(--tnde-back) 0 0 / 457.6px 123.1px; box-shadow: none; clip-path: none; }
-.sheet.tnde-b #sheetClose svg { display: none; }
-.sheet.tnde-b .sheet-body { padding: 10px 14px 14px; }
-.sheet.tnde-b.tja .sheet-body, .sheet.tnde-b.tempo .sheet-body { padding: 0; }
-.sheet.tnde-b .sheet-body h3 { margin: 10px 0 0; padding-left: 10px; border-left: 5px solid #4d9fbe; color: #f2ead8; font-size: 15px; }
-.sheet.tnde-b .field > span { color: #9aa6ba; }
-.sheet.tnde-b .field input:not([type='range']):not([type='checkbox']), .sheet.tnde-b .field select { background: #11141c; border: 2px solid #323a50; border-radius: 8px; color: #f2ead8; -webkit-text-fill-color: #f2ead8; box-shadow: none; }
-.sheet.tnde-b .sheet-body button:not(.daw *) { background: #262c3d; border: 2px solid #323a50; border-radius: 10px; color: #f2ead8; clip-path: none; box-shadow: none; transform: none; }
-.sheet.tnde-b .sheet-body button.primary:not(.daw *), .sheet.tnde-b .sheet-body button.on:not(.daw *) { background: #4d9fbe; border-color: #2b7290; color: #fff; }
-.sheet.tnde-b .sheet-body button.danger:not(.daw *) { color: #ff8a7a; }
-.sheet.tnde-b .list .item, .sheet.tnde-b .ev-row { background: #262c3d; border: 2px solid #323a50; border-radius: 10px; color: #f2ead8; clip-path: none; box-shadow: none; }
-.sheet.tnde-b .list .item.current { outline: 0; border-color: #4d9fbe; }
-.sheet.tnde-b .list .item .pos, .sheet.tnde-b .ev-row small { color: #9aa6ba; }
-.sheet.tnde-b .tja-wrap, .sheet.tnde-b .tja-hl, .sheet.tnde-b .tja-gutter { background: #11141c; border-color: #323a50; }
-.sheet.tnde-b .tja-status { color: #9aa6ba; }
-.sheet.tnde-b .bold-toggle { background: #262c3d; border: 2px solid #323a50; border-radius: 8px; color: #f2ead8; clip-path: none; box-shadow: none; }
-.sheet.tnde-b .bold-toggle.on, .sheet.tnde-b.tja-bold .bold-toggle { background: #4d9fbe; border-color: #2b7290; color: #fff; }
-/* BPM 測定・切り貼り */
-.sheet.tnde-b .daw { background: #161a24; }
-.sheet.tnde-b .daw-top { background: #1f2433; border-bottom: 2px solid #323a50; }
-.sheet.tnde-b .daw-sep { background: #323a50; }
-.sheet.tnde-b .daw-lcd { background: #11141c; border: 2px solid #323a50; border-radius: 8px; }
-.sheet.tnde-b .daw-btn, .sheet.tnde-b .daw-tg { border: 2px solid #323a50; border-radius: 10px; background: #262c3d; }
-.sheet.tnde-b .daw-tg.on, .sheet.tnde-b .daw-ok { border: 2px solid #2b7290; border-radius: 10px; background: #4d9fbe; color: #fff; }
-.sheet.tnde-b .daw-tools { background: #1f2433; border-right: 2px solid #323a50; }
-.sheet.tnde-b .daw-tools button { border-radius: 8px; }
-.sheet.tnde-b .daw-stage { background: #11141c; }
-.sheet.tnde-b .daw-insp { background: #1f2433; border-top: 2px solid #323a50; }
-.sheet.tnde-b .dv { background: #262c3d; border: 2px solid #323a50; border-radius: 10px; }
-.sheet.tnde-b .dv-v, .sheet.tnde-b .dv select { background: #11141c; border-radius: 6px; }
-.sheet.tnde-b .daw .dv-x button, .sheet.tnde-b .daw-acts button { border: 2px solid #323a50; border-radius: 8px; background: #262c3d; }
-.sheet.tnde-b .daw-acts button.on { background: #4d9fbe; border-color: #2b7290; }
-
-/* ポーズ */
-body.tnde-ui .pause-menu { background: rgba(6, 8, 14, 0.62); }
-body.tnde-ui .pause-menu .panel.pm { background: #161a24; border: 2px solid #323a50; border-radius: 16px; padding: calc(14px + var(--safe-t)) calc(14px + var(--safe-r)) calc(14px + var(--safe-b)) calc(14px + var(--safe-l)); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); clip-path: none; }
-body.tnde-ui .pause-menu .pm-main { border-left: 0; gap: 8px; padding: 0; background: transparent; }
-body.tnde-ui #pauseMenu .pm-main > button, body.tnde-ui #pauseMenu .pm-main > button:hover { height: 50px; margin: 0; padding: 0 18px; text-align: left; font-size: 22px; background: #262c3d; border: 2px solid #323a50; border-radius: 12px; color: #f2ead8; clip-path: none; box-shadow: none; transform: none; }
-body.tnde-ui #pauseMenu .pm-main > button.primary { background: #4d9fbe; border-color: #2b7290; color: #fff; }
-body.tnde-ui .pause-menu .pm-main > button::before, body.tnde-ui .pause-menu .pm-main > button::after { display: none; }
-body.tnde-ui .pause-menu .pm-side { background: #1f2433; border: 2px solid #323a50; border-radius: 14px; overflow: hidden; }
-body.tnde-ui .pause-menu .pm-tabs { background: #161a24; border-bottom: 2px solid #323a50; }
-body.tnde-ui .pause-menu .pm-tabs button { background: transparent; color: #9aa6ba; border: 0; border-radius: 0; clip-path: none; box-shadow: none; }
-body.tnde-ui .pause-menu .pm-tabs button.on { background: #4d9fbe; color: #fff; }
-body.tnde-ui .pause-menu .st-row { border-color: #2c3346; color: #f2ead8; }
-body.tnde-ui .pause-menu .st-seg { gap: 4px; background: transparent; }
-body.tnde-ui .pause-menu .st-seg button, body.tnde-ui .pause-menu .st-auto { background: #262c3d; border: 2px solid #323a50; border-radius: 8px; color: #f2ead8; clip-path: none; }
-body.tnde-ui .pause-menu .st-seg button.on { background: #4d9fbe; border-color: #2b7290; color: #fff; }
-body.tnde-ui .pause-menu .st-num input { background: #11141c; border: 2px solid #323a50; border-radius: 8px; color: #f2ead8; }
-body.tnde-ui .play .pause { background: #1f2433; border: 2px solid #4d9fbe; border-radius: 10px; clip-path: none; box-shadow: none; }
-
-/* タイミング調整の結果 */
-body.tnde-ui .res.res-calib { background: #161a24; }
-body.tnde-ui .res.res-calib .res-bg, body.tnde-ui .res.res-calib canvas.grid-bg { display: none; }
-body.tnde-ui .res.res-calib .res-top { background: #1f2433; box-shadow: 0 2px 0 #4d9fbe; color: #f2ead8; font-family: var(--fd); }
-body.tnde-ui .res.res-calib .res-top * { font-family: var(--fd); }
-body.tnde-ui .res.res-calib .res-side { background: #1f2433; border: 2px solid #323a50; border-radius: 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); }
-body.tnde-ui .res.res-calib button { background: #262c3d; border: 2px solid #323a50; border-radius: 10px; color: #f2ead8; clip-path: none; box-shadow: none; }
-body.tnde-ui .res.res-calib button.primary { background: #4d9fbe; border-color: #2b7290; color: #fff; }
-
-/* 小さな箱（フォルダの名前・オンライン） */
-body.tnde-ui .home-ask { background: rgba(6, 8, 14, 0.62); }
-.ol.tnde .ol-modal { background: rgba(6, 8, 14, 0.62); align-items: center; }
-body.tnde-ui .ha-box, .ol.tnde .ol-mbox { background: #1f2433; border: 2px solid #323a50; border-radius: 16px; padding: 0 16px 16px; color: #f2ead8; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); clip-path: none; }
-body.tnde-ui .ha-box h3, .ol.tnde .ol-mbox h3 { position: relative; margin: 0 -16px 6px; padding: 12px 16px 10px 26px; border-bottom: 2px solid #323a50; color: #f2ead8; font-size: 20px; }
-body.tnde-ui .ha-box h3::before, .ol.tnde .ol-mbox h3::before { content: ''; position: absolute; left: 14px; top: 12px; bottom: 10px; width: 6px; background: #4d9fbe; }
-body.tnde-ui .ha-in, .ol.tnde .ol-mbox input:not([type='range']):not([type='checkbox']), .ol.tnde .ol-mbox select { background: #11141c; border: 2px solid #323a50; border-radius: 8px; color: #f2ead8; -webkit-text-fill-color: #f2ead8; box-shadow: none; }
-body.tnde-ui .ha-box button, .ol.tnde .ol-mbox button { background: #262c3d; border: 2px solid #323a50; border-radius: 10px; color: #f2ead8; clip-path: none; box-shadow: none; transform: none; }
-body.tnde-ui .ha-box .ha-ok, .ol.tnde .ol-mbox button.primary, .ol.tnde .ol-mbox button.on { background: #4d9fbe; border-color: #2b7290; color: #fff; }
-.ol.tnde .ol-mbox .ol-field span, .ol.tnde .ol-mbox small { color: #9aa6ba; }
-.ol.tnde .ol-modal .ol-mbox, .ol.tnde .ol-modal .ol-mbox * { font-family: var(--fd); -webkit-text-stroke: 0; text-shadow: none; }
-
-/* エディタのメニュー・風船の打数・お知らせ・処理中 */
-#app.tnde-ed .div-menu { background: #1f2433; border: 2px solid #4d9fbe; border-radius: 10px; padding: 5px; gap: 4px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6); }
-#app.tnde-ed .div-menu button { border-radius: 7px; font: 400 15px var(--fd); color: #f2ead8; }
-#app.tnde-ed .div-menu button.on { background: #4d9fbe; color: #fff; }
-#app.tnde-ed .div-menu h4 { color: #9aa6ba; font: 400 12px var(--fd); }
-#app.tnde-ed .hits-pop { background: #1f2433; border-radius: 12px; box-shadow: 0 0 0 2px #4d9fbe, 0 8px 24px rgba(0, 0, 0, 0.55); }
-#app.tnde-ed .hits-pop button { border: 2px solid #323a50; border-radius: 8px; background: #262c3d; font: 400 20px var(--fd); color: #f2ead8; }
-#app.tnde-ed .hits-pop .hp-v { border: 0; background: transparent; font-size: 26px; }
-#app.tnde-ed .hits-pop .hp-in { border-radius: 8px; background: #11141c; font: 400 24px var(--fd); }
-body.tnde-ui .toast { background: #1f2433; border: 2px solid #323a50; border-left: 6px solid #4d9fbe; border-radius: 10px; color: #f2ead8; }
-body.tnde-ui .busy { background: rgba(6, 8, 14, 0.72); }
-body.tnde-ui .busy-panel { background: #1f2433; border: 2px solid #323a50; border-radius: 16px; clip-path: none; }
-body.tnde-ui .busy-bar { background: #11141c; border-radius: 3px; }
-body.tnde-ui .busy-bar i { background: #4d9fbe; }
 
 /* ---------- いつものスキン: パネルとボタンの上端に光の線、下に影（少し浮かせる） ---------- */
-body:not(.tnde-ui) .home-navb button,
-body:not(.tnde-ui) .hdf-acts button,
-body:not(.tnde-ui) .hdf-opt button,
-body:not(.tnde-ui) .hdf-auto,
-body:not(.tnde-ui) .hdf-side button,
-body:not(.tnde-ui) .res-side .buttons button { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 3px 8px rgba(0, 0, 0, 0.45); }
-body:not(.tnde-ui) .home .hr.hfb:not(.hfb-add):not(.on) { background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 50%), linear-gradient(90deg, var(--fc) 0 6px, #2c3238 6px); box-shadow: inset 0 -3px 0 var(--fc), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.45); }
-body:not(.tnde-ui) .home .hr.in.on { box-shadow: 0 5px 14px rgba(0, 0, 0, 0.6), inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
-body:not(.tnde-ui) .hdf-box { box-shadow: 0 0 0 3px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 18px 40px rgba(0, 0, 0, 0.6); }
-body:not(.tnde-ui) .res-card { box-shadow: 0 0 0 3px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 10px 18px rgba(0, 0, 0, 0.5); }
-body:not(.tnde-ui) .cst { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.4); }
+body.at .home-navb button,
+body.at .hdf-acts button,
+body.at .hdf-opt button,
+body.at .hdf-auto,
+body.at .hdf-side button,
+body.at .res-side .buttons button { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 3px 8px rgba(0, 0, 0, 0.45); }
+body.at .home .hr.hfb:not(.hfb-add):not(.on) { background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 50%), linear-gradient(90deg, var(--fc) 0 6px, #2c3238 6px); box-shadow: inset 0 -3px 0 var(--fc), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.45); }
+body.at .home .hr.in.on { box-shadow: 0 5px 14px rgba(0, 0, 0, 0.6), inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
+body.at .hdf-box { box-shadow: 0 0 0 3px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 18px 40px rgba(0, 0, 0, 0.6); }
+body.at .res-card { box-shadow: 0 0 0 3px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 10px 18px rgba(0, 0, 0, 0.5); }
+body.at .cst { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.4); }

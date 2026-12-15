@@ -7,9 +7,7 @@ import type { AudioEngine } from '../audio/audio';
 import { closeCurtain, holdCurtain, openCurtain } from '../ui/curtain';
 import { uiScale } from '../orient';
 import { starSlots } from '../chart/stars';
-import { type OnlineDiff, TndeSelect, type PlayOpts } from './tndeselect';
 import { nameColor } from './folderColor';
-import type { TndeSkin } from '../render/tnde';
 import type { PlateStyle } from '../render/frame';
 import {
   addFolder, addToFolder, deleteFolder, deleteSong, folderParents, inFolderTree, listFolderColors,
@@ -17,15 +15,20 @@ import {
 } from '../io/library';
 import { esc } from '../ui/esc';
 
+/** 演奏オプション */
+export interface PlayOpts {
+  speed: number;
+  auto: boolean;
+  doron: boolean;
+  mirror: boolean;
+  random: 'off' | 'kimagure' | 'detarame';
+}
+
 export interface HomeHost {
   /** 曲を開く（編集・プレイ）。course を渡すとその難易度で */
   open(id: string, mode: 'edit' | 'play', course?: string): Promise<void>;
   /** 難易度えらびに出す、プレイの設定（ハイスピード・オート・演奏オプション） */
   playOpts(): PlayOpts;
-  /** TNDE スキンで遊ぶか（読み込み画面はスキンのものを出す） */
-  tndeSkin(): boolean;
-  /** TNDE スキン（選曲画面のネームプレートを描く） */
-  tndeObj(): Promise<TndeSkin | null>;
   /** ネームプレートの名前・称号 */
   plate(): { name: string; title: string; profile?: PlateStyle };
   setPlayOpt<K extends keyof PlayOpts>(key: K, v: PlayOpts[K]): void;
@@ -87,9 +90,6 @@ export function saveBest(id: string, course: string, score: number, crown: Crown
     localStorage.setItem(BEST, JSON.stringify(m));
     return plays;
   } catch { return 0; /* 保存できない */ }
-}
-function lastCourse(id: string): string | undefined {
-  try { return (JSON.parse(localStorage.getItem(LAST_COURSE) ?? '{}') as Record<string, string>)[id]; } catch { return undefined; }
 }
 function rememberCourse(id: string, c: string) {
   try {
@@ -191,9 +191,6 @@ export class Home {
   private pausedAt = -1;
   /** アトリエのモードえらび（演奏・エディタ・対戦・合作）を出しているか */
   private modeOpen = true;
-  /** TNDE スキンの選曲画面（スキンが TNDE のとき出す） */
-  private tsel: TndeSelect | null = null;
-  /** TNDE スキンでも、いつもの一覧を見ている */
 
   constructor(private readonly host: HomeHost) {
     this.el = document.getElementById('home')!;
@@ -252,84 +249,12 @@ export class Home {
       }
     }
     this.render(true);
-    this.el.classList.toggle('tnde', this.host.tndeSkin());
-    if (this.host.tndeSkin()) { await this.openTsel(select ?? this.sel); return; }
     // 曲を選んでいるときだけ、その曲の試聴を流す（自動で鳴らせないときは、次に触れたときに）
     const s = this.focus === 'song' ? this.songs.find((x) => x.id === this.sel) : undefined;
     if (s) void this.startPreview(s);
   }
 
-  /** スキンを変えたとき（見えていれば、選曲画面を出し直す） */
-  skinChanged() {
-    if (!this.visible) return;
-    if (!this.host.tndeSkin()) { this.tsel?.hide(); this.el.classList.remove('tnde'); return; }
-    void this.show(this.sel);
-  }
-
-  /** TNDE スキンの選曲画面を出す */
-  private async openTsel(select?: string | null) {
-    this.stopPreview();
-    this.tsel ??= new TndeSelect({
-      audio: this.host.audio,
-      songs: () => this.songs,
-      folders: () => this.folders,
-      colors: () => this.colors,
-      best: () => bestMap(),
-      skin: () => this.host.tndeObj(),
-      plate: () => this.host.plate(),
-      preview: (s) => { if (s) void this.startPreview(s); else this.stopPreview(); },
-      play: (id, course) => {
-        rememberCourse(id, course);
-        this.stopPreview();
-        this.sel = id;
-        void this.host.open(id, 'play', course);
-      },
-      lastCourse: (id) => lastCourse(id),
-      opts: () => this.host.playOpts(),
-      setOpt: (k, v) => this.host.setPlayOpt(k, v),
-      action: (a, at) => { this.stopPreview(); void this.action(a, at); },
-      edit: (id, course) => { this.stopPreview(); void this.host.open(id, 'edit', course); },
-      info: (id, course) => this.host.analyze(id, course),
-      jacket: (s) => this.jacketUrl(s),
-      setFolder: async (ids, f) => {
-        const all = ids.every((id) => this.songs.find((x) => x.id === id)?.folders.includes(f));
-        if (all) await removeFromFolder(ids, f);
-        else await addToFolder(ids, f);
-        await this.reload();
-      },
-      newFolder: async (ids, parent) => {
-        const name = await this.askName('新しいフォルダ', '', '作って入れる');
-        if (!name) return;
-        await addToFolder(ids, parent ? `${parent}/${name}` : name);
-        await this.reload();
-      },
-      deleteSongs: async (ids) => {
-        this.stopPreview();
-        for (const id of ids) await deleteSong(id);
-        if (this.sel && ids.includes(this.sel)) this.sel = null;
-        await this.reload();
-      },
-    }, this.el);
-    await this.tsel.show(select);
-  }
-
-  /** オンライン対戦: 選曲担当が決めた曲の難易度えらびを、TNDE の選曲画面で出す（TNDE スキンでなければ false） */
-  openOnlineDiff(od: OnlineDiff) {
-    if (!this.host.tndeSkin()) return false;
-    const go = () => this.tsel?.openOnline(od);
-    if (!this.tsel || !this.visible) {
-      this.el.classList.remove('hidden');
-      this.el.classList.add('tnde');
-      void this.openTsel(this.sel).then(go);
-    } else go();
-    return true;
-  }
-  closeOnlineDiff() {
-    this.tsel?.closeOnline();
-  }
-
   hide() {
-    this.tsel?.hide();
     this.el.classList.add('hidden');
     document.getElementById('homeDiff')?.classList.add('hidden');
     this.stopPreview();
@@ -370,8 +295,6 @@ export class Home {
       this.focus = 'song';
     }
     this.render(true);
-    // TNDE スキンの選曲画面: 一覧を作り直して、読み込んだ曲を選ぶ
-    if (this.host.tndeSkin()) this.tsel?.added(id);
   }
 
   /** 今のフォルダを開いて、その曲を選んだ状態にする */
@@ -580,7 +503,7 @@ export class Home {
     this.list.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
   }
 
-  // ---------- アトリエ: 1 曲ずつ送る（TNDE 風。慣性なし・末尾の次は先頭） ----------
+  // ---------- アトリエ: 1 曲ずつ送る（慣性なし・末尾の次は先頭） ----------
 
   /** 1 曲ずつ送る動かし方か（アトリエで、選ぶモードでないとき） */
   private get stepMode() {
@@ -1057,12 +980,6 @@ export class Home {
     try {
       const cs = s.courses.find((c) => c.name === course);
       const best = loadBest(s.id, course);
-      // TNDE スキン: 幕はプレイ画面がスキンの読み込み画面を出す
-      if (this.host.tndeSkin()) {
-        this.closeDiff();
-        await this.host.open(s.id, 'play', course);
-        return;
-      }
       await closeCurtain({
         title: s.title,
         sub: s.subtitle,
