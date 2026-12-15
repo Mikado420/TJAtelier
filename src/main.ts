@@ -5,8 +5,8 @@ import { loadBest, saveBest } from './home/home';
 import { canNativeSave, nativeAppVersion, nativeSave, onNativeSaveError } from './io/nativeSave';
 import './style.css';
 import './atelier.css';
-import { dropAtelierCaches, preloadAtelier } from './render/atelier';
-import { applyAtelierBg } from './ui/atelierBg';
+import { applyEdSkin, initSkinSettings, onSkinClick, skinRow, useMakinas } from './ui/skinSettings';
+import { runSplash } from './ui/splash';
 import { AudioEngine, type HitSound } from './audio/audio';
 import { beatTicks, branchPath, COURSE_NAMES, contentEnd, FORCE_COND, forcedOf, measureAt, measures, preMeasureOf, newChart, parseScroll, type BranchNo, type EBranch, scrollText, sortCourse, toPlayable, TPB, type EChart, type ECourse, type EEvent, type ENote } from './chart/model';
 import { parseTJA } from './chart/tja';
@@ -311,24 +311,6 @@ document.addEventListener('pointerdown', (e) => {
 const play = new PlayMode($('play'), $<HTMLCanvasElement>('game'), $('result'), audio, settings);
 // スキンの絵は、最初の画面が出たあとに裏で読み込み始める（最初の曲を早く始められるように）
 setTimeout(() => play.preloadSkin(), 1500);
-// プレイ画面などの文字（マキナス 4 Flat。もじワク研究）。canvas に描くので、起動したらすぐ読み込む。
-// ページからの相対の場所で読む（GitHub Pages のサブパスでも、ローカルでも同じ）
-// アトリエでは、Makinas の字の形を太らせた版（かな・記号は字の大きさの 4.1%、漢字は 2.2%。tools/font/thicken_makinas.py）を同じ名前で使う
-const makinas: Record<'thin' | 'thick', FontFace | null> = { thin: null, thick: null };
-function useMakinas(thick: boolean) {
-  try {
-    const k = thick ? 'thick' : 'thin';
-    let ff = makinas[k];
-    if (!ff) {
-      ff = new FontFace('Makinas 4 Flat', `url(fonts/${thick ? 'Makinas-4-Flat-At' : 'Makinas-4-Flat'}.woff)`, { display: 'swap' });
-      makinas[k] = ff;
-      void ff.load().catch(() => {});
-    }
-    const other = makinas[thick ? 'thin' : 'thick'];
-    if (other) document.fonts.delete(other);
-    if (!document.fonts.has(ff)) document.fonts.add(ff);
-  } catch { /* FontFace が使えない */ }
-}
 useMakinas(settings.skin === 'std');
 
 let playable: Note[] = [];
@@ -716,25 +698,17 @@ document.querySelectorAll<HTMLButtonElement>('#tools .tool').forEach((b) => {
 setTool('don');
 
 // ---------- 画面の色（アトリエのライト・ダーク） ----------
-function applyEdSkin() {
-  document.body.classList.add('at');
-  const dark = !!settings.atDark;
-  if (document.body.classList.contains('at-dark') !== dark) {
-    document.body.classList.toggle('at-dark', dark);
-    dropAtelierCaches();
-  }
-  useMakinas(true);
-  applyAtelierBg(true);
-  preloadAtelier();
-  view.invalidate();
-  // エディタの見本もアトリエのプレイ画面で描く
-  pvRenderer.skin = null;
-  pvResized = true;
-  void play.anySkin().then((sk) => {
+initSkinSettings({
+  settings,
+  saveSettings,
+  invalidateView: () => view.invalidate(),
+  applyPlaySettings: () => play.applySettings(),
+  anySkin: () => play.anySkin(),
+  setPreviewSkin: (sk) => {
     pvRenderer.skin = sk;
     pvResized = true;
-  });
-}
+  },
+});
 applyEdSkin();
 
 // グリッド（音符の間隔）: 下の「‹ 間隔 ›」。‹ › で 1/8〜1/64 を 1 つずつ、真ん中をタップで自由グリッド
@@ -2261,22 +2235,6 @@ const HIT_MODES = [['on', 'オン'], ['playOff', 'プレイだけオフ'], ['off
 function playRows() {
   return hitRow() + chartRows() + skinRow();
 }
-/** 画面の色（アトリエのライト・ダーク） */
-const SKINS: [string, string][] = [['light', 'ライト'], ['dark', 'ダーク']];
-/** プレイ画面の絵の欄 */
-function skinRow() {
-  const cur = settings.atDark ? 'dark' : 'light';
-  return `
-    <div class="st-row"><span>スキン</span><div class="st-seg">${SKINS.map(([v, l]) => `<button data-skin="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
-}
-function onSkinClick(b: HTMLButtonElement) {
-  settings.skin = 'std';
-  settings.atDark = b.dataset.skin === 'dark';
-  saveSettings();
-  b.parentElement!.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-  play.applySettings();
-  applyEdSkin();
-}
 /** 打音の欄 */
 function hitRow() {
   return `
@@ -3582,44 +3540,8 @@ $('btnHome').addEventListener('click', async () => {
   update();
 }
 
-// 起動のロゴ: 効果音を読み込んでから、音と動きをそろえて始める。
-// 曲えらびの準備ができて、ロゴを 2 秒見せたら、もう一つの効果音とともに水色のひし形が覆い、ひし形の穴から下の画面へ消える。
-// 効果音が鳴っているあいだは試聴（曲の音）を鳴らさない
-const splashEl = document.getElementById('splash');
-const logoSound = (name: string) => {
-  const a = new Audio(`sfx/${name}.mp3`);
-  a.preload = 'auto';
-  a.volume = Math.max(0, Math.min(1, 0.8 * (settings.volUi ?? 1)));
-  return a;
-};
-const sIn = logoSound('logo-in');
-const sOut = logoSound('logo-out');
-/** 鳴らす（自動で鳴らせない環境では鳴らさない） */
-const playLogo = (a: HTMLAudioElement) => { if ((settings.volUi ?? 1) > 0) a.play().catch(() => {}); };
-const ready = (a: HTMLAudioElement) => new Promise<void>((r) => {
-  if (a.readyState >= 3) return r();
-  a.addEventListener('canplaythrough', () => r(), { once: true });
-  a.addEventListener('error', () => r(), { once: true });
-});
-let splashAt = performance.now();
-// 起動の効果音（約 2 秒）と、消えるときの効果音（約 2 秒）が終わるまでは試聴しない
-home.holdPreview(splashAt + 5000);
-void Promise.race([Promise.all([ready(sIn), ready(sOut)]), new Promise((r) => setTimeout(r, 500))]).then(() => {
-  splashAt = performance.now();
-  splashEl?.classList.add('go');
-  playLogo(sIn);
-});
-void boot().finally(async () => {
-  if (!splashEl) return;
-  // ロゴの動きが始まってから 2 秒見せる
-  while (!splashEl.classList.contains('go')) await new Promise((r) => setTimeout(r, 50));
-  setTimeout(() => {
-    splashEl.classList.add('out');
-    playLogo(sOut);
-    home.holdPreview(performance.now() + 2000);
-    setTimeout(() => splashEl.remove(), 1000);
-  }, Math.max(0, 2000 - (performance.now() - splashAt)));
-});
+// 起動のロゴ（src/ui/splash.ts）
+runSplash({ settings, holdPreview: (t) => home.holdPreview(t), boot });
 
 // 動作確認用（URL に ?debug を付けたときだけ）
 if (new URLSearchParams(location.search).has('debug')) {
