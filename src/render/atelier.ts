@@ -1139,8 +1139,7 @@ function drawPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
       gg.addColorStop(0, '#fff3b0'); gg.addColorStop(1, '#e0a520');
       ink = gg;
     }
-    // 段位の字は同じ色の縁で少し太らせる
-    text(c, dan, 103, 57, 18, ink, 'center', [p.danPass === 'gold' ? '#f0c040' : '#fff', 2.2], 62);
+    text(c, dan, 103, 57, 18, ink, 'center', undefined, 62);
   }
   text(c, F.name, dan ? 232 : 197, 57, 22, '#0a0d0f', 'center', undefined, dan ? 168 : 240);
   // 1P（左の端で、帯と白い所にまたがる。上下は板とそろえ、右は四角）
