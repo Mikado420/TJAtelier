@@ -2,6 +2,7 @@
  * 最初の画面（曲選択）。左にロゴと集めた王冠、真ん中にフォルダの帯（タップで下に中の曲が開く）。
  * 選んだフォルダの帯には名前の変更・削除、選んだ曲の帯には試聴・エディタ・譜面情報・「この曲にする」。
  */
+import { stepIndex } from './stepIndex';
 import { plateHtml } from '../ui/atelierPlate';
 import type { AudioEngine } from '../audio/audio';
 import { closeCurtain, holdCurtain, openCurtain } from '../ui/curtain';
@@ -531,7 +532,7 @@ export class Home {
     const items = Array.from(this.list.querySelectorAll<HTMLElement>('.hr[data-song], .hr[data-fbar]'));
     if (!items.length) return;
     const i = items.findIndex((r) => r.classList.contains('on'));
-    const r = items[i < 0 ? 0 : (((i + d) % items.length) + items.length) % items.length];
+    const r = items[stepIndex(i, d, items.length)];
     this.host.audio.playUi('at-move');
     if (r.dataset.song) this.selectRow(r.dataset.song, true);
     else if (r.dataset.fbar) this.selectBar(r.dataset.fbar, true);
