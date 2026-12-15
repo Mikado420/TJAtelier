@@ -1,5 +1,6 @@
 // アトリエ スキンのプレイ画面。位置と大きさは TNDE と同じ（1280×720 の座標で描いて 1.5 倍）、絵はすべて図形で描く
 import { atelierBgName } from '../ui/atelierBg';
+import { DAN_FRAME, plateDan, plateStyle, plateTitleColors } from '../ui/atelierPlate';
 import { CLEAR_LINE, type Game } from '../engine/game';
 import type { Note } from '../chart/types';
 import type { TndeFrame, PlayMods } from './tnde';
@@ -200,7 +201,7 @@ function textW(c: CanvasRenderingContext2D, s: string) {
   for (const ch of s) w += IS_DIGIT.test(ch) ? dw : c.measureText(ch).width;
   return w;
 }
-function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, fill: string, align: 'left' | 'center' | 'right' = 'center', edge?: [string, number], maxW = Infinity) {
+function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, fill: string | CanvasGradient, align: 'left' | 'center' | 'right' = 'center', edge?: [string, number], maxW = Infinity) {
   if (!s) return;
   c.save();
   c.font = `${size}px ${FONT}`;
@@ -1052,8 +1053,8 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
   // 動かない所（点数の枠・難易度・演奏オプション・ネームプレート・太鼓）はまとめた絵を貼る
   const E = edge();
   const drum = raster(c, 'drum.svg', 120, 133);
-  const key = `panel|${E.key}|${F.info.course}|${F.info.level}|${JSON.stringify(F.mods ?? null)}|${F.title}|${F.name}|${drum ? 1 : 0}`;
-  bake(c, key, 0, 0, [-6, 185, 337, 347], (g) => panelBase(g, F, drum));
+  const key = `panel|${E.key}|${F.info.course}|${F.info.level}|${JSON.stringify(F.mods ?? null)}|${F.title}|${F.name}|${JSON.stringify(F.profile ?? null)}|${drum ? 1 : 0}`;
+  bake(c, key, 0, 0, [-6, 185, 337, 352], (g) => panelBase(g, F, drum));
   text(c, String(Math.max(0, Math.floor(sk.shownScore))), 184, 209, 28, '#fff', 'right');
   drumFlash(c, F);
   drawCombo(sk, c, F);
@@ -1089,33 +1090,64 @@ function panelBase(c: CanvasRenderingContext2D, F: TndeFrame, drum: HTMLCanvasEl
   text(c, String(F.info.level), 63, 258, 25, '#fff', 'center', ['#000', 4]);
   text(c, name, 63, 279, 14, '#fff', 'center', ['#000', 4]);
   drawMods(c, F.mods);
-  // ネームプレート（1P は赤、角は斜め）
-  const nb = 2 - 2 * E.w;
-  oct(c, 10 + nb, 290 + nb, 190 - nb * 2, 54 - nb * 2, 9 - nb * 0.4);
-  c.fillStyle = E.c;
-  if (E.w > 0) c.fill();
-  c.beginPath();
-  c.moveTo(20, 292); c.lineTo(56, 292); c.lineTo(56, 342); c.lineTo(20, 342); c.lineTo(12, 334); c.lineTo(12, 300);
-  c.closePath();
-  c.fillStyle = vgrad(c, 292, 342, '#f0503c', '#a8221a');
-  c.fill();
-  text(c, '1P', 34, 318, 21, '#fff');
-  c.save();
-  c.beginPath();
-  c.moveTo(58, 292); c.lineTo(190, 292); c.lineTo(198, 300); c.lineTo(198, 334); c.lineTo(190, 342); c.lineTo(58, 342);
-  c.closePath();
-  c.clip();
-  c.fillStyle = '#239dbd';
-  c.fillRect(58, 292, 140, 20);
-  c.fillStyle = E.c;
-  c.fillRect(58, 312, 140, 2 * E.w);
-  c.fillStyle = '#eef5f7';
-  c.fillRect(58, 314, 140, 28);
-  c.restore();
-  text(c, F.title, 128, 302, 11, '#fff', 'center', undefined, 132);
-  text(c, F.name, 128, 328, 16, '#0c1518', 'center', undefined, 132);
+  drawPlate(c, F);
   // 太鼓
   if (drum) c.drawImage(drum, 207, 205, 120, 133);
+}
+/** ネームプレート（TNDE と同じ所・同じ並び。形は ui/atelierPlate.ts の HTML 版と同じ。330×81 の座標で描いて 220×54 に縮める） */
+function drawPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
+  const p = plateStyle(F.profile);
+  const [t1, t2] = plateTitleColors(p);
+  const dan = plateDan(p);
+  c.save();
+  c.translate(-4, 295.67);
+  c.scale(2 / 3, 2 / 3);
+  // 白い板
+  oct(c, 5, 3, 321, 75, 11);
+  c.fillStyle = '#f8fbfc';
+  c.fill();
+  // 称号の帯（上の角だけ斜め）
+  c.beginPath();
+  c.moveTo(16, 3); c.lineTo(315, 3); c.lineTo(326, 14); c.lineTo(326, 36); c.lineTo(5, 36); c.lineTo(5, 14);
+  c.closePath();
+  const g = c.createLinearGradient(5, 0, 326, 0);
+  g.addColorStop(0, t2); g.addColorStop(0.5, t1); g.addColorStop(1, t2);
+  c.fillStyle = g;
+  c.fill();
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.4)';
+  c.shadowBlur = 2;
+  c.shadowOffsetY = 1;
+  text(c, F.title, 194, 21, 17, '#fff', 'center', undefined, 244);
+  c.restore();
+  // 段位（1P の右。上は帯、下は板の下の端にくっつける）
+  if (dan) {
+    c.fillStyle = '#0a0d0f';
+    c.fillRect(68, 36, 70, 42);
+    const fr = DAN_FRAME[p.danFrame] ?? DAN_FRAME.gold;
+    if (fr.length > 1) {
+      const rg = c.createLinearGradient(68, 0, 138, 0);
+      fr.forEach((col, i) => rg.addColorStop(i / (fr.length - 1), col));
+      c.strokeStyle = rg;
+    } else c.strokeStyle = fr[0];
+    c.lineWidth = 2;
+    c.strokeRect(69, 37, 68, 40);
+    let ink: string | CanvasGradient = '#fff';
+    if (p.danPass === 'gold') {
+      // text() は字の左の真ん中を原点にして塗るので、縦は -10〜10
+      const gg = c.createLinearGradient(0, -10, 0, 10);
+      gg.addColorStop(0, '#fff3b0'); gg.addColorStop(1, '#e0a520');
+      ink = gg;
+    }
+    text(c, dan, 103, 57, 18, ink, 'center', undefined, 62);
+  }
+  text(c, F.name, dan ? 232 : 197, 57, 22, '#0a0d0f', 'center', undefined, dan ? 168 : 240);
+  // 1P（左の端で、帯と白い所にまたがる）
+  oct(c, 0, 6, 68, 69, 12);
+  c.fillStyle = vgrad(c, 6, 75, '#f0503c', '#a8221a');
+  c.fill();
+  text(c, '1P', 34, 41, 27, '#fff');
+  c.restore();
 }
 function drumFlash(c: CanvasRenderingContext2D, F: TndeFrame) {
   const last = new Map<string, (typeof F.fx.flashes)[number]>();

@@ -1,3 +1,4 @@
+import { plateHtml } from '../ui/atelierPlate';
 import { FrameCap } from './frameCap';
 import type { AudioEngine } from '../audio/audio';
 import type { Course } from '../chart/types';
@@ -1923,8 +1924,7 @@ export class PlayMode {
     this.fitResult();
     drawModRow(R.querySelector<HTMLCanvasElement>('.res-mods')!, this.renderer.mods);
     const pf = this.settings.profile;
-    R.querySelector('.res-pname')!.textContent = pf?.name || 'プレイヤー';
-    R.querySelector('.res-ptitle')!.textContent = pf?.title ?? '';
+    R.querySelector('.res-plate')!.innerHTML = plateHtml(pf?.name || 'プレイヤー', pf?.title ?? '', pf);
     // スコアのランク（50 万点から 7 段階）
     const sr = [500000, 600000, 700000, 800000, 900000, 950000, 1000000].filter((v) => s.score >= v).length;
     const srEl = R.querySelector<HTMLElement>('.res-srank')!;

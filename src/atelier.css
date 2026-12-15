@@ -223,10 +223,6 @@ body.at #result:not(.res-calib) .res-rec b { font-size: calc(30 * var(--u)); }
 /* 数え上げる数: 数字は同じ幅の箱の真ん中に（ACS の数字の幅 0.635em） */
 body.at #result #resScore i, body.at #result .res-counts b i { display: inline-block; width: 0.635em; text-align: center; font-style: normal; }
 /* ネームプレート（カードの左下に重ねる） */
-body.at #result:not(.res-calib) .res-plate { display: block; position: absolute; z-index: 2; left: calc(30 * var(--u)); top: calc(628 * var(--u)); width: calc(230 * var(--u)); height: calc(54 * var(--u)); background: var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); }
-body.at #result:not(.res-calib) .res-plate u { position: absolute; left: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(46 * var(--u)); height: calc(48 * var(--u)); display: grid; place-items: center; text-decoration: none; font-size: calc(22 * var(--u)); background: linear-gradient(#f0503c, #a8221a); clip-path: polygon(calc(7 * var(--u)) 0, calc(100% - calc(7 * var(--u))) 0, 100% calc(7 * var(--u)), 100% calc(100% - calc(7 * var(--u))), calc(100% - calc(7 * var(--u))) 100%, calc(7 * var(--u)) 100%, 0 calc(100% - calc(7 * var(--u))), 0 calc(7 * var(--u))); }
-body.at #result:not(.res-calib) .res-plate small { position: absolute; left: calc(52 * var(--u)); top: calc(3 * var(--u)); width: calc(174 * var(--u)); height: calc(19 * var(--u)); background: #1f8fae; font-size: calc(12 * var(--u)); line-height: calc(19 * var(--u)); text-align: center; white-space: nowrap; overflow: hidden; }
-body.at #result:not(.res-calib) .res-plate b { position: absolute; left: calc(52 * var(--u)); top: calc(23 * var(--u)); width: calc(174 * var(--u)); height: calc(28 * var(--u)); background: #eef3f7; color: #0c1118; font-weight: 400; font-size: calc(17 * var(--u)); line-height: calc(28 * var(--u)); text-align: center; white-space: nowrap; overflow: hidden; }
 /* 右下: タイミング（横いっぱい）・提案のボタン・もう一度と戻る */
 body.at #result:not(.res-calib) .res-tim { position: absolute; left: calc(646 * var(--u)); top: calc(470 * var(--u)); width: calc(604 * var(--u)); height: calc(138 * var(--u)); --k: calc(10 * var(--u)); --sw: calc(1.5 * var(--u)); padding: calc(14 * var(--u)) calc(18 * var(--u)); }
 body.at #result:not(.res-calib) .res-tim.hidden { display: none; }
@@ -311,6 +307,23 @@ body.at #result:not(.res-calib) .res-card::after { background: var(--ac-panel); 
 body.at #result:not(.res-calib) .res-course::before { background: var(--ac-card); }
 body.at #result:not(.res-calib) .res-course s { background: var(--ac-row2); }
 body.at #result:not(.res-calib) .res-course em { color: var(--ac-ink); }
+
+/* ---------- ネームプレート（ui/atelierPlate.ts の plateHtml。--np = 幅の 330 分の 1。ダークでも白い板） ---------- */
+.atnp { position: relative; display: block; width: calc(330 * var(--np)); height: calc(81 * var(--np)); flex: none; font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; }
+.atnp > * { position: absolute; }
+.atnp .atnp-base, .atnp .atnp-band { left: calc(5 * var(--np)); right: calc(4 * var(--np)); top: calc(3 * var(--np)); }
+.atnp .atnp-base { bottom: calc(3 * var(--np)); background: #f8fbfc; --k: calc(11 * var(--np)); clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+.atnp .atnp-band { height: calc(33 * var(--np)); --k: calc(11 * var(--np)); clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% 100%, 0 100%, 0 var(--k)); background: linear-gradient(90deg, var(--t2), var(--t1) 50%, var(--t2)); }
+.atnp small { left: calc(72 * var(--np)); right: calc(10 * var(--np)); top: calc(3 * var(--np)); height: calc(33 * var(--np)); display: grid; place-items: center; padding-top: calc(2 * var(--np)); font-size: calc(17 * var(--np)); color: #fff; text-shadow: 0 calc(1 * var(--np)) calc(2 * var(--np)) rgba(0, 0, 0, 0.4); white-space: nowrap; overflow: hidden; }
+.atnp b { left: calc(72 * var(--np)); right: calc(10 * var(--np)); top: calc(36 * var(--np)); bottom: calc(3 * var(--np)); display: grid; place-items: center; font-size: calc(22 * var(--np)); font-weight: 400; color: #0a0d0f; white-space: nowrap; overflow: hidden; }
+.atnp.dan b { left: calc(142 * var(--np)); }
+.atnp em { left: calc(68 * var(--np)); top: calc(36 * var(--np)); width: calc(70 * var(--np)); bottom: calc(3 * var(--np)); display: grid; place-items: center; background: #0a0d0f; font-style: normal; font-size: calc(18 * var(--np)); color: #fff; }
+.atnp em::before { content: ''; position: absolute; inset: 0; padding: calc(2 * var(--np)); background: var(--fr); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.atnp em .gold { background: linear-gradient(#fff3b0, #e0a520); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.atnp u { left: 0; top: calc(6 * var(--np)); width: calc(68 * var(--np)); height: calc(69 * var(--np)); display: grid; place-items: center; text-decoration: none; font-size: calc(27 * var(--np)); color: #fff; background: linear-gradient(#f0503c, #a8221a); --k: calc(12 * var(--np)); clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at #home .at-plate { --np: 0.6px; }
+body.at .at-top { --np: 0.56px; }
+body.at #result:not(.res-calib) .res-plate { display: block; position: absolute; z-index: 2; left: calc(30 * var(--u)); top: calc(626 * var(--u)); --np: calc(var(--u) * 2 / 3); }
 
 /* ---------- エディタとシート（案B: 右の列と下の道具を青い帯に） ---------- */
 /* B: 青い帯（右の列と下の道具を青と黒の帯にする） */

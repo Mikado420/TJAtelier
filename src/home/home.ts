@@ -2,6 +2,7 @@
  * 最初の画面（曲選択）。左にロゴと集めた王冠、真ん中にフォルダの帯（タップで下に中の曲が開く）。
  * 選んだフォルダの帯には名前の変更・削除、選んだ曲の帯には試聴・エディタ・譜面情報・「この曲にする」。
  */
+import { plateHtml } from '../ui/atelierPlate';
 import type { AudioEngine } from '../audio/audio';
 import { closeCurtain, holdCurtain, openCurtain } from '../ui/curtain';
 import { uiScale } from '../orient';
@@ -1137,7 +1138,7 @@ export class Home {
     let m = document.getElementById('atMode');
     if (!at) { m?.remove(); this.el.classList.remove('at-mode-on'); return; }
     const p = this.host.plate();
-    const plate = `<span class="at-pl"><u>1P</u><span><small>${esc(p.title || '')}</small><b>${esc(p.name)}</b></span></span>`;
+    const plate = plateHtml(p.name, p.title || '', p.profile);
     let pl = this.el.querySelector('.home-nav .at-plate');
     if (!pl) { pl = document.createElement('div'); pl.className = 'at-plate'; this.el.querySelector('.home-nav')!.append(pl); }
     pl.innerHTML = plate;
