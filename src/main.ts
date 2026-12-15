@@ -15,7 +15,7 @@ import { tjaGutterHtml, tjaLinesHtml, tjaMarks } from './editor/tjaHighlight';
 import type { Course, Note } from './chart/types';
 import { Renderer } from './render/renderer';
 import { loadTndeNotes } from './render/tndeNotes';
-import { DEFAULT_PROFILE, type PlateStyle } from './render/tnde';
+import { DEFAULT_PROFILE, type PlateStyle } from './render/frame';
 import { serverBase } from './online/net';
 import { Game } from './engine/game';
 import { DEMO_TJA } from './demo';
@@ -759,16 +759,16 @@ function applyEdSkin() {
   if (on) {
     void play.tndeSkin().then((sk) => {
       if (settings.skin !== 'tnde' || !sk) return;
-      pvRenderer.tnde = sk;
+      pvRenderer.skin = sk;
       pvResized = true;
     });
   } else {
     // アトリエ: エディタの見本もアトリエのプレイ画面で描く
-    pvRenderer.tnde = null;
+    pvRenderer.skin = null;
     pvResized = true;
     void play.anySkin().then((sk) => {
       if (settings.skin !== 'std' || !sk) return;
-      pvRenderer.tnde = sk;
+      pvRenderer.skin = sk;
       pvResized = true;
     });
   }

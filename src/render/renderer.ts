@@ -7,7 +7,9 @@ import { drawEndFx, END_HOLD, type EndKind } from './endfx';
 /** TNDE スキンが自分で演出する終わり方 */
 const TNDE_END = new Set<string>(['clear', 'fc', 'allgood']);
 import { pixelRatio } from '../orient';
-import { TndeSkin, TW, TH, type TndeInfo, type PlateStyle } from './tnde';
+import type { TndeSkin } from './tnde';
+import { AtelierSkin } from './atelier';
+import { TW, TH, type PlayInfo, type PlateStyle, type PlayMods } from './frame';
 import { BIG_SCALE, clearTextCache, drawCachedText, drawAny, drawBalloon, drawNoteHead, isBig, outlinedText } from './notes';
 
 /**
@@ -194,7 +196,7 @@ export class Renderer {
   /** 演奏オプションのドロン: 自分のレーンの音符を描かない（下の文字は出す） */
   doron = false;
   /** 演奏オプション（TNDE スキンは印を出す） */
-  mods: import('./tnde').PlayMods | null = null;
+  mods: PlayMods | null = null;
   /** タッチ用: 中央のドンの帯の幅（画面の幅に対する割合） */
   donWidth = 0.6;
   /** 画面上部（レーンより上）を「指置き」にする（iPhone の取りこぼし対策） */
@@ -370,15 +372,15 @@ export class Renderer {
   /** 16:9 の枠（画面 px。左上と倍率） */
   frame = { x: 0, y: 0, s: 1 };
 
-  /** TNDE スキン（読み込めたら入る）。null ならいつもの絵 */
-  private tndeSkin: TndeSkin | null = null;
-  get tnde() {
-    return this.tndeSkin;
+  /** プレイ画面のスキン（アトリエ・TNDE）。null ならいつもの絵 */
+  private skinObj: TndeSkin | AtelierSkin | null = null;
+  get skin() {
+    return this.skinObj;
   }
-  set tnde(t: TndeSkin | null) {
-    if (t === this.tndeSkin) return;
-    const was = !!this.tndeSkin;
-    this.tndeSkin = t;
+  set skin(t: TndeSkin | AtelierSkin | null) {
+    if (t === this.skinObj) return;
+    const was = !!this.skinObj;
+    this.skinObj = t;
     // スキンの有無で絵の細かさの上限が変わる
     if (was !== !!t) this.resize();
   }
@@ -392,11 +394,11 @@ export class Renderer {
   }
   /** 今の画面を TNDE スキンで描くか（ひとりで遊ぶふつうの画面。背景の動画があれば、その所の背景は描かない） */
   private get skinOn() {
-    return !!this.tnde?.ready && !this.broadcast && !this.preview && !this.spectate && !this.opponents.length;
+    return !!this.skin?.ready && !this.broadcast && !this.preview && !this.spectate && !this.opponents.length;
   }
   /** 動画用の画面で、レーンと左のパネルだけ TNDE スキンで描くか */
   private get skinLane() {
-    return !!this.tnde?.ready && (this.broadcast || this.preview) && !this.spectate && !this.opponents.length;
+    return !!this.skin?.ready && (this.broadcast || this.preview) && !this.spectate && !this.opponents.length;
   }
 
   /** 背景の動画の出し方（'' = 動画なし）。変えたら resize() で背景を描き直す */
@@ -541,7 +543,7 @@ export class Renderer {
    * 開発用: 時計と乱数を止めて 1 枚描く（layer = 背景の canvas を必ず出す、false なら隠せるときは隠す）。
    * 止めたプレイ画面で、両方のスクリーンショットを撮って比べるのに使う
    */
-  debugDraw(game: Game, course: Course, now: number, info: TndeInfo, layer: boolean, wall: number) {
+  debugDraw(game: Game, course: Course, now: number, info: PlayInfo, layer: boolean, wall: number) {
     const realNow = performance.now;
     const realRandom = Math.random;
     let seed = 12345;
@@ -910,9 +912,13 @@ export class Renderer {
     this.endFx = { kind, t: performance.now(), fade };
     return this.endHoldFor(kind);
   }
+  /** スキンがアトリエか */
+  private get isAtelier() {
+    return this.skin instanceof AtelierSkin;
+  }
   /** アトリエの演出（失敗も含めて、レーンの上に自分で描く） */
   get atelierEnd() {
-    return (this.skinOn || this.skinLane) && !!this.tnde?.atelier;
+    return (this.skinOn || this.skinLane) && this.isAtelier;
   }
   /** showEnd が返す、演出を見せる長さ（演出は始めない） */
   endHoldFor(kind: EndKind) {
@@ -924,11 +930,11 @@ export class Renderer {
   }
   /** スキンの演出を使うか（声を鳴らすかどうか。アトリエは今は音なし） */
   skinEnd(kind: EndKind) {
-    return (this.skinOn || this.skinLane) && TNDE_END.has(kind) && !this.tnde?.atelier;
+    return (this.skinOn || this.skinLane) && TNDE_END.has(kind) && !this.isAtelier;
   }
 
   reset() {
-    this.tnde?.reset();
+    this.skin?.reset();
     this.endFx = null;
     this.branchFx = null;
     // 曲ごとの絵（曲名・難易度のパネル）は曲が変わると使わないので手放す。
@@ -1003,7 +1009,7 @@ export class Renderer {
     return this.laneVis;
   }
 
-  draw(game: Game, course: Course, now: number, info: TndeInfo) {
+  draw(game: Game, course: Course, now: number, info: PlayInfo) {
     const bars = course.bars;
     const ctx = this.ctx;
     const wall = performance.now();
@@ -1115,7 +1121,7 @@ export class Renderer {
     return { cur: fx.to, from: fx.from, p };
   }
 
-  private drawTnde(game: Game, course: Course, now: number, wall: number, info: TndeInfo, laneOnly = false) {
+  private drawTnde(game: Game, course: Course, now: number, wall: number, info: PlayInfo, laneOnly = false) {
     const ctx = this.ctx;
     const k = REF_W / TW;
     ctx.setTransform(this.dpr * this.s, 0, 0, this.dpr * this.s, this.dpr * this.ox, this.dpr * this.oy);
@@ -1129,7 +1135,7 @@ export class Renderer {
     ctx.scale(k, (REF_H / TH));
     const labels = this.labelsFor(game);
     try {
-      this.tnde!.draw(ctx, {
+      this.skin!.draw(ctx, {
       game, course, now, wall, info,
       adv: (t, b, n) => scrollAheadV(this.scrollMode, t, n.bpm, n.scroll, b, now, this.beatNow) * this.speed,
       advY: (t, b, n) => (n.scrollY ? scrollBaseV(this.scrollMode, t, n.bpm, b, now, this.beatNow) * n.scrollY * this.speed : 0),

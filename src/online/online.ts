@@ -16,7 +16,7 @@ import { saveBest, type Crown } from '../home/home';
 import { listFolderColors, listFolders, listSongs, loadSongAudio, loadSongData, loadSongVideo, type SongEntry } from '../io/library';
 import type { PlayMode } from '../play/playmode';
 import type { Opponent } from '../render/renderer';
-import type { PlateStyle } from '../render/tnde';
+import type { PlateStyle } from '../render/frame';
 import type { OnlineDiff } from '../home/tndeselect';
 import { getCachedAudio, getCachedVideo, putCachedAudio, putCachedVideo } from './cache';
 import {

@@ -2,8 +2,9 @@
 import { atelierBgName } from '../ui/atelierBg';
 import { DAN_FRAME, plateDan, plateStyle, plateTitleColors } from '../ui/atelierPlate';
 import { CLEAR_LINE, type Game } from '../engine/game';
-import type { Note } from '../chart/types';
-import type { TndeFrame, PlayMods } from './tnde';
+import { END_FADE, END_FADE_AT, END_KINDS, LANE_X, T_MEASURE, TH, TJX, TW, type PlayFrame, type PlayMods, type SkinNeed } from './frame';
+import { jposRange, plainScroll, VisibleIndex } from './visible';
+import type { Course, Note } from '../chart/types';
 
 const K = 1.5;
 const LANE_X0 = 333;
@@ -474,7 +475,7 @@ function rollPlate(c: CanvasRenderingContext2D, cx: number, cy: number, n: numbe
   text(c, String(Math.max(0, Math.floor(n))), 0, 0, 66, '#fff', 'center', [E.c, 8]);
   c.restore();
 }
-function drawRollPlate(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+function drawRollPlate(c: CanvasRenderingContext2D, F: PlayFrame, jx: number) {
   const r = F.fx.rollFx;
   if (!r) return;
   const since = F.wall - r.t;
@@ -607,7 +608,7 @@ function endStar(c: CanvasRenderingContext2D, x: number, y: number, s: number, c
 const endRnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 /** 舞う星の数（Failed... は無し、Clear → Fullcombo! → Perfect!! で増える） */
 const END_STARS: Record<string, number> = { fail: 0, clear: 14, fc: 26, allgood: 40 };
-function drawEndAt(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+function drawEndAt(c: CanvasRenderingContext2D, F: PlayFrame, jx: number) {
   const e = F.end;
   if (!e) return;
   const L = END_LOOK[e.kind];
@@ -785,18 +786,141 @@ function drawEndAt(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
 
 // ---------- プレイ画面 ----------
 
-type Skin = {
-  shownScore: number;
-  comboAt: number;
-  gogoAt: number;
-  rollLevel(wall: number): number;
-  visFor(F: TndeFrame): { notes: { at(t: number): number[] }; bars: { at(t: number): number[] } } | null;
-  label(game: Game, n: Note, base: (n: Note) => string | undefined): string | undefined;
-  flyPos(theta: number, jx: number): { x: number; y: number };
-};
+/**
+ * アトリエ スキン（プレイ画面の描画の入口）。絵は読み込まずに図形で描くので、用意はいつもできている。
+ * 叩いた・ゴーゴーが始まったなどの変わり目を覚えて、演出の時刻に使う
+ */
+export class AtelierSkin {
+  readonly ready = true;
+  /** 見えている点数 */
+  shownScore = 0;
+  /** コンボが増えた時刻 */
+  comboAt = -1e9;
+  /** ゴーゴーが始まった時刻 */
+  gogoAt = -1e9;
+  /** 連打の音符の赤み（0〜100）。叩くのをやめて 0.15 秒（100 なら 1.5 秒）たつと、2 ms に 1 ずつ戻る */
+  private rollTint = { level: 0, count: 0, at: -1e9 };
+  private last = { combo: 0, gogo: false, score: 0, roll: 0 };
 
-export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeFrame, jx: number, gogo: boolean) {
-  const sk = skin as Skin;
+  /** 曲を始める前の用意（読み込む絵は無い） */
+  prepare(_title?: string, _need?: SkinNeed): Promise<void> {
+    return Promise.resolve();
+  }
+  /** プレイ画面を離れるとき（手放す絵は無い） */
+  release() {}
+  /** まとめた絵を手放す */
+  dropCaches() {
+    dropAtelierCaches();
+  }
+
+  reset() {
+    this.rollTint = { level: 0, count: 0, at: -1e9 };
+    this.gogoAt = this.comboAt = -1e9;
+    this.last = { combo: 0, gogo: false, score: 0, roll: 0 };
+  }
+
+  rollLevel(wall: number) {
+    const T = this.rollTint;
+    const hold = T.level >= 100 ? 1500 : 150;
+    return Math.max(0, T.level - Math.max(0, (wall - T.at - hold) / 2));
+  }
+
+  /** 画面に入る音符・小節線の目次（譜面ごと。速さが変わったら作り直す） */
+  private noteVis = new WeakMap<object, { course: Course; speed: number; v: { notes: VisibleIndex; bars: VisibleIndex } | null }>();
+  visFor(F: PlayFrame) {
+    const sp = F.speed;
+    if (sp === undefined) return null;
+    const states = F.game.states;
+    const hit = this.noteVis.get(states);
+    if (hit && hit.course === F.course && hit.speed === sp) return hit.v;
+    let v: { notes: VisibleIndex; bars: VisibleIndex } | null = null;
+    if (sp > 0 && Number.isFinite(sp) && plainScroll(F.course)) {
+      const [lo, hi] = jposRange(F.course.jpos);
+      const ppb = (T_MEASURE / 4) * sp;
+      v = {
+        notes: new VisibleIndex(states.map((st) => st.note), ppb, LANE_X - 300, TW + 200, TJX + lo * K, TJX + hi * K),
+        bars: new VisibleIndex(F.course.bars, ppb, LANE_X, TW, TJX + lo * K, TJX + hi * K),
+      };
+    }
+    this.noteVis.set(states, { course: F.course, speed: sp, v });
+    return v;
+  }
+
+  /** 「コ」: ド・コ・ドン と続くときだけ（それ以外の 16 分の続きはみな「ド」） */
+  private koCache = new WeakMap<Game, Map<Note, boolean>>();
+  label(game: Game, n: Note, base: (n: Note) => string | undefined) {
+    const l = base(n);
+    if (l !== 'コ') return l;
+    let m = this.koCache.get(game);
+    if (!m) {
+      m = new Map();
+      const notes = game.states.map((s) => s.note);
+      for (let i = 0; i < notes.length; i++) {
+        const nx = notes[i + 1];
+        const nn = notes[i + 2];
+        m.set(notes[i], !!nx && (nx.type === 'don' || nx.type === 'bigDon') && (!nn || nn.time - nx.time >= 60 / nx.bpm / 2 - 1e-3));
+      }
+      this.koCache.set(game, m);
+    }
+    return m.get(n) ? 'コ' : 'ド';
+  }
+
+  /** 叩いた音符が魂へ飛ぶ道（theta = 36°〜140°） */
+  flyPos(theta: number, jx: number) {
+    const sx = jx / K;
+    const r = (theta * Math.PI) / 180;
+    return { x: (sx + 499 - Math.cos(r) * 499 - 85) * K, y: (260 - Math.sin(r) * 559 + 329 - (96 / 180) * theta) * K };
+  }
+
+  private watch(F: PlayFrame, gogo: boolean) {
+    const st = F.game.stats;
+    const { wall } = F;
+    const L = this.last;
+    if (st.combo < L.combo && st.combo === 0 && st.score < L.score) this.reset();
+    if (gogo && !L.gogo) this.gogoAt = wall;
+    if (st.combo > L.combo) this.comboAt = wall;
+    const r = F.fx.rollFx;
+    if (r && r.t !== L.roll) {
+      L.roll = r.t;
+      // 時刻は叩いた時（描いた時ではなく）。録画で区間の途中から描き始めても同じになるように
+      const at = r.t;
+      if (!r.balloon) {
+        // 連打の音符の色: 1 打ごとに赤みが 10 増える（100 まで）
+        const T = this.rollTint;
+        if (r.count < T.count) T.level = 0;
+        T.level = Math.min(100, this.rollLevel(at) + 10 * Math.max(1, r.count - T.count));
+        T.count = r.count;
+        T.at = at;
+      }
+    }
+    this.shownScore = st.score;
+    L.combo = st.combo;
+    L.gogo = gogo;
+    L.score = st.score;
+  }
+
+  /** 1 コマ描く（1920×1080 の座標） */
+  draw(c: CanvasRenderingContext2D, F: PlayFrame) {
+    const { course, now, wall } = F;
+    const gogo = course.gogo.some(([a, b]) => now >= a && now < b);
+    c.imageSmoothingEnabled = true;
+    this.watch(F, gogo);
+    drawAtelier(this, c, F, TJX + F.jpos * K, gogo);
+    // 演出の 7 秒後から 1.8 秒で暗くして、結果の画面へ
+    if (!F.laneOnly && F.end && END_KINDS.has(F.end.kind)) {
+      const a = (wall - F.end.t - END_FADE_AT) / END_FADE;
+      if (a > 0) {
+        c.save();
+        c.globalAlpha = Math.min(1, a);
+        c.fillStyle = '#000';
+        c.fillRect(0, 0, TW, TH);
+        c.restore();
+      }
+    }
+  }
+}
+
+function drawAtelier(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame, jx: number, gogo: boolean) {
   loadFonts();
   const all = !F.laneOnly;
   const st = F.game.stats;
@@ -824,7 +948,7 @@ export function drawAtelier(skin: unknown, c: CanvasRenderingContext2D, F: TndeF
   c.restore();
 }
 
-function drawTitle(c: CanvasRenderingContext2D, F: TndeFrame) {
+function drawTitle(c: CanvasRenderingContext2D, F: PlayFrame) {
   const t = F.info.sub && !F.info.sub.startsWith('--') ? F.info.title : F.info.title;
   const g = F.info.folder?.name ?? F.info.genre ?? '';
   const E = edge();
@@ -903,7 +1027,7 @@ function gaugeBase(c: CanvasRenderingContext2D, lit: number) {
 const BRANCH_TINT = ['', 'rgba(43,82,103,0.9)', 'rgba(119,36,102,0.9)'];
 const BRANCH_NAME = ['NORMAL', 'EXPERT', 'MASTER'];
 /** 分岐の名前（レーンの右端。前の名前は上へ抜けて消え、新しい名前は下から入る） */
-function branchLabel(c: CanvasRenderingContext2D, F: TndeFrame) {
+function branchLabel(c: CanvasRenderingContext2D, F: PlayFrame) {
   const br = F.branch;
   if (!br) return;
   const one = (b: number, dy: number, a: number) => {
@@ -919,7 +1043,7 @@ function branchLabel(c: CanvasRenderingContext2D, F: TndeFrame) {
     one(br.cur, 20 * (1 - br.p), br.p);
   }
 }
-function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: number, gogoAt: number) {
+function drawLane(c: CanvasRenderingContext2D, F: PlayFrame, gogo: boolean, jx: number, gogoAt: number) {
   const lp = c.createLinearGradient(-5, 0, 333, 0);
   lp.addColorStop(0, '#126075');
   lp.addColorStop(1, '#0e3f4c');
@@ -1008,7 +1132,7 @@ function drawLane(c: CanvasRenderingContext2D, F: TndeFrame, gogo: boolean, jx: 
   hitGlow(c, F, jx);
 }
 
-function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: number) {
+function drawNotes(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame, jxc: number) {
   const { game, now, wall } = F;
   const lv = sk.visFor(F);
   const T_Q = 1424 / 4;
@@ -1076,7 +1200,7 @@ function drawNotes(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: num
   c.restore();
 }
 
-function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
+function drawPanel(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame) {
   // 動かない所（点数の枠・難易度・演奏オプション・ネームプレート・太鼓）はまとめた絵を貼る
   const E = edge();
   const drum = raster(c, 'drum.svg', 120, 133);
@@ -1086,7 +1210,7 @@ function drawPanel(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
   drumFlash(c, F);
   drawCombo(sk, c, F);
 }
-function panelBase(c: CanvasRenderingContext2D, F: TndeFrame, drum: HTMLCanvasElement | null) {
+function panelBase(c: CanvasRenderingContext2D, F: PlayFrame, drum: HTMLCanvasElement | null) {
   // 点数（上の縁と左の端にくっつける。右下だけ斜め）
   const cut = (x: number, y: number, w: number, h: number, k: number) => {
     c.beginPath();
@@ -1122,7 +1246,7 @@ function panelBase(c: CanvasRenderingContext2D, F: TndeFrame, drum: HTMLCanvasEl
   if (drum) c.drawImage(drum, 207, 205, 120, 133);
 }
 /** ネームプレート（TNDE と同じ所・同じ並び。形は ui/atelierPlate.ts の HTML 版と同じ。330×81 の座標で描いて 220×54 に縮める） */
-function drawPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
+function drawPlate(c: CanvasRenderingContext2D, F: PlayFrame) {
   const p = plateStyle(F.profile);
   const [t1, t2] = plateTitleColors(p);
   const dan = plateDan(p);
@@ -1178,7 +1302,7 @@ function drawPlate(c: CanvasRenderingContext2D, F: TndeFrame) {
   text(c, '1P', 34, 41, 27, '#fff');
   c.restore();
 }
-function drumFlash(c: CanvasRenderingContext2D, F: TndeFrame) {
+function drumFlash(c: CanvasRenderingContext2D, F: PlayFrame) {
   const last = new Map<string, (typeof F.fx.flashes)[number]>();
   for (const f of F.fx.flashes) {
     const k = f.kind + f.side;
@@ -1213,7 +1337,7 @@ function drumFlash(c: CanvasRenderingContext2D, F: TndeFrame) {
     c.restore();
   }
 }
-function drawCombo(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
+function drawCombo(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame) {
   // コンボ（太鼓の上）
   const combo = F.game.stats.combo;
   if (combo >= 10) {
@@ -1233,7 +1357,7 @@ function drawCombo(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame) {
 // ---------- 音符を叩いたとき（TNDE と同じ形・時間） ----------
 
 /** 判定枠が光る（TNDE: 20 ms ごと 15 コマで消えていく。良は黄、可は白。大音符は大きい） */
-function hitGlow(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+function hitGlow(c: CanvasRenderingContext2D, F: PlayFrame, jx: number) {
   for (const b of F.fx.bursts) {
     if (b.judge === 'bad') continue;
     const i = Math.floor((F.wall - b.t) / 20);
@@ -1268,7 +1392,7 @@ function paintHitGlow(c: CanvasRenderingContext2D, i: number, R: number, good: b
 }
 /** 火花の輪（TNDE: 25 ms ごと 5 コマ、足し算。良は赤と黄の色が外へ流れる 32 本、可は銀の 16 本。大音符は外にもう 1 周の点） */
 const SPARK_COL = [[0, 1], [0.35, 0.85], [0.6, 0.65], [1, 0], [1, 0]];
-function drawHits(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+function drawHits(c: CanvasRenderingContext2D, F: PlayFrame, jx: number) {
   c.save();
   c.globalCompositeOperation = 'lighter';
   for (const b of F.fx.bursts) {
@@ -1344,7 +1468,7 @@ function paintRays(c: CanvasRenderingContext2D, j: number) {
   }
 }
 
-function drawFlyers(sk: Skin, c: CanvasRenderingContext2D, F: TndeFrame, jxc: number) {
+function drawFlyers(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame, jxc: number) {
   for (const f of F.fx.flyers) {
     const theta = 36 + (F.wall - f.t) / 4;
     if (theta < 36 || theta > 140) continue;
@@ -1361,7 +1485,7 @@ const JUDGE_COL: Record<string, [string, string, string]> = {
   ok: ['#ffffff', '#f2f9fb', '#cfe9f2'],
   bad: ['#c9d4d8', '#9aabb2', '#6f8189'],
 };
-function drawJudge(c: CanvasRenderingContext2D, F: TndeFrame, jx: number) {
+function drawJudge(c: CanvasRenderingContext2D, F: PlayFrame, jx: number) {
   const j = F.fx.judgeFx;
   if (!j) return;
   const ms = F.wall - j.t;

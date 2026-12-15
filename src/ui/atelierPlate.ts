@@ -1,12 +1,10 @@
 // アトリエのネームプレート（TNDE と同じ並び: 左に 1P、上に称号の帯、下に名前、段位は 1P の右で帯と下の端にくっつける）。
 // HTML（曲えらび・リザルト）は plateHtml、プレイ画面のキャンバスは render/atelier.ts の drawPlate が同じ形で描く
-import type { PlateStyle } from '../render/tnde';
+import { DEFAULT_PROFILE, type PlateStyle } from '../render/frame';
 
-/** 称号・段位の見た目（render/tnde.ts の DEFAULT_PROFILE と同じ。循環 import を避けるためここにも置く） */
-const DEF: PlateStyle = { titleStyle: 'purple', titleColor: '#2e9bff', danOn: false, dan: '初段', danFrame: 'gold', danPass: 'red' };
 /** 足りない所を埋めた見た目 */
 export function plateStyle(p?: Partial<PlateStyle>): PlateStyle {
-  return { ...DEF, ...(p ?? {}) };
+  return { ...DEFAULT_PROFILE, ...(p ?? {}) };
 }
 
 /** #rrggbb を to へ t だけ寄せる */

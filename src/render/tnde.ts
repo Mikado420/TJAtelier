@@ -1,29 +1,23 @@
 import type { Course, Note } from '../chart/types';
-import { drawAtelier, dropAtelierCaches } from './atelier';
-import { CLEAR_LINE, type Game, type HitKind, type Judge } from '../engine/game';
+import { CLEAR_LINE, type Game } from '../engine/game';
 import { jposRange, plainScroll, VisibleIndex } from './visible';
+import { DEFAULT_PROFILE, END_FADE, END_FADE_AT, END_KINDS, LANE_X, SKIN_K as S, T_MEASURE, TH, TJX, TW, type PlateStyle, type PlayFrame as TndeFrame, type PlayMods, type SkinNeed } from './frame';
+export { TW, TH, TJX, T_MEASURE, DEFAULT_PROFILE, type PlateStyle, type PlayMods, type SkinNeed };
+export type { PlayFrame as TndeFrame, PlayInfo as TndeInfo, PlayFx as TndeFx } from './frame';
 
 /**
  * TNDE スキン（TaikoNijiiroDondaEX Ver4.1 用スキン）のプレイ画面。
  * 座標は 1920×1080 の画面の px。TNDE（TJAPlayer3 系）は 1280×720 で配置を決めているので、
  * その値（参考動画で測って確かめた）を 1.5 倍して使う。重ねる順・演出の速さも TJAPlayer3 と同じにしている
  */
-export const TW = 1920;
-export const TH = 1080;
-const S = 1.5;
 /** 下の帯の 赤・黄・緑 ひと組の幅（参考動画の px） */
 const FOOT_SET = 384;
 /** 1280×720 の値を 1920×1080 に */
 const P = (v: number) => v * S;
 
-/** 判定枠の中心の x（音符が判定される位置）。参考動画では 619 */
-export const TJX = 619;
 /** 判定枠・音符の上の端と、演出の中心の y */
 const FIELD_Y = P(192);
 const JUDGE_Y = P(256);
-/** ハイスピード 1.0・4/4 で 1 小節が流れる距離 */
-export const T_MEASURE = 1424;
-const LANE_X = P(332);
 const NOTE = P(130);
 const HALF = NOTE / 2;
 
@@ -33,31 +27,7 @@ interface ImgInfo { f: string; w: number; h: number; k?: number }
 interface AnimInfo { f: string; w: number; h: number; n: number; cols: number; step: number; k?: number; pages?: string[]; per?: number }
 interface Manifest { img: Record<string, ImgInfo>; anim: Record<string, AnimInfo>; v?: string }
 
-export interface TndeFx {
-  bursts: { t: number; judge: Judge; big: boolean }[];
-  flyers: { t: number; note: Note }[];
-  flashes: { t: number; kind: HitKind; side: 'L' | 'R' }[];
-  judgeFx: { judge: Judge; t: number } | null;
-  rollFx: { count: number; t: number; balloon: boolean; hits: number } | null;
-  rainbow: number | null;
-  comboPop: number;
-  gogoStart: number;
-}
 
-/** 曲の情報（ジャンルの帯は曲のフォルダ、stage は曲えらびから何曲目か） */
-/** ネームプレートの見た目 */
-export interface PlateStyle {
-  /** 称号の帯: 木・金・紫、色を指定した金・紫 */
-  titleStyle: 'wood' | 'gold' | 'purple' | 'goldc' | 'purplec';
-  titleColor: string;
-  danOn: boolean;
-  /** 段位（3 文字まで） */
-  dan: string;
-  danFrame: 'silver' | 'gold' | 'rainbow';
-  /** 赤合格 = 白い字、金合格 = 金の字 */
-  danPass: 'red' | 'gold';
-}
-export const DEFAULT_PROFILE: PlateStyle = { titleStyle: 'purple', titleColor: '#2e9bff', danOn: false, dan: '初段', danFrame: 'gold', danPass: 'red' };
 
 /** 称号の字の色（紫の帯は濃い紫、木・金は焦げ茶、色を指定した帯はその色をうんと暗く） */
 function titleInk(p: PlateStyle) {
@@ -76,52 +46,7 @@ function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
   return [f(5), f(3), f(1)];
 }
 
-export interface TndeInfo {
-  title: string;
-  course: string;
-  level: number;
-  genre?: string;
-  folder?: { name: string; color: string; custom: boolean };
-  stage?: number;
-  /** サブタイトル（先頭が「--」なら出さない。ほかは曲名と入れ替えて出す） */
-  sub?: string;
-}
 
-export interface TndeFrame {
-  /** 自己ベスト（超えたら「ベストスコア更新」を出す。無ければ出さない） */
-  best?: number | null;
-  /** 演奏オプションのドロン: 音符を描かない（下の文字は出す） */
-  doron?: boolean;
-  /** 演奏オプション（印を出す） */
-  mods?: PlayMods | null;
-  /** 動画用の画面: レーンと左のパネルだけ描く（背景・ゲージ・キャラ・曲名は描かない） */
-  laneOnly?: boolean;
-  /** エディタの見本（レーンだけ）。遊んだあとは、読み込んである絵をそのまま使う（手放したり読み直したりしない） */
-  preview?: boolean;
-  /** 背景の動画（画像）を出している所: full = 全面（上下の背景を描かない）、bottom = 下だけ（下の背景・踊り子・モブを描かない） */
-  bgMode?: '' | 'full' | 'bottom';
-  game: Game;
-  course: Course;
-  now: number;
-  wall: number;
-  info: TndeInfo;
-  /** 判定枠からの距離（4 分音符の数 × ハイスピード） */
-  adv: (time: number, beat: number | undefined, n: { bpm: number; scroll: number }) => number;
-  advY: (time: number, beat: number | undefined, n: { bpm: number; scrollY?: number }) => number;
-  jpos: number;
-  /** ハイスピード（adv に掛けてある値。画面に入る音符の目次を作るのに使う。無ければ全部を見て描く） */
-  speed?: number;
-  labels: (n: Note) => string | undefined;
-  fx: TndeFx;
-  name: string;
-  title: string;
-  /** ネームプレートの見た目（称号の帯・段位） */
-  profile?: PlateStyle;
-  /** 曲の終わりの演出（t = 始まった時刻 ms） */
-  end?: { kind: string; t: number } | null;
-  /** 譜面分岐（分岐のある譜面だけ）: 今の分岐・前の分岐・切り替わりの進み（0〜1） */
-  branch?: { cur: number; from: number; p: number } | null;
-}
 
 /** SENotes.png の行 */
 const SE_ROW: Record<string, number> = { ドン: 0, ド: 1, コ: 2, カッ: 3, カ: 4, 'ドン(大)': 5, 'カッ(大)': 6, 連打: 7, '連打(大)': 10, ふうせん: 11 };
@@ -192,20 +117,30 @@ function prio(n: string) {
 const EV_AHEAD = 25;
 const EV_KEEP = 40;
 
-/** 譜面に風船・ゴーゴーがあるか（balloonAt・gogoAt: 遊び始めてから最初の風船・ゴーゴーまでの秒数） */
-export interface SkinNeed { balloon: boolean; gogo: boolean; balloonAt?: number; gogoAt?: number }
 
-/** 演奏オプション */
-export interface PlayMods { speed: number; doron: boolean; mirror: boolean; random: 'off' | 'kimagure' | 'detarame'; auto: boolean }
 /** はやさの印がある値（mode/speed の並び。1.0 は印なし） */
 const MOD_SPEEDS = [0.5, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2, 2.3, 2.4, 2.5, 3, 3.5, 4];
 
 /** 譜面分岐の始まりの小節線の色 */
 const BRANCH_BAR = '#ffd400';
 
+/** プレイ画面の字: 曲名・称号・名前は勘亭流、ジャンル・曲目は丸ゴシック（一度だけ読む） */
+let fontsLoad: Promise<void> | null = null;
+export function loadTndeFonts(base: string) {
+  fontsLoad ??= Promise.all(
+    [['TNDE Seurat', 'FOT-Seurat_Pro_B.otf'], ['TNDE Kantei', 'FOT-OedoKtr.otf']].map(async ([name, file]) => {
+      try {
+        const ff = new FontFace(name, `url(${base}${file})`);
+        document.fonts.add(ff);
+        // 字の読み込みは 10 秒まで待つ（来なければ、届いたときから使う）
+        await Promise.race([ff.load(), new Promise((r) => setTimeout(r, 10000))]);
+      } catch { /* 字が無くても描ける */ }
+    }),
+  ).then(() => {});
+  return fontsLoad;
+}
+
 export class TndeSkin {
-  /** アトリエ スキン: プレイ画面を図形で描く（位置・大きさは TNDE と同じ） */
-  atelier = false;
   /** 読み込んだ絵（ImageBitmap にして、描くたびに読み直されないようにする。作れなかったときだけ img） */
   private imgs = new Map<string, ImageBitmap | HTMLImageElement>();
   private loading = new Map<string, Promise<ImageBitmap | HTMLImageElement | null>>();
@@ -219,31 +154,20 @@ export class TndeSkin {
 
   constructor(private readonly base: string) {}
 
-  static async load(base: string, title?: string, atelier = false) {
+  static async load(base: string, title?: string) {
     const s = new TndeSkin(base);
-    s.atelier = atelier;
     // 絵を差し替えたとき、古い skin.json が残らないように
     const r = await fetch(`${base}skin.json`, { cache: 'no-cache' });
     if (!r.ok) throw new Error('skin.json');
     s.man = await r.json();
-    // プレイ画面の字: 曲名・称号・名前は勘亭流、ジャンル・曲目は丸ゴシック
-    await Promise.all(
-      [['TNDE Seurat', 'FOT-Seurat_Pro_B.otf'], ['TNDE Kantei', 'FOT-OedoKtr.otf']].map(async ([name, file]) => {
-        try {
-          const ff = new FontFace(name, `url(${base}${file})`);
-          document.fonts.add(ff);
-          // 字の読み込みは 10 秒まで待つ（来なければ、届いたときから使う）
-          await Promise.race([ff.load(), new Promise((r) => setTimeout(r, 10000))]);
-        } catch { /* 字が無くても描ける */ }
-      }),
-    );
+    await loadTndeFonts(base);
     // 曲が決まるまでは、どの曲でも使う絵だけを裏で読む（大きな動き・曲ごとの背景は曲を始めるときに）。
     // 待つのはネームプレートだけ（選曲画面をすぐに出す）
     if (title !== undefined) { s.choose(title); await s.sync(); }
     else {
       s.dormant = true;
       void s.sync();
-      if (!atelier) await Promise.all(['nameplate', 'nameplate_frames'].map((n) => s.fetchImg(n)));
+      await Promise.all(['nameplate', 'nameplate_frames'].map((n) => s.fetchImg(n)));
     }
     s.ready = true;
     return s;
@@ -296,8 +220,6 @@ export class TndeSkin {
 
   /** 今の曲で使う絵か（背景・踊り子・ゲージは曲や難易度ごとに 1 組だけ使う） */
   private wants(name: string) {
-    // アトリエは絵を使わずに図形で描くので、TNDE の絵は 1 枚も読まない（iPhone でメモリが足りずに落ちないように）
-    if (this.atelier) return false;
     const p = this.pick;
     if (this.dormant && HEAVY.test(name)) return false;
     const v = this.view;
@@ -331,7 +253,7 @@ export class TndeSkin {
 
   /** 読む絵の組の名前（変わったら読み直す） */
   private setKey() {
-    return `${this.atelier ? 'A' : ''}${this.dormant ? 'z' : ''}${this.pick.key ? '' : '-'}${this.pick.up}|${this.pick.down}|${this.pick.dancer}|${this.pick.clr}|${+(this.need.balloon && this.evBalloon)}${+(this.need.gogo && this.evGogo)}${+this.clearWant}${+this.maxWant}${+this.inWant}|${this.view}`;
+    return `${this.dormant ? 'z' : ''}${this.pick.key ? '' : '-'}${this.pick.up}|${this.pick.down}|${this.pick.dancer}|${this.pick.clr}|${+(this.need.balloon && this.evBalloon)}${+(this.need.gogo && this.evGogo)}${+this.clearWant}${+this.maxWant}${+this.inWant}|${this.view}`;
   }
   /** 隠れていて描かない所（full: 上下の背景・踊り子、bottom: 下の背景・踊り子、lane: レーンと左のパネルだけ） */
   private view: '' | 'full' | 'bottom' | 'lane' = '';
@@ -667,7 +589,6 @@ export class TndeSkin {
     this.caches.clear();
     for (const cv of this.tinted.values()) cv.width = cv.height = 0;
     this.tinted.clear();
-    dropAtelierCaches();
   }
 
   /** 足し算で重ねる（光の演出） */
@@ -1011,12 +932,12 @@ export class TndeSkin {
       this.played = true;
     }
     // 動画を全面・下に出すとき、動画用の画面のときは、隠れる背景・踊り子・どんちゃんの絵を読まない（手放す）
-    const view = this.atelier ? 'lane' : F.preview ? (this.played ? this.view : 'lane') : F.laneOnly ? 'lane' : F.bgMode === 'full' ? 'full' : F.bgMode ? 'bottom' : '';
+    const view = F.preview ? (this.played ? this.view : 'lane') : F.laneOnly ? 'lane' : F.bgMode === 'full' ? 'full' : F.bgMode ? 'bottom' : '';
     if (view !== this.view) this.view = view;
     if (!F.preview) this.eventWants(course, now, wall);
     if (this.setKey() !== this.loadedSet) void this.sync();
-    // 曲の半分を過ぎたら、終わりの演出の絵を読み込み始める（フルコンボの連番はフルコンボできそうなときだけ。アトリエは使わない）
-    if (!F.preview && !this.atelier) {
+    // 曲の半分を過ぎたら、終わりの演出の絵を読み込み始める（フルコンボの連番はフルコンボできそうなときだけ）
+    if (!F.preview) {
       const half = this.lastNote(course) * 0.5;
       const st = game.stats;
       if (now > half || F.end) {
@@ -1038,8 +959,7 @@ export class TndeSkin {
     const jx = TJX + F.jpos * S;
     // TJAPlayer3 と同じ重ね順（lane = 動画用の画面: レーンと左のパネルだけ）
     const all = !F.laneOnly;
-    if (this.atelier) drawAtelier(this, c, F, jx, gogo);
-    else {
+    {
       if (all) {
         const noUp = F.bgMode === 'full';
         const noDown = !!F.bgMode;
@@ -2889,10 +2809,6 @@ async function loadBitmap(url: string): Promise<ImageBitmap | HTMLImageElement |
 
 /** 1 コマ（60 fps） */
 const FRAME = 1000 / 60;
-/** 演出が始まってから暗くし始めるまで・暗くなるまで（参考動画で測った） */
-const END_FADE_AT = 7000;
-const END_FADE = 1800;
-const END_KINDS = new Set(['clear', 'fc', 'allgood']);
 /** 演出の種類 → 読み込む絵の組 */
 const END_GROUP: Record<string, string> = { clear: 'clear', fc: 'fc', allgood: 'dfc' };
 function endGroup(name: string) {

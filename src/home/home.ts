@@ -9,7 +9,8 @@ import { uiScale } from '../orient';
 import { starSlots } from '../chart/stars';
 import { type OnlineDiff, TndeSelect, type PlayOpts } from './tndeselect';
 import { nameColor } from './folderColor';
-import type { PlateStyle, TndeSkin } from '../render/tnde';
+import type { TndeSkin } from '../render/tnde';
+import type { PlateStyle } from '../render/frame';
 import {
   addFolder, addToFolder, deleteFolder, deleteSong, folderParents, inFolderTree, listFolderColors,
   listFolderFonts, listFolders, listSongs, loadSongAudio, loadSongJacket, removeFromFolder, renameFolder, type SongEntry,

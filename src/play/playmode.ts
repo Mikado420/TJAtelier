@@ -6,8 +6,9 @@ import { CLEAR_LINE, Game, WINDOW } from '../engine/game';
 import { bindInput, resetTouchStats, touchStats } from '../input';
 import { Renderer, type Opponent } from '../render/renderer';
 import { GlBlur } from './glblur';
-import { TndeSkin, type PlateStyle, type SkinNeed } from '../render/tnde';
-import { drawModRow, preloadAtelier } from '../render/atelier';
+import { loadTndeFonts, TndeSkin } from '../render/tnde';
+import type { PlateStyle, SkinNeed } from '../render/frame';
+import { AtelierSkin, drawModRow, preloadAtelier } from '../render/atelier';
 import { applyMods } from '../chart/mods';
 import { BUILD_ID } from '../update';
 import { forgetRects, isRotated, pixelRatio } from '../orient';
@@ -836,7 +837,7 @@ export class PlayMode {
   }
   /** TNDE スキンのリザルト画面を出すか */
   private tndeResult() {
-    return !!this.tnde && this.renderer.tnde === this.tnde && this.settings.skin === 'tnde' && !this.calibrating && !this.spectating && !this.online;
+    return !!this.tnde && this.renderer.skin === this.tnde && this.settings.skin === 'tnde' && !this.calibrating && !this.spectating && !this.online;
   }
   private tndeLoad: Promise<void> | null = null;
   /** スキンの用意ができてから最初のコマを描くまで（ゲーム画面を隠しておく） */
@@ -847,10 +848,10 @@ export class PlayMode {
     await this.applySkin().catch(() => {});
     return this.settings.skin === 'tnde' ? this.tnde : null;
   }
-  /** スキンの絵（アトリエでも TNDE でも。エディタの見本に使う） */
+  /** スキン（アトリエでも TNDE でも。エディタの見本に使う） */
   async anySkin() {
     await this.applySkin().catch(() => {});
-    return this.tnde;
+    return this.settings.skin === 'tnde' ? this.tnde : this.atelier;
   }
   /** アプリを開いたときに、スキンの絵（曲で変わらないもの）を裏で読み込み始める */
   preloadSkin() {
@@ -869,24 +870,36 @@ export class PlayMode {
     for (const k of ['resClear', 'resFailed']) void this.audio.loadUi(`tnde:${k}`, `skins/tnde/se/${k}.ogg`, true);
   }
 
+  /** アトリエ スキン（絵は読み込まずに図形で描く） */
+  private atelier = new AtelierSkin();
+  private atelierFonts: Promise<void> | null = null;
+
   private applySkin(title?: string, need?: SkinNeed) {
     const R = this.renderer;
-    // アトリエ（std）も、プレイ画面は TNDE と同じ仕組みで描く（絵だけ図形にする）
-    const atelier = this.settings.skin !== 'tnde';
-    if (atelier) preloadAtelier();
+    if (this.settings.skin !== 'tnde') {
+      preloadAtelier();
+      this.atelierFonts ??= loadTndeFonts('skins/tnde/');
+      return this.atelierFonts.then(() => {
+        if (R.skin !== this.atelier) {
+          if (R.skin) this.atelier.dropCaches();
+          R.skin = this.atelier;
+          R.resize();
+        }
+        return title === undefined ? undefined : this.atelier.prepare(title, need);
+      });
+    }
     // 曲ごとに使う背景・踊り子の絵だけを読み込んでおく（ほかは手放す。iPhone は絵のメモリが足りないと描くたびに読み直して重くなる）
     if (this.tnde) {
-      if (this.tnde.atelier !== atelier) { this.tnde.atelier = atelier; this.tnde.dropCaches(); }
-      if (!atelier) this.loadTndeSounds();
-      R.tnde = this.tnde;
+      if (R.skin !== this.tnde) this.tnde.dropCaches();
+      this.loadTndeSounds();
+      R.skin = this.tnde;
       return title === undefined ? Promise.resolve() : this.tnde.prepare(title, need);
     }
-    this.tndeLoad ??= TndeSkin.load('skins/tnde/', title, atelier).then(
+    this.tndeLoad ??= TndeSkin.load('skins/tnde/', title).then(
       (s) => {
         this.tnde = s;
-        s.atelier = this.settings.skin !== 'tnde';
-        if (!s.atelier) this.loadTndeSounds();
-        R.tnde = s;
+        this.loadTndeSounds();
+        if (this.settings.skin === 'tnde') R.skin = s;
         R.resize();
       },
       () => { this.tndeLoad = null; },
