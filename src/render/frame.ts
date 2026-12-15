@@ -72,6 +72,8 @@ export interface PlayFrame {
   preview?: boolean;
   /** 背景の動画（画像）を出している所: full = 全面（上下の背景を描かない）、bottom = 下だけ（下の背景・踊り子・モブを描かない） */
   bgMode?: '' | 'full' | 'bottom';
+  /** アトリエの背景の明るさ（設定の「動画の明るさ」。0.1〜1） */
+  bgBright?: number;
   game: Game;
   course: Course;
   now: number;

@@ -1119,6 +1119,9 @@ export class PlayMode {
     const vm = this.videoMode;
     if (this.vdim) this.vdim.style.opacity = String(dim(vm === 'both' || vm === 'bottom'));
     if (this.bgDim) this.bgDim.style.opacity = String(dim(false));
+    // アトリエの背景も同じ明るさにする（プレイ中は canvas、動画用の画面では後ろに敷いた背景の上の黒い膜）
+    this.renderer.bgBright = 1 - dim(false);
+    this.root.style.setProperty('--at-dim', String(dim(false)));
   }
 
   /** 動画用の画面: GOGO に入った・抜けたら、背景の明るさを変える */

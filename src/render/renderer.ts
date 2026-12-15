@@ -360,6 +360,8 @@ export class Renderer {
 
   /** 背景の動画（BGMOVIE）を流している。ゴーゴーの上の点滅を出さない（花火は出す） */
   movie = false;
+  /** アトリエの背景の明るさ（設定の「動画の明るさ」。playmode が決める） */
+  bgBright = 1;
 
   /** エディタのプレビュー（レーンの帯だけを幅いっぱいに出す）。変えたら resize() */
   preview = false;
@@ -1144,6 +1146,7 @@ export class Renderer {
       laneOnly,
       preview: this.preview,
       bgMode: this.videoMode,
+      bgBright: this.bgBright,
       end: this.endFx,
       branch: this.skinBranch(game, now),
       best: this.prevBest,

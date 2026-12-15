@@ -930,6 +930,9 @@ function drawAtelier(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame,
     const bg = raster(c, atelierBgName(), 1280, 720);
     if (bg) c.drawImage(bg, 0, 0, 1280, 720);
     else { c.fillStyle = '#050b0c'; c.fillRect(0, 0, 1280, 720); }
+    // 設定の「動画の明るさ」で暗くする
+    const dim = 1 - Math.max(0, Math.min(1, F.bgBright ?? 1));
+    if (dim > 0.001) { c.fillStyle = `rgba(0,0,0,${dim})`; c.fillRect(0, 0, 1280, 720); }
   }
   if (all) drawTitle(c, F);
   if (all) drawGauge(c, st.gauge, F.wall);
