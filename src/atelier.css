@@ -294,6 +294,12 @@ body.at #homeDiff .hdf-card[data-dcourse="Edit"] { --cv: #8b4ff2; }
 body.at #homeDiff .hdf-card.on { --fl: linear-gradient(170deg, color-mix(in srgb, var(--cv, var(--cc)) 62%, #fff) 0%, var(--cv, var(--cc)) 42%, color-mix(in srgb, var(--cv, var(--cc)) 80%, #000) 100%); }
 body.at #homeDiff .hdf-side button svg, body.at #homeDiff .hdf-acts button svg, body.at #homeDiff .hdf-foot button svg { stroke: currentColor; color: var(--ac-ink); }
 body.at #homeDiff .hdf-foot, body.at #homeDiff .hdf-foot span, body.at #homeDiff .hdf-opt { color: var(--ac-ink); }
+/* 背景の上にじかに出る字: 白い字＋黒い縁＋黒い影（ライト・ダーク共通） */
+body.at #home .home-mh #homePath, body.at #home .home-mh #homePath *, body.at #home .home-mh #homeCount, body.at .at-crowns b, body.at #homeDiff span.hdf-opt {
+  color: #fff !important; -webkit-text-stroke: 3px #0a0d0f; paint-order: stroke fill;
+  text-shadow: 0 2px 3px rgba(10, 13, 15, 0.55), 0 0 5px rgba(10, 13, 15, 0.55);
+}
+body.at #homeDiff span.hdf-opt button { -webkit-text-stroke: 0; text-shadow: none; color: var(--ac-ink) !important; }
 /* リザルト: 上の帯は黒、カードの中の字は黒（ダークは白） */
 body.at #result:not(.res-calib) .res-top { background: #0a0d0f; }
 body.at #result:not(.res-calib) .res-stage { background: #0a0d0f; color: #fff; }

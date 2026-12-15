@@ -831,10 +831,12 @@ function drawTitle(c: CanvasRenderingContext2D, F: TndeFrame) {
   bake(c, `title|${t}|${g}|${E.key}`, 0, 0, [540, 0, 1262, 100], (b) => paintTitle(b, t, g));
 }
 function paintTitle(c: CanvasRenderingContext2D, t: string, g: string) {
+  // 白い字＋黒い縁＋黒い影（背景と色がかぶっても読めるように）
   c.save();
-  c.shadowColor = '#000';
+  c.shadowColor = 'rgba(10,13,15,0.55)';
+  c.shadowBlur = 5;
   c.shadowOffsetY = 2;
-  text(c, t, 1250, 39, 34, '#fff', 'right', undefined, 700);
+  text(c, t, 1250, 39, 34, '#fff', 'right', ['#0a0d0f', 5], 700);
   c.restore();
   if (!g) return;
   const E = edge();
