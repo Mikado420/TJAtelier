@@ -619,6 +619,14 @@ export class Renderer {
 
   /** 動画用の画面の背景（暗い地に、斜めの細い線と、ぼんやりした色） */
   private paintBroadcastBackground(c: CanvasRenderingContext2D, V: Rect) {
+    // アトリエ: 塗らずに透かし、後ろの画面（#play）に敷いたアトリエの背景を見せる
+    if (document.body.classList.contains('at')) {
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+      c.restore();
+      return;
+    }
     c.fillStyle = '#16191c';
     c.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0);
     for (const [x, y, r, col] of [[V.x1 * 0.78, V.y0 + 180, 900, 'rgba(60,110,140,0.28)'], [V.x0 + 140, V.y1 - 80, 700, 'rgba(120,50,90,0.22)']] as const) {

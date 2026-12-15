@@ -302,6 +302,22 @@ body.at #pauseMenu button { font-weight: 400; }
 .atnp u { left: 0; top: calc(3 * var(--np)); width: calc(68 * var(--np)); bottom: calc(3 * var(--np)); display: grid; place-items: center; text-decoration: none; font-size: calc(27 * var(--np)); color: #fff; background: linear-gradient(#f0503c, #a8221a); --k: calc(11 * var(--np)); clip-path: polygon(var(--k) 0, 100% 0, 100% 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
 body.at .at-top { --np: 0.56px; }
 
+/* ---------- 動画用の画面（play/broadcast.ts）: アトリエの背景に、黒いすりガラスの角切りの板（ライトでも黒）。波形とシークは板なしで元のまま ---------- */
+body.at #play:has(.bc:not(.hidden)) { background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
+body.at .play .bc { font-family: var(--at-font); }
+body.at .play .bc * { font-weight: 400 !important; }
+body.at .bc-art-none, body.at .bc-art-none + .bc-shade { display: none; }
+body.at .bc .bc-bar { display: none; }
+body.at .bc .bc-pnl, body.at .bc .bc-jk { --k: 22px; background: rgba(8, 11, 13, 0.84); box-shadow: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at .bc .bc-pnl::before, body.at .bc .bc-jk::before { content: ''; position: absolute; inset: 0; padding: 2px; background: rgba(255, 255, 255, 0.2); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+body.at .bc .bc-stats .bc-cell { position: relative; --k: 14px; }
+body.at .bc .bc-foot { left: 30px; top: 966px; width: 1940px; height: 130px; padding: 0 40px; --k: 18px; }
+body.at .bc .bc-title { padding: 34px 90px 0 64px; background: rgba(8, 11, 13, 0.84); }
+body.at .bc .bc-chip { --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); font-family: var(--at-font); }
+body.at .bc .bc-cell i, body.at .bc .bc-sub, body.at .bc .bc-maker { color: #9fb2ba; opacity: 1; }
+body.at .bc .bc-name { text-shadow: none; }
+body.at .bc .bc-jk img.bc-logo { opacity: 1; }
+
 /* ---------- エディタとシート（右の列と下の道具を青い帯に） ---------- */
 body.at #app { --bg: #0a1316; --panel: #0e1a1d; --btn: #0f262c; --accent: #2aadd0; --accent-hi: #8fe7ff; }
 body.at .side { background: linear-gradient(#239dbd, #126075); border-left: calc(3px * var(--at-ew)) solid var(--at-edge); box-shadow: none; }
