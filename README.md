@@ -135,10 +135,10 @@ src/
   editor/   editor.ts（編集操作・範囲選択・コピー＆ペースト・Undo/Redo） view.ts（横スクロール画面・波形・タッチ操作）
             tjaHighlight.ts gimmick.ts strobe.ts grad.ts tempoEdit.ts delayLanes.ts
   io/       zip.ts（依存なしの zip 読み書き） load.ts（ファイル読み込み） storage.ts（自動保存） library.ts backup.ts
-  home/     home.ts（曲えらび） tndeselect.ts（TNDE 風の選曲画面）
+  home/     home.ts（曲えらび）
   play/     playmode.ts（テストプレイ） zone.ts（ドンの幅の提案） auto.ts（オート）
   engine/   game.ts（判定・スコア・分岐）
-  render/   renderer.ts（テストプレイの描画） tnde.ts（TNDE 風の描画） notes.ts（ノーツ描画の共通部品）
+  render/   renderer.ts（テストプレイの描画） atelier.ts（アトリエのプレイ画面） frame.ts（共通の型） notes.ts（ノーツ描画の共通部品）
   audio/    audio.ts（Web Audio） tempo.ts（BPM 推定） beatThis.ts（拍の AI） demucs.ts（音源分離）
   collab/   合作（リアルタイムの共同編集）
   online/   オンライン対戦のクライアント
@@ -146,7 +146,7 @@ src/
   main.ts   画面の組み立て
 worker/     対戦・合作のサーバー（Cloudflare Workers ＋ Durable Objects）
 expo/       Expo Go 版（iPhone 用の入れ物）
-tools/      スキンの書き出し・拍の AI の書き出し
+tools/      拍の AI の書き出し・字の加工
 ```
 
 譜面は内部では「秒」ではなく **tick（1拍 = 11531520、`src/chart/model.ts` の `TPB`）** で持っています。BPM や OFFSET を後から変えても、ノーツが拍からずれません。

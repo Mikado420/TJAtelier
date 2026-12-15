@@ -7,8 +7,8 @@
 
 ## 最重要: 大きいファイルは丸ごと読まない
 
-- `src/main.ts`（約 6,000 行）と `src/style.css`（約 3,700 行）は、どちらも 1 回読むだけで約 7 万トークン。**必ず Grep で行番号を特定してから、Read の offset / limit で前後だけ読む。** 丸ごと読まない。
-- 次も 2,000〜3,100 行あるので同じ読み方をする: `src/render/tnde.ts` `src/render/renderer.ts` `src/audio/tempo.ts` `src/home/tndeselect.ts` `src/play/playmode.ts` `src/editor/view.ts`
+- `src/main.ts`（約 3,800 行）と `src/style.css`（約 3,400 行）は、どちらも 1 回読むだけで約 5 万トークン。**必ず Grep で行番号を特定してから、Read の offset / limit で前後だけ読む。** 丸ごと読まない。
+- 次も 1,500〜3,100 行あるので同じ読み方をする: `src/render/renderer.ts` `src/audio/tempo.ts` `src/editor/view.ts` `src/play/playmode.ts` `src/render/atelier.ts` `src/home/home.ts`
 
 ## コマンド
 
@@ -23,15 +23,20 @@
 ## フォルダ（名前で分からないものだけ）
 
 - `src/chart/` 譜面のモデル（`model.ts` に tick の定義）と TJA の読み書き
-- `src/home/` 曲えらび。`tndeselect.ts` は TNDE 風の選曲画面
+- `src/home/` 曲えらび
 - `src/collab/` 合作（リアルタイムの共同編集）。`protocol.ts` は worker も import する
 - `src/online/` オンライン対戦のクライアント
 - `src/audio/` Web Audio・BPM 推定（`tempo.ts`）・拍の AI（`beatThis.ts`）・音源分離（`demucs.ts`）
 - `worker/` Cloudflare Workers ＋ Durable Objects（対戦・合作のサーバー）。手元では `bun worker/dev.ts`、Web 版に `?online=http://127.0.0.1:8787`
 - `expo/` と `public/expo/App.js` Expo Go 版（iPhone 用の入れ物）。本体は `public/expo/App.js`
-- `tools/skin/` TNDE スキンの絵を `public/skins/tnde/` に書き出す Python　`tools/ai-export/` 拍の AI を ONNX に書き出す（CI が `ai-models` 枝に置く）
-- `public/skins` `public/ai` `public/fonts` `public/sounds` `public/sfx` は画像・音・モデル。読まない（`skin.json` `sel.json` は読んでよい）
-- TNDE = TaikoNijiiroDondaEX のスキンに合わせた画面のこと
+- `tools/ai-export/` 拍の AI を ONNX に書き出す（CI が `ai-models` 枝に置く）
+- `public/skins` `public/ai` `public/fonts` `public/sounds` `public/sfx` は画像・音・モデル。読まない
+- スキン（画面の見た目）は「アトリエ」のライト／ダークだけ。設定の `skin` は `'std'` だけで、古い `'tnde'` は読み込み時に `'std'` に直す
+  - `src/render/frame.ts` プレイ画面の共通の型（1 コマの情報 `PlayFrame`・`PlayMods`・`PlateStyle`・`DEFAULT_PROFILE` など）と座標の定数
+  - `src/render/atelier.ts` アトリエのプレイ画面の描画（`AtelierSkin`。絵は読み込まずに図形で描く）
+  - `src/atelier.css` アトリエの画面の CSS（`style.css` の後に読む。ライト／ダークの色は `--ac-*` の変数）
+  - `src/ui/atelierBg.ts` 背景の絵　`src/ui/atelierPlate.ts` ネームプレート（`.atnp`）　`src/ui/skinSettings.ts` ライト／ダークの切り替えと字（Makinas）　`src/ui/splash.ts` 起動のロゴ
+  - `public/skins/atelier` 背景（ライト／ダーク）と太鼓の絵
 
 ## 壊しやすいところ
 
