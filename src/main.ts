@@ -155,6 +155,8 @@ try {
   if (saved.videoDimBottom === undefined && typeof saved.videoDim === 'number') settings.videoDimBottom = saved.videoDim;
   // 背景の動画の「上だけ」は「下だけ」にした
   if ((settings.videoMode as string) === 'top') settings.videoMode = 'bottom';
+  // 譜面分岐の固定は設定から外したので、いつも自動
+  settings.branch = 'auto';
   // 前の版はプレイをオートだけにしていて、その間に保存した auto: true が残っているので一度だけ戻す
   // 打音のオンオフを 3 つの選び方にした（前の版でオフにしていたら「鳴らさない」）
   if (!localStorage.getItem('malody-web:hitMode')) {
@@ -1997,17 +1999,15 @@ function renderSheet() {
     const pane =
       t === 'play' ? `<h4 class="st-h">叩き方</h4>${stSwitch('auto', 'オート', settings.auto)}${hitRow()}
           <h4 class="st-h">譜面</h4>${chartRows()}
-          <div class="st-btns">
-            <button data-act="calibrate">タイミング調整</button>
-            ${!isNativeHost() && IS_IOS ? `<a class="st-link" href="${EXPO_LINK}">Expo Go で開く</a>` : ''}
-          </div>`
+          ${!isNativeHost() && IS_IOS ? `<div class="st-btns"><a class="st-link" href="${EXPO_LINK}">Expo Go で開く</a></div>` : ''}`
       : t === 'prof' ? profileRows()
       : t === 'look' ? lookRows()
       : t === 'scr' ? screenRows()
       : t === 'vol' ? volumeRows()
-      : t === 'ed' ? `<div class="st-sub">表示するイベント</div>
-          <div class="st-chips">${(Object.keys(EV_NAMES) as (keyof EventShow)[]).map((k) => `<label class="st-chip" style="--c:${EVENT_COLOR[k]}"><input type="checkbox" data-evshow="${k}" ${settings.evShow[k] ? 'checked' : ''}><span>${EV_NAMES[k]}</span></label>`).join('')}</div>`
-      : `<div class="st-btns">
+      : `<h4 class="st-h">エディタのイベント</h4>
+          <div class="st-chips">${(Object.keys(EV_NAMES) as (keyof EventShow)[]).map((k) => `<label class="st-chip" style="--c:${EVENT_COLOR[k]}"><input type="checkbox" data-evshow="${k}" ${settings.evShow[k] ? 'checked' : ''}><span>${EV_NAMES[k]}</span></label>`).join('')}</div>
+          <h4 class="st-h">バックアップ</h4>
+          <div class="st-btns">
             <button data-act="backup">バックアップを書き出す</button>
             <button data-act="restore">バックアップから戻す</button>
           </div>
@@ -2245,8 +2245,7 @@ function hitRow() {
 function chartRows() {
   return `
     ${stRange('speed', 'ハイスピード', 0.5, 4, 0.1, settings.speed)}
-    ${stRange('offset', '判定調整', -300, 300, 1, settings.offset, 1, 'ms')}
-    <div class="st-row"><span>譜面分岐</span><div class="st-seg four">${BRANCH_MODES.map(([v, l]) => `<button data-brmode="${v}" class="${settings.branch === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+    ${stRange('offset', '判定調整', -300, 300, 1, settings.offset, 1, 'ms')}`;
 }
 /** 見た目の設定（スキン・太鼓・ポーズボタン） */
 function lookRows(heads = true) {
@@ -2265,18 +2264,12 @@ function screenRows(heads = true) {
     ${stSwitch('broadcast', '動画用の画面', settings.broadcast)}
     ${stSwitch('showFps', 'FPS を表示', settings.showFps)}
     <div class="st-row"><span>フレームレート</span><div class="st-seg two">${([['0', '無制限'], ['1', '60']] as const).map(([v, l]) => `<button data-fpscap="${v}" class="${(settings.fps60 ? '1' : '0') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    ${stSwitch('autoRes', '重いときは画質を下げる', settings.autoRes)}
+    ${stSwitch('autoRes', '画質を自動で下げる', settings.autoRes)}
     ${heads ? '<h4 class="st-h">背景の動画</h4>' : ''}
     <div class="st-row"><span>背景の動画</span><div class="st-seg four">${VIDEO_MODES.map(([v, l]) => `<button data-vmode="${v}" class="${settings.videoMode === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${stRange('videoDim', '全面の明るさ', 0.1, 1, 0.05, settings.videoDim, 100, '%')}
     ${stRange('videoDimBottom', '下の明るさ', 0.1, 1, 0.05, settings.videoDimBottom, 100, '%')}
-    <div class="st-row"><span>縁取り</span><div class="st-seg two">${([['white', '白'], ['black', '黒']] as const).map(([v, l]) => `<button data-vframe="${v}" class="${settings.videoFrame === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
-}
-const BRANCH_MODES: [typeof settings.branch, string][] = [['auto', '自動'], ['N', 'N'], ['E', 'E'], ['M', 'M']];
-function onBranchModeClick(b: HTMLButtonElement) {
-  settings.branch = b.dataset.brmode as typeof settings.branch;
-  saveSettings();
-  b.parentElement!.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    <div class="st-row"><span>動画の枠</span><div class="st-seg two">${([['white', '白'], ['black', '黒']] as const).map(([v, l]) => `<button data-vframe="${v}" class="${settings.videoFrame === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
 }
 const VIDEO_MODES: [typeof settings.videoMode, string][] = [['both', '全面+下'], ['full', '全面'], ['bottom', '下'], ['off', 'なし']];
 function volumeRows() {
@@ -2439,7 +2432,7 @@ function onProfileClick(b: HTMLButtonElement) {
 }
 
 /** 設定の画面のタブ */
-type SettingsTab = 'prof' | 'play' | 'look' | 'scr' | 'vol' | 'ed' | 'data';
+type SettingsTab = 'prof' | 'play' | 'look' | 'scr' | 'vol' | 'data';
 let settingsTab: SettingsTab = 'play';
 /** 設定の画面で最後に出したタブ（閉じたら null） */
 let settingsShownTab: SettingsTab | null = null;
@@ -2449,7 +2442,6 @@ const SETTINGS_TABS: [SettingsTab, string, string][] = [
   ['look', '見た目', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
   ['scr', '画面と動画', 'M3 5h18v12H3zM8 21h8M12 17v4'],
   ['vol', '音量', 'M4 9v6h4l5 4V5L8 9zM17 8a5 5 0 0 1 0 8M19.5 5.5a8.5 8.5 0 0 1 0 13'],
-  ['ed', 'エディタ', 'M4 20h4L19 9l-4-4L4 16z'],
   ['data', 'データ', 'M12 3c5 0 8 1.5 8 3v12c0 1.5-3 3-8 3s-8-1.5-8-3V6c0-1.5 3-3 8-3zM4 6c0 1.5 3 3 8 3s8-1.5 8-3M4 12c0 1.5 3 3 8 3s8-1.5 8-3'],
 ];
 
@@ -2477,8 +2469,6 @@ $('sheetBody').addEventListener('click', (e) => {
   if (fc) onFpsCapClick(fc);
   const sk = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-skin]');
   if (sk) onSkinClick(sk);
-  const br = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-brmode]');
-  if (br) onBranchModeClick(br);
   const pb = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-prof]');
   if (pb) onProfileClick(pb);
 });
@@ -3128,10 +3118,6 @@ async function fileAction(act: string) {
   } else if (act === 'restore') {
     closeSheet();
     pickFiles('any');
-  } else if (act === 'calibrate') {
-    stopPlayback();
-    closeSheet();
-    await play.startCalibration();
   } else if (act === 'delCourse') {
     if (confirm(`${ed.course.name} を削除しますか？`)) ed.removeCourse(ed.courseIndex);
   }
@@ -3261,8 +3247,6 @@ $('pauseSettings').addEventListener('click', (e) => {
   if (fc) onFpsCapClick(fc);
   const sk = t.closest<HTMLButtonElement>('[data-skin]');
   if (sk) onSkinClick(sk);
-  const br = t.closest<HTMLButtonElement>('[data-brmode]');
-  if (br) onBranchModeClick(br);
 });
 const onPauseSetting = (e: Event, commit: boolean) => {
   if (onSettingInput(e.target as HTMLInputElement, commit)) play.applySettings();

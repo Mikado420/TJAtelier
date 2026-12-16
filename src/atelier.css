@@ -401,6 +401,7 @@ body.at #sheet.settings input[type=range], body.at #pauseMenu .pm-set input[type
 body.at #sheet.settings .st-sw, body.at #pauseMenu .pm-set .st-sw { background: var(--ac-btn); }
 body.at #sheet.settings .st-sw:checked, body.at #pauseMenu .pm-set .st-sw:checked { background: #1f97bd; }
 body.at #sheet.settings .st-file, body.at #sheet.settings .st-ver, body.at #pauseMenu .pm-set .st-file { color: var(--ac-sub); }
+body.at #sheet.settings .st-ver b { color: var(--ac-ink); }
 
 /* ---------- エディタとシート（右の列と下の道具を青い帯に） ---------- */
 body.at #app { --bg: #0a1316; --panel: #0e1a1d; --btn: #0f262c; --accent: #2aadd0; --accent-hi: #8fe7ff; }
