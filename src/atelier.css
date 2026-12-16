@@ -327,6 +327,8 @@ body.at #home .hr.hfb:not(.hfb-add) { --fl: linear-gradient(180deg, rgba(255, 25
 body.at #home .hr.hfb.on { --fl: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 55%), repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 14px), linear-gradient(90deg, color-mix(in srgb, var(--fc) 88%, #fff), color-mix(in srgb, var(--fc) 82%, #000)) !important; --st: #fff !important; --sw: 2.5px !important; }
 body.at #home .hr.hfb:not(.hfb-add), body.at #home .hr.hfb:not(.hfb-add) .hfb-n, body.at #home .hr.hfb:not(.hfb-add) small, body.at #home .hr.hfb:not(.hfb-add) small span { color: var(--ft, #fff) !important; }
 body.at #home .hr.hfb:not(.hfb-add) .hfb-ic { stroke: var(--ft, #fff); }
+/* ダークでは帯の縁を黒にする */
+body.at.at-dark #home .hr.hfb:not(.hfb-add) { --st: #000 !important; }
 body.at #home .hr.hfb .hfb-more { font-family: var(--at-font); --k: 7px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
 /* 「…」のメニュー: 黒いすりガラスの角切りの板 */
 body.at .home-pop { padding: 6px; border: 0; box-shadow: none; background: rgba(8, 11, 13, 0.88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); --k: 12px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); font-family: var(--at-font); }
