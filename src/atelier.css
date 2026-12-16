@@ -60,7 +60,7 @@ body.at #result .res-card::before, body.at #result button::before, body.at #resu
 /* ふつうの板・ボタン（白。ダークは黒）と、決定・選んでいる所（水色） */
 body.at .at-sq, body.at .at-btns button, body.at #home .home-mh button, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button:not(.hdf-go), body.at #homeDiff .hdf-acts button, body.at #result button:not(.primary), body.at #pauseMenu button:not(.primary), body.at #playPause,
 body.at .at-card:not(.big), body.at #home .hr:not(.on), body.at #homeDiff .hdf-card:not(.on) { --fl: var(--ac-card); --st: var(--ac-edge); color: var(--ac-ink) !important; }
-body.at #home .cst, body.at #homeDiff .hdf-box, body.at #result .res-rec, body.at #result .res-tim, body.at #result:not(.res-calib) .res-card { --fl: var(--ac-panel); --st: var(--ac-edge); color: var(--ac-ink); }
+body.at #home .cst, body.at #homeDiff .hdf-box, body.at #result .res-rec, body.at #result .res-tim, body.at #result .res-card { --fl: var(--ac-panel); --st: var(--ac-edge); color: var(--ac-ink); }
 body.at .at-card.big, body.at #home .hr.on, body.at #homeDiff .hdf-foot .hdf-go, body.at #result button.primary, body.at #pauseMenu button.primary { --fl: var(--ac-accent); --st: var(--ac-edge); color: #fff !important; }
 /* すりガラス: 板の後ろの背景をぼかす */
 body.at .at-sq, body.at .at-card, body.at .at-btns button, body.at #home .cst, body.at #home .home-mh button, body.at #home .hr,
@@ -182,7 +182,6 @@ body.at #homeDiff span.hdf-opt button { -webkit-text-stroke: 0; text-shadow: non
 /* 1280×720 の点で置く（--u = 1 点の大きさ）。曲名は上の帯・左に結果のカード（上から ゲージ・スコアと判定の数・記録）・右下にタイミングとボタン */
 /* --u は playmode.ts の fitResult が、画面に収まる 16:9 の大きさから決める。枠は真ん中に置き、外は黒くする */
 body.at #result { color: #fff; inset: 0; left: 0; right: 0; margin: auto; width: calc(1280 * var(--u, 0.66px)); height: calc(720 * var(--u, 0.54px)); padding: 0; box-shadow: 0 0 0 100vmax #000; }
-body.at #result.res-calib { width: auto; height: auto; }
 #result .res-stage, #result .res-mods, #result .res-soul, #result .res-srank, #result .res-plate, #result .rr-acc { display: none; }
 body.at #result .res-counts li span, body.at #result .res-score b, body.at #result .res-score small { color: #fff; font-weight: 400; }
 body.at #result .res-counts li b { font-weight: 400; }
@@ -195,91 +194,91 @@ body.at #result .res-rec small, body.at #result .res-tim-h { font-weight: 400; }
 body.at #result .res-rec small, body.at #result .res-tim-h, body.at #result .res-tbar small { color: var(--ac-sub); }
 body.at #result .res-rec b { font-family: var(--at-font); font-weight: 400; }
 
-body.at #result:not(.res-calib) .res-main, body.at #result:not(.res-calib) .res-body, body.at #result:not(.res-calib) .res-left, body.at #result:not(.res-calib) .res-head, body.at #result:not(.res-calib) .res-rk, body.at #result:not(.res-calib) .res-side, body.at #result:not(.res-calib) .res-crowns { display: contents; }
+body.at #result .res-main, body.at #result .res-body, body.at #result .res-left, body.at #result .res-head, body.at #result .res-rk, body.at #result .res-side, body.at #result .res-crowns { display: contents; }
 /* 上の帯（黒） */
-body.at #result:not(.res-calib) .res-top { position: absolute; left: 0; right: 0; top: 0; height: calc(100 * var(--u)); padding: 0; background: #0a0d0f; border-bottom: calc(3 * var(--u)) solid #30a8c8; box-shadow: none; }
-body.at #result:not(.res-calib) .res-top::before, body.at #result:not(.res-calib) .res-top::after { display: none; }
-body.at #result:not(.res-calib) .res-title { position: absolute; left: calc(240 * var(--u)); right: calc(240 * var(--u)); top: calc(22 * var(--u)); text-align: center; max-width: none; font-size: calc(40 * var(--u)); line-height: 1.3; font-weight: 400; color: #fff; text-shadow: none; -webkit-text-stroke: calc(6 * var(--u)) #0b2a33; paint-order: stroke fill; }
-body.at #result:not(.res-calib) .res-stage { display: grid; place-items: center; position: absolute; left: calc(1080 * var(--u)); top: calc(14 * var(--u)); width: calc(180 * var(--u)); height: calc(40 * var(--u)); font-size: calc(18 * var(--u)); color: #fff; background: #0a0d0f; box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); }
+body.at #result .res-top { position: absolute; left: 0; right: 0; top: 0; height: calc(100 * var(--u)); padding: 0; background: #0a0d0f; border-bottom: calc(3 * var(--u)) solid #30a8c8; box-shadow: none; }
+body.at #result .res-top::before, body.at #result .res-top::after { display: none; }
+body.at #result .res-title { position: absolute; left: calc(240 * var(--u)); right: calc(240 * var(--u)); top: calc(22 * var(--u)); text-align: center; max-width: none; font-size: calc(40 * var(--u)); line-height: 1.3; font-weight: 400; color: #fff; text-shadow: none; -webkit-text-stroke: calc(6 * var(--u)) #0b2a33; paint-order: stroke fill; }
+body.at #result .res-stage { display: grid; place-items: center; position: absolute; left: calc(1080 * var(--u)); top: calc(14 * var(--u)); width: calc(180 * var(--u)); height: calc(40 * var(--u)); font-size: calc(18 * var(--u)); color: #fff; background: #0a0d0f; box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); }
 /* カード（カードの外にはみ出す札・印を切らないよう、枠は ::before（縁）と ::after（中）で描く） */
-body.at #result:not(.res-calib) .res-card { position: absolute; left: calc(30 * var(--u)); top: calc(160 * var(--u)); width: calc(586 * var(--u)); height: calc(500 * var(--u)); margin: 0; --k: calc(16 * var(--u)); --sw: calc(1.5 * var(--u)); overflow: visible; clip-path: none; background: none !important; }
-body.at #result:not(.res-calib) .res-card::before { inset: 0; background: var(--at-edge); clip-path: polygon(calc(16 * var(--u)) 0, calc(100% - calc(16 * var(--u))) 0, 100% calc(16 * var(--u)), 100% calc(100% - calc(16 * var(--u))), calc(100% - calc(16 * var(--u))) 100%, calc(16 * var(--u)) 100%, 0 calc(100% - calc(16 * var(--u))), 0 calc(16 * var(--u))); }
-body.at #result:not(.res-calib) .res-card::after { content: ''; position: absolute; inset: calc(1.5 * var(--u)); z-index: -1; background: var(--ac-panel); clip-path: polygon(calc(15.4 * var(--u)) 0, calc(100% - calc(15.4 * var(--u))) 0, 100% calc(15.4 * var(--u)), 100% calc(100% - calc(15.4 * var(--u))), calc(100% - calc(15.4 * var(--u))) 100%, calc(15.4 * var(--u)) 100%, 0 calc(100% - calc(15.4 * var(--u))), 0 calc(15.4 * var(--u))); }
+body.at #result .res-card { position: absolute; left: calc(30 * var(--u)); top: calc(160 * var(--u)); width: calc(586 * var(--u)); height: calc(500 * var(--u)); margin: 0; --k: calc(16 * var(--u)); --sw: calc(1.5 * var(--u)); overflow: visible; clip-path: none; background: none !important; }
+body.at #result .res-card::before { inset: 0; background: var(--at-edge); clip-path: polygon(calc(16 * var(--u)) 0, calc(100% - calc(16 * var(--u))) 0, 100% calc(16 * var(--u)), 100% calc(100% - calc(16 * var(--u))), calc(100% - calc(16 * var(--u))) 100%, calc(16 * var(--u)) 100%, 0 calc(100% - calc(16 * var(--u))), 0 calc(16 * var(--u))); }
+body.at #result .res-card::after { content: ''; position: absolute; inset: calc(1.5 * var(--u)); z-index: -1; background: var(--ac-panel); clip-path: polygon(calc(15.4 * var(--u)) 0, calc(100% - calc(15.4 * var(--u))) 0, 100% calc(15.4 * var(--u)), 100% calc(100% - calc(15.4 * var(--u))), calc(100% - calc(15.4 * var(--u))) 100%, calc(15.4 * var(--u)) 100%, 0 calc(100% - calc(15.4 * var(--u))), 0 calc(15.4 * var(--u))); }
 /* 難易度の札（札・左に難易度の色の線・名前と 10 の目盛り・右にレベル） */
-body.at #result:not(.res-calib) .res-course { position: absolute; left: 0; top: calc(-50 * var(--u)); width: calc(200 * var(--u)); height: calc(50 * var(--u)); padding: 0; border-radius: 0; background: var(--at-edge); clip-path: polygon(calc(9 * var(--u)) 0, calc(100% - calc(9 * var(--u))) 0, 100% calc(9 * var(--u)), 100% calc(100% - calc(9 * var(--u))), calc(100% - calc(9 * var(--u))) 100%, calc(9 * var(--u)) 100%, 0 calc(100% - calc(9 * var(--u))), 0 calc(9 * var(--u))); font-size: calc(20 * var(--u)); font-weight: 400; color: var(--cc); }
-body.at #result:not(.res-calib) .res-course::before { content: ''; position: absolute; inset: calc(1.5 * var(--u)); background: var(--ac-card); clip-path: polygon(calc(8.4 * var(--u)) 0, calc(100% - calc(8.4 * var(--u))) 0, 100% calc(8.4 * var(--u)), 100% calc(100% - calc(8.4 * var(--u))), calc(100% - calc(8.4 * var(--u))) 100%, calc(8.4 * var(--u)) 100%, 0 calc(100% - calc(8.4 * var(--u))), 0 calc(8.4 * var(--u))); }
-body.at #result:not(.res-calib) .res-course::after { content: ''; position: absolute; left: calc(2 * var(--u)); top: calc(2 * var(--u)); bottom: calc(2 * var(--u)); width: calc(8 * var(--u)); background: var(--cc); }
-body.at #result:not(.res-calib) .res-course b { position: absolute; left: calc(22 * var(--u)); top: calc(2 * var(--u)); font-weight: 400; line-height: 1.3; -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
-body.at #result:not(.res-calib) .res-course i { position: absolute; left: calc(24 * var(--u)); top: calc(30 * var(--u)); display: flex; gap: calc(3 * var(--u)); }
-body.at #result:not(.res-calib) .res-course s { width: calc(9 * var(--u)); height: calc(13 * var(--u)); background: var(--ac-row2); }
-body.at #result:not(.res-calib) .res-course s.on { background: var(--cc); }
-body.at #result:not(.res-calib) .res-course em { position: absolute; right: calc(14 * var(--u)); top: 0; bottom: 0; display: flex; align-items: center; font-style: normal; font-size: calc(34 * var(--u)); color: var(--ac-ink); }
-body.at #result:not(.res-calib) .res-mods { display: block; position: absolute; left: calc(210 * var(--u)); top: calc(-41 * var(--u)); height: calc(32 * var(--u)); }
-body.at #result:not(.res-calib) .res-mods.hidden { display: none; }
+body.at #result .res-course { position: absolute; left: 0; top: calc(-50 * var(--u)); width: calc(200 * var(--u)); height: calc(50 * var(--u)); padding: 0; border-radius: 0; background: var(--at-edge); clip-path: polygon(calc(9 * var(--u)) 0, calc(100% - calc(9 * var(--u))) 0, 100% calc(9 * var(--u)), 100% calc(100% - calc(9 * var(--u))), calc(100% - calc(9 * var(--u))) 100%, calc(9 * var(--u)) 100%, 0 calc(100% - calc(9 * var(--u))), 0 calc(9 * var(--u))); font-size: calc(20 * var(--u)); font-weight: 400; color: var(--cc); }
+body.at #result .res-course::before { content: ''; position: absolute; inset: calc(1.5 * var(--u)); background: var(--ac-card); clip-path: polygon(calc(8.4 * var(--u)) 0, calc(100% - calc(8.4 * var(--u))) 0, 100% calc(8.4 * var(--u)), 100% calc(100% - calc(8.4 * var(--u))), calc(100% - calc(8.4 * var(--u))) 100%, calc(8.4 * var(--u)) 100%, 0 calc(100% - calc(8.4 * var(--u))), 0 calc(8.4 * var(--u))); }
+body.at #result .res-course::after { content: ''; position: absolute; left: calc(2 * var(--u)); top: calc(2 * var(--u)); bottom: calc(2 * var(--u)); width: calc(8 * var(--u)); background: var(--cc); }
+body.at #result .res-course b { position: absolute; left: calc(22 * var(--u)); top: calc(2 * var(--u)); font-weight: 400; line-height: 1.3; -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
+body.at #result .res-course i { position: absolute; left: calc(24 * var(--u)); top: calc(30 * var(--u)); display: flex; gap: calc(3 * var(--u)); }
+body.at #result .res-course s { width: calc(9 * var(--u)); height: calc(13 * var(--u)); background: var(--ac-row2); }
+body.at #result .res-course s.on { background: var(--cc); }
+body.at #result .res-course em { position: absolute; right: calc(14 * var(--u)); top: 0; bottom: 0; display: flex; align-items: center; font-style: normal; font-size: calc(34 * var(--u)); color: var(--ac-ink); }
+body.at #result .res-mods { display: block; position: absolute; left: calc(210 * var(--u)); top: calc(-41 * var(--u)); height: calc(32 * var(--u)); }
+body.at #result .res-mods.hidden { display: none; }
 /* ゲージ（真っ直ぐな 50 の目盛り。クリアまでは赤・クリアからは黄色）と魂 */
-body.at #result:not(.res-calib) .res-gauge { position: absolute; left: calc(22 * var(--u)); top: calc(20 * var(--u)); width: calc(500 * var(--u)); height: calc(30 * var(--u)); flex: none; border-radius: 0; overflow: visible; background: #0a0d0f; box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--at-edge); }
-body.at #result:not(.res-calib) .res-gauge::before { content: ''; position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(5 * var(--u)); bottom: calc(5 * var(--u)); background: #222c36; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 50 - calc(2 * var(--u))), transparent 0 calc(100% / 50)); mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 50 - calc(2 * var(--u))), transparent 0 calc(100% / 50)); }
-body.at #result:not(.res-calib) .res-gauge::after { display: none; }
-body.at #result:not(.res-calib) .res-gauge i { left: calc(4 * var(--u)); top: calc(5 * var(--u)); bottom: calc(5 * var(--u)); max-width: calc(100% - calc(8 * var(--u))); background: linear-gradient(90deg, #f2442b 0 var(--cl, 80%), #ffc21a var(--cl, 80%)) !important; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(calc(492 * var(--u)) / 50 - calc(2 * var(--u))), transparent 0 calc(calc(492 * var(--u)) / 50)); mask: repeating-linear-gradient(90deg, #000 0 calc(calc(492 * var(--u)) / 50 - calc(2 * var(--u))), transparent 0 calc(calc(492 * var(--u)) / 50)); }
-body.at #result:not(.res-calib) .res-gauge i.full { background: linear-gradient(90deg, #f2442b 0 var(--cl, 80%), #ffc21a var(--cl, 80%)) !important; }
-body.at #result:not(.res-calib) .res-gauge em { top: calc(-16 * var(--u)); bottom: auto; width: 0; background: none; margin-left: calc(2 * var(--u)); }
-body.at #result:not(.res-calib) .res-gauge em::after { content: 'CLEAR'; position: absolute; right: 0; bottom: 0; font-style: normal; font-size: calc(11 * var(--u)); line-height: 1; color: #ffc21a; }
-body.at #result:not(.res-calib) .res-gauge u { display: none; }
-body.at #result:not(.res-calib) .res-soul { display: grid; place-items: center; position: absolute; left: calc(528 * var(--u)); top: calc(12 * var(--u)); width: calc(46 * var(--u)); height: calc(46 * var(--u)); background: linear-gradient(#ff7a2a, #d8341c); box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); font-size: calc(26 * var(--u)); -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
+body.at #result .res-gauge { position: absolute; left: calc(22 * var(--u)); top: calc(20 * var(--u)); width: calc(500 * var(--u)); height: calc(30 * var(--u)); flex: none; border-radius: 0; overflow: visible; background: #0a0d0f; box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--at-edge); }
+body.at #result .res-gauge::before { content: ''; position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u)); top: calc(5 * var(--u)); bottom: calc(5 * var(--u)); background: #222c36; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 50 - calc(2 * var(--u))), transparent 0 calc(100% / 50)); mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 50 - calc(2 * var(--u))), transparent 0 calc(100% / 50)); }
+body.at #result .res-gauge::after { display: none; }
+body.at #result .res-gauge i { left: calc(4 * var(--u)); top: calc(5 * var(--u)); bottom: calc(5 * var(--u)); max-width: calc(100% - calc(8 * var(--u))); background: linear-gradient(90deg, #f2442b 0 var(--cl, 80%), #ffc21a var(--cl, 80%)) !important; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(calc(492 * var(--u)) / 50 - calc(2 * var(--u))), transparent 0 calc(calc(492 * var(--u)) / 50)); mask: repeating-linear-gradient(90deg, #000 0 calc(calc(492 * var(--u)) / 50 - calc(2 * var(--u))), transparent 0 calc(calc(492 * var(--u)) / 50)); }
+body.at #result .res-gauge i.full { background: linear-gradient(90deg, #f2442b 0 var(--cl, 80%), #ffc21a var(--cl, 80%)) !important; }
+body.at #result .res-gauge em { top: calc(-16 * var(--u)); bottom: auto; width: 0; background: none; margin-left: calc(2 * var(--u)); }
+body.at #result .res-gauge em::after { content: 'CLEAR'; position: absolute; right: 0; bottom: 0; font-style: normal; font-size: calc(11 * var(--u)); line-height: 1; color: #ffc21a; }
+body.at #result .res-gauge u { display: none; }
+body.at #result .res-soul { display: grid; place-items: center; position: absolute; left: calc(528 * var(--u)); top: calc(12 * var(--u)); width: calc(46 * var(--u)); height: calc(46 * var(--u)); background: linear-gradient(#ff7a2a, #d8341c); box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); font-size: calc(26 * var(--u)); -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
 /* スコア */
-body.at #result:not(.res-calib) .res-score { display: block; position: absolute; left: calc(18 * var(--u)); top: calc(66 * var(--u)); width: calc(286 * var(--u)); height: calc(92 * var(--u)); padding: 0; border-radius: 0; background: linear-gradient(#36b0d4, #1d6f8c); box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--at-edge); clip-path: polygon(calc(10 * var(--u)) 0, calc(100% - calc(10 * var(--u))) 0, 100% calc(10 * var(--u)), 100% calc(100% - calc(10 * var(--u))), calc(100% - calc(10 * var(--u))) 100%, calc(10 * var(--u)) 100%, 0 calc(100% - calc(10 * var(--u))), 0 calc(10 * var(--u))); text-align: center; }
-body.at #result:not(.res-calib) .res-score small { display: block; margin-top: calc(4 * var(--u)); padding: 0; font-size: calc(16 * var(--u)); line-height: 1.2; color: #e6f7fc; opacity: 1; }
-body.at #result:not(.res-calib) .res-score b { flex: none; display: block; text-align: center; font-size: calc(56 * var(--u)); line-height: 1.1; letter-spacing: 0; font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; }
-body.at #result:not(.res-calib) .res-best { display: none; }
+body.at #result .res-score { display: block; position: absolute; left: calc(18 * var(--u)); top: calc(66 * var(--u)); width: calc(286 * var(--u)); height: calc(92 * var(--u)); padding: 0; border-radius: 0; background: linear-gradient(#36b0d4, #1d6f8c); box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--at-edge); clip-path: polygon(calc(10 * var(--u)) 0, calc(100% - calc(10 * var(--u))) 0, 100% calc(10 * var(--u)), 100% calc(100% - calc(10 * var(--u))), calc(100% - calc(10 * var(--u))) 100%, calc(10 * var(--u)) 100%, 0 calc(100% - calc(10 * var(--u))), 0 calc(10 * var(--u))); text-align: center; }
+body.at #result .res-score small { display: block; margin-top: calc(4 * var(--u)); padding: 0; font-size: calc(16 * var(--u)); line-height: 1.2; color: #e6f7fc; opacity: 1; }
+body.at #result .res-score b { flex: none; display: block; text-align: center; font-size: calc(56 * var(--u)); line-height: 1.1; letter-spacing: 0; font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; }
+body.at #result .res-best { display: none; }
 /* スコアのランク（ひし形）と王冠 */
-body.at #result:not(.res-calib) .res-srank { display: grid; place-items: center; position: absolute; left: calc(36 * var(--u)); top: calc(162 * var(--u)); width: calc(118 * var(--u)); height: calc(118 * var(--u)); background: #0b2a33; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-body.at #result:not(.res-calib) .res-srank.hidden { display: none; }
-body.at #result:not(.res-calib) .res-srank::before { content: ''; position: absolute; inset: calc(6 * var(--u)); background: linear-gradient(135deg, #8fe7ff, #30a8c8 50%, #b48aff); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-body.at #result:not(.res-calib) .res-srank::after { content: ''; position: absolute; inset: calc(18 * var(--u)); background: #0e141d; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-body.at #result:not(.res-calib) .res-srank b { position: relative; z-index: 1; font-weight: 400; font-size: calc(42 * var(--u)); line-height: 1; color: #fff; -webkit-text-stroke: calc(6 * var(--u)) #0b2a33; paint-order: stroke fill; }
-body.at #result:not(.res-calib) .res-crown { position: absolute; left: calc(166 * var(--u)); top: calc(178 * var(--u)); width: calc(110 * var(--u)); height: calc(90 * var(--u)); background: none; clip-path: none; }
-body.at #result:not(.res-calib) .res-crown svg { display: block; width: 100%; height: 100%; overflow: visible; }
-body.at #result:not(.res-calib) .res-crown path { fill: url(#atCrC); stroke: #0b2a33; stroke-width: 6; stroke-linejoin: round; }
-body.at #result:not(.res-calib).r-fc .res-crown path { fill: url(#atCrF); }
-body.at #result:not(.res-calib).r-allgood .res-crown path { fill: url(#atCrA); }
-body.at #result:not(.res-calib) .res-rank, body.at #result:not(.res-calib) .res-acc { display: none; }
+body.at #result .res-srank { display: grid; place-items: center; position: absolute; left: calc(36 * var(--u)); top: calc(162 * var(--u)); width: calc(118 * var(--u)); height: calc(118 * var(--u)); background: #0b2a33; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+body.at #result .res-srank.hidden { display: none; }
+body.at #result .res-srank::before { content: ''; position: absolute; inset: calc(6 * var(--u)); background: linear-gradient(135deg, #8fe7ff, #30a8c8 50%, #b48aff); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+body.at #result .res-srank::after { content: ''; position: absolute; inset: calc(18 * var(--u)); background: #0e141d; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+body.at #result .res-srank b { position: relative; z-index: 1; font-weight: 400; font-size: calc(42 * var(--u)); line-height: 1; color: #fff; -webkit-text-stroke: calc(6 * var(--u)) #0b2a33; paint-order: stroke fill; }
+body.at #result .res-crown { position: absolute; left: calc(166 * var(--u)); top: calc(178 * var(--u)); width: calc(110 * var(--u)); height: calc(90 * var(--u)); background: none; clip-path: none; }
+body.at #result .res-crown svg { display: block; width: 100%; height: 100%; overflow: visible; }
+body.at #result .res-crown path { fill: url(#atCrC); stroke: #0b2a33; stroke-width: 6; stroke-linejoin: round; }
+body.at #result.r-fc .res-crown path { fill: url(#atCrF); }
+body.at #result.r-allgood .res-crown path { fill: url(#atCrA); }
+body.at #result .res-rank, body.at #result .res-acc { display: none; }
 #result .res-crown svg { display: none; }
 body.at #result .res-crown svg { display: block; }
 /* 判定の数（1 行ごとに色を変える） */
-body.at #result:not(.res-calib) .res-counts { position: absolute; left: calc(316 * var(--u)); top: calc(66 * var(--u)); width: calc(252 * var(--u)); gap: calc(2 * var(--u)); }
-body.at #result:not(.res-calib) .res-counts li { height: calc(40 * var(--u)); padding: 0 calc(12 * var(--u)); border: 0; border-radius: 0; background: var(--ac-row1); }
-body.at #result:not(.res-calib) .res-counts li:nth-child(2n) { background: var(--ac-row2) !important; }
-body.at #result:not(.res-calib) .res-counts span { padding: 0; font-size: calc(22 * var(--u)); font-weight: 400; background: transparent; text-shadow: none; -webkit-text-stroke: calc(4 * var(--u)) #0b2a33; paint-order: stroke fill; }
-body.at #result:not(.res-calib) .res-counts b { font-size: calc(30 * var(--u)); font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; }
-body.at #result:not(.res-calib) .res-counts li.good span { color: #ffc21a; }
-body.at #result:not(.res-calib) .res-counts li.ok span { color: #f2f6f8; }
-body.at #result:not(.res-calib) .res-counts li.bad span { color: #6fb6e6; }
-body.at #result:not(.res-calib) .res-counts li.roll span { color: #ffb03a; }
-body.at #result:not(.res-calib) .res-counts li.combo span { color: #ff8a3a; }
+body.at #result .res-counts { position: absolute; left: calc(316 * var(--u)); top: calc(66 * var(--u)); width: calc(252 * var(--u)); gap: calc(2 * var(--u)); }
+body.at #result .res-counts li { height: calc(40 * var(--u)); padding: 0 calc(12 * var(--u)); border: 0; border-radius: 0; background: var(--ac-row1); }
+body.at #result .res-counts li:nth-child(2n) { background: var(--ac-row2) !important; }
+body.at #result .res-counts span { padding: 0; font-size: calc(22 * var(--u)); font-weight: 400; background: transparent; text-shadow: none; -webkit-text-stroke: calc(4 * var(--u)) #0b2a33; paint-order: stroke fill; }
+body.at #result .res-counts b { font-size: calc(30 * var(--u)); font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; }
+body.at #result .res-counts li.good span { color: #ffc21a; }
+body.at #result .res-counts li.ok span { color: #f2f6f8; }
+body.at #result .res-counts li.bad span { color: #6fb6e6; }
+body.at #result .res-counts li.roll span { color: #ffb03a; }
+body.at #result .res-counts li.combo span { color: #ff8a3a; }
 /* 記録（カードの下の箱） */
-body.at #result:not(.res-calib) .res-rec { position: absolute; left: calc(48 * var(--u)); top: calc(446 * var(--u)); width: calc(550 * var(--u)); height: calc(196 * var(--u)); --k: calc(12 * var(--u)); --sw: calc(1.5 * var(--u)); display: flex; flex-direction: column; gap: 0; padding: calc(24 * var(--u)) calc(18 * var(--u)) 0; }
-body.at #result:not(.res-calib) .res-rec .rr { flex: none; height: calc(44 * var(--u)); margin-bottom: calc(6 * var(--u)); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(143, 231, 255, 0.15); }
-body.at #result:not(.res-calib) .res-rec .rr.hidden { display: none; }
-body.at #result:not(.res-calib) .res-rec .rr-acc { display: flex; }
-body.at #result:not(.res-calib) .res-rec small { font-size: calc(17 * var(--u)); }
-body.at #result:not(.res-calib) .res-rec b { font-size: calc(30 * var(--u)); }
+body.at #result .res-rec { position: absolute; left: calc(48 * var(--u)); top: calc(446 * var(--u)); width: calc(550 * var(--u)); height: calc(196 * var(--u)); --k: calc(12 * var(--u)); --sw: calc(1.5 * var(--u)); display: flex; flex-direction: column; gap: 0; padding: calc(24 * var(--u)) calc(18 * var(--u)) 0; }
+body.at #result .res-rec .rr { flex: none; height: calc(44 * var(--u)); margin-bottom: calc(6 * var(--u)); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(143, 231, 255, 0.15); }
+body.at #result .res-rec .rr.hidden { display: none; }
+body.at #result .res-rec .rr-acc { display: flex; }
+body.at #result .res-rec small { font-size: calc(17 * var(--u)); }
+body.at #result .res-rec b { font-size: calc(30 * var(--u)); }
 /* 数え上げる数: 数字は同じ幅の箱の真ん中に（ACS の数字の幅 0.635em） */
 body.at #result #resScore i, body.at #result .res-counts b i { display: inline-block; width: 0.635em; text-align: center; font-style: normal; }
 /* ネームプレート（カードの左下に重ねる） */
-body.at #result:not(.res-calib) .res-plate { display: block; position: absolute; z-index: 2; left: calc(30 * var(--u)); top: calc(626 * var(--u)); --np: calc(var(--u) * 2 / 3); }
+body.at #result .res-plate { display: block; position: absolute; z-index: 2; left: calc(30 * var(--u)); top: calc(626 * var(--u)); --np: calc(var(--u) * 2 / 3); }
 /* 右下: タイミング（横いっぱい）・提案のボタン・もう一度と戻る */
-body.at #result:not(.res-calib) .res-tim { position: absolute; left: calc(646 * var(--u)); top: calc(470 * var(--u)); width: calc(604 * var(--u)); height: calc(138 * var(--u)); --k: calc(10 * var(--u)); --sw: calc(1.5 * var(--u)); padding: calc(14 * var(--u)) calc(18 * var(--u)); }
-body.at #result:not(.res-calib) .res-tim.hidden { display: none; }
-body.at #result:not(.res-calib) .res-tim-h { font-size: calc(15 * var(--u)); }
-body.at #result:not(.res-calib) .res-tbar { height: calc(8 * var(--u)); margin: calc(28 * var(--u)) 0 0; }
-body.at #result:not(.res-calib) .res-tbar small { font-size: calc(13 * var(--u)); }
-body.at #result:not(.res-calib) .res-tbar em { top: calc(36 * var(--u)); font-size: calc(15 * var(--u)); }
-body.at #result:not(.res-calib) .res-tim .calib { position: absolute; right: calc(18 * var(--u)); top: calc(8 * var(--u)); }
-body.at #result:not(.res-calib) .res-tim .calib button, body.at #result:not(.res-calib) .edgehint button { height: calc(34 * var(--u)); padding: 0 calc(14 * var(--u)); font-size: calc(14 * var(--u)); }
-body.at #result:not(.res-calib) .edgehint { position: absolute; left: calc(646 * var(--u)); top: calc(420 * var(--u)); }
-body.at #result:not(.res-calib) .res-side .buttons { position: absolute; left: calc(646 * var(--u)); top: calc(628 * var(--u)); width: calc(604 * var(--u)); margin: 0; padding: 0; display: grid; grid-template-columns: 1.4fr; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(8 * var(--u)); background: none; box-shadow: none; }
-body.at #result:not(.res-calib) .res-side .buttons button { height: calc(56 * var(--u)); font-size: calc(21 * var(--u)); --k: calc(10 * var(--u)); -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
-body.at #result:not(.res-calib) .res-side .buttons button:not(.primary) { -webkit-text-stroke: 0; }
+body.at #result .res-tim { position: absolute; left: calc(646 * var(--u)); top: calc(470 * var(--u)); width: calc(604 * var(--u)); height: calc(138 * var(--u)); --k: calc(10 * var(--u)); --sw: calc(1.5 * var(--u)); padding: calc(14 * var(--u)) calc(18 * var(--u)); }
+body.at #result .res-tim.hidden { display: none; }
+body.at #result .res-tim-h { font-size: calc(15 * var(--u)); }
+body.at #result .res-tbar { height: calc(8 * var(--u)); margin: calc(28 * var(--u)) 0 0; }
+body.at #result .res-tbar small { font-size: calc(13 * var(--u)); }
+body.at #result .res-tbar em { top: calc(36 * var(--u)); font-size: calc(15 * var(--u)); }
+body.at #result .res-tim .calib { position: absolute; right: calc(18 * var(--u)); top: calc(8 * var(--u)); }
+body.at #result .res-tim .calib button, body.at #result .edgehint button { height: calc(34 * var(--u)); padding: 0 calc(14 * var(--u)); font-size: calc(14 * var(--u)); }
+body.at #result .edgehint { position: absolute; left: calc(646 * var(--u)); top: calc(420 * var(--u)); }
+body.at #result .res-side .buttons { position: absolute; left: calc(646 * var(--u)); top: calc(628 * var(--u)); width: calc(604 * var(--u)); margin: 0; padding: 0; display: grid; grid-template-columns: 1.4fr; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(8 * var(--u)); background: none; box-shadow: none; }
+body.at #result .res-side .buttons button { height: calc(56 * var(--u)); font-size: calc(21 * var(--u)); --k: calc(10 * var(--u)); -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
+body.at #result .res-side .buttons button:not(.primary) { -webkit-text-stroke: 0; }
 
 /* ---------- ポーズ ---------- */
 body.at #playPause { --k: 9px; }

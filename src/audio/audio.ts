@@ -335,11 +335,6 @@ export class AudioEngine {
     }
   }
 
-  /** 曲の songTime 秒の位置で鳴るように、クリック音を予約する（タイミング調整用） */
-  scheduleTick(songTime: number) {
-    this.scheduleMetro(true, songTime);
-  }
-
   private scheduled: AudioScheduledSourceNode[] = [];
 
   stop() {

@@ -154,7 +154,7 @@ export class PlayMode {
   onExit: () => void = () => {};
   /** ポーズ画面で設定（オート）を変えたとき（保存用） */
   onSettingsChange: () => void = () => {};
-  /** 結果が出たとき（自己ベストを残す）。オート・タイミング調整のときは呼ばない */
+  /** 結果が出たとき（自己ベストを残す）。オートのときは呼ばない */
   /** 終わったとき（自己ベストを更新したら true を返す） */
   /** 遊び終わったとき（記録を残す）。自己ベストを更新したか・自己ベストとの差（初めてなら null）・遊んだ回数。記録しないときは null */
   onFinished: (r: { score: number; crown: 'allgood' | 'fc' | 'clear' | 'fail' }) => { best: boolean; diff: number | null; plays: number } | null = () => null;
@@ -265,7 +265,6 @@ export class PlayMode {
     this.tapbox = [];
     this.lastSent = 0;
     this.lastSentKey = '';
-    this.calibrating = false;
     this.lastArgs = null;
     this.hidePause();
     const game = new Game(course.notes);
@@ -318,7 +317,7 @@ export class PlayMode {
     this.perf = { frames: 0, work: 0, workMax: 0, gapMax: 0, slow: 0, last: 0 };
     (window as unknown as { __playPerf?: unknown }).__playPerf = this.perf;
     // 終わりの帯は、音源と譜面がどちらも終わってから
-    this.cur = { course, info, endAt, clicks: [], fxAt: this.endFxTime(lastTime, course.endTime), tailEnd };
+    this.cur = { course, info, endAt, fxAt: this.endFxTime(lastTime, course.endTime), tailEnd };
     this.endWall = 0;
     this.timeFloor = -Infinity;
     this.runLoop();
@@ -437,40 +436,15 @@ export class PlayMode {
     return this.audio.now(perfMs) - this.settings.offset / 1000;
   }
 
-  /** タイミング調整の測定中か */
-  private calibrating = false;
-
-  /**
-   * タイミング調整: 0.6 秒おきのドンに合わせてクリック音を鳴らし、叩いたずれを測る。
-   * 音符の間隔が広いので、端末の音の遅れが ±300ms あっても別の音符と取り違えずに測れる。
-   */
-  async startCalibration() {
-    const N = 24;
-    const notes = Array.from({ length: N }, (_, i) => ({
-      type: 'don' as const, time: 1 + i * 0.6, bpm: 100, scroll: 1, gogo: false,
-    }));
-    const bars = Array.from({ length: Math.ceil(N / 4) + 1 }, (_, i) => ({ time: 1 + i * 2.4, bpm: 100, scroll: 1 }));
-    this.calibrating = true;
-    await this.start(
-      { name: 'Oni', level: 0, notes, bars, gogo: [] },
-      1,
-      { title: 'タイミング調整', course: 'Oni', level: 0 },
-      notes.map((n) => n.time),
-    );
-  }
-
-  /** fromTime 秒の位置から（2秒前から助走して）開始。clicks を渡すとその時刻にクリック音を鳴らす */
-  async start(course: Course, fromTime: number, info: PlayInfo, clicks?: number[]) {
-    this.lastArgs = [course, fromTime, info, clicks];
-    if (!clicks) this.calibrating = false;
-    // 演奏オプション（あべこべ・ランダム）。タイミング調整には使わない
-    if (!this.calibrating) {
-      const notes = applyMods(course.notes, { mirror: this.settings.mirror, random: this.settings.random });
-      if (notes !== course.notes) course = { ...course, notes };
-    }
-    this.renderer.doron = !this.calibrating && !!this.settings.doron;
+  /** fromTime 秒の位置から（2秒前から助走して）開始 */
+  async start(course: Course, fromTime: number, info: PlayInfo) {
+    this.lastArgs = [course, fromTime, info];
+    // 演奏オプション（あべこべ・ランダム）
+    const modNotes = applyMods(course.notes, { mirror: this.settings.mirror, random: this.settings.random });
+    if (modNotes !== course.notes) course = { ...course, notes: modNotes };
+    this.renderer.doron = !!this.settings.doron;
     // 演奏オプションの印（左のパネル・リザルトに出す）
-    this.renderer.mods = this.calibrating ? null : {
+    this.renderer.mods = {
       speed: this.settings.speed, doron: !!this.settings.doron, mirror: !!this.settings.mirror,
       random: this.settings.random ?? 'off', auto: this.auto,
     };
@@ -499,8 +473,8 @@ export class PlayMode {
     // 打音を前もって用意（最初の一打が遅れないように）
     this.audio.prewarmHits();
     this.renderer.donWidth = this.settings.donWidth ?? 0.6;
-    // 合作の見比べ: ほかのレーンを下に並べる（タイミング調整のときは出さない）
-    const cmp = !this.calibrating && this.compare.length > 0;
+    // 合作の見比べ: ほかのレーンを下に並べる
+    const cmp = this.compare.length > 0;
     this.renderer.setOpponents(cmp ? this.compare.map((c) => c.o) : []);
     if (cmp) this.resetCompare(from - 2);
     this.applyInputMode();
@@ -508,7 +482,7 @@ export class PlayMode {
     resetTouchStats();
     this.game = game;
 
-    this.renderer.prevBest = this.auto || clicks || fromTime > 0 ? null : this.bestScore();
+    this.renderer.prevBest = this.auto || fromTime > 0 ? null : this.bestScore();
     // スキンの読み込みは 8 秒まで待つ（読み込めない絵があっても遊べるように）
     // 譜面に風船・ゴーゴーが無ければ、その動きの絵は読まない（メモリを抑える）
     // 風船・ゴーゴーの大きな動きの絵は、その少し前に読む（最初の風船・ゴーゴーがすぐなら読み込み画面の間に読む）
@@ -545,22 +519,21 @@ export class PlayMode {
     this.active = true;
     postNative({ type: 'play', active: true });
     await this.audio.startAt(from - 2, 1);
-    for (const t of clicks ?? []) this.audio.scheduleTick(t);
 
     const lastTime = Math.max(from, ...notes.filter((n) => !n.dummy).map((n) => n.endTime ?? n.time));
     // 音源があるときは、音源が完全に終わってから 1 秒後に終える。ないときは最後の音符の 2 秒後
     const music = this.audio.musicDuration;
     // #END の後ろの音符（飾り）が流れきるまでは結果へ進まない
     const tailEnd = Math.max(0, ...notes.filter((n) => n.dummy).map((n) => n.endTime ?? n.time));
-    const endAt = Math.max(music > 0 && !this.calibrating ? Math.max(music + 1, lastTime + 1.5) : lastTime + 2, tailEnd + 1.5);
+    const endAt = Math.max(music > 0 ? Math.max(music + 1, lastTime + 1.5) : lastTime + 2, tailEnd + 1.5);
 
     this.autoEvents = allAuto.filter((e) => e.t >= split);
     this.autoIdx = 0;
     this.soundIdx = 0;
     this.perf = { frames: 0, work: 0, workMax: 0, gapMax: 0, slow: 0, last: 0 };
     // 終わりの帯は、音源と譜面がどちらも終わってから
-    const fxAt = this.calibrating ? lastTime + 0.4 : this.endFxTime(lastTime, course.endTime);
-    this.cur = { course, info, endAt, clicks: clicks ?? [], fxAt, tailEnd };
+    const fxAt = this.endFxTime(lastTime, course.endTime);
+    this.cur = { course, info, endAt, fxAt, tailEnd };
     this.endWall = 0;
     this.timeFloor = -Infinity;
     this.runLoop();
@@ -568,7 +541,7 @@ export class PlayMode {
 
   /** 今のプレイの内容（ポーズから続けるときに使う） */
   private cur: {
-    course: Course; info: PlayInfo; endAt: number; clicks: number[];
+    course: Course; info: PlayInfo; endAt: number;
     /** クリア・フルコンボなどの帯を出す時刻（秒） */
     fxAt?: number;
     /** #END の後ろの音符（飾り）が流れ終わる時刻（秒。無ければ 0） */
@@ -650,12 +623,12 @@ export class PlayMode {
       if (draw) this.tickFps(t0);
       this.syncVideo();
       if (draw) this.paintBlur();
-      if (this.auto && !this.calibrating) {
+      if (this.auto) {
         this.scheduleSounds(now);
         this.autoPlay(game, now);
       }
       game.update(now);
-      if (this.compare.length && !this.online && !this.calibrating) this.stepCompare(now);
+      if (this.compare.length && !this.online) this.stepCompare(now);
       if (this.online && !this.spectating) this.sendOnline(game);
       if (draw) {
         this.renderer.draw(game, course, drawAt, info);
@@ -671,7 +644,7 @@ export class PlayMode {
       P.work += w;
       if (w > P.workMax) P.workMax = w;
       // 最後の音符が終わったら、クリア・フルコンボなどの帯を出し、少し見せてから結果へ
-      if (!this.calibrating && !this.spectating && !this.endWall && now > (this.cur?.fxAt ?? Infinity)) {
+      if (!this.spectating && !this.endWall && now > (this.cur?.fxAt ?? Infinity)) {
         this.endWall = performance.now();
         const st = game.stats;
         const fc = st.bad === 0 && game.totalHitNotes > 0;
@@ -682,7 +655,7 @@ export class PlayMode {
       }
       // 帯を出したら、曲が終わっても帯を見せきってから結果へ
       // 演出を出す前に曲が終わっても、演出を見せてから結果へ（演出の時刻より前には終えない）
-      if (this.endWall ? performance.now() - this.endWall > this.endHold && now > (this.cur?.tailEnd ?? 0) + 1 : now > endAt && (this.calibrating || this.spectating || now > (this.cur?.fxAt ?? 0))) {
+      if (this.endWall ? performance.now() - this.endWall > this.endHold && now > (this.cur?.tailEnd ?? 0) + 1 : now > endAt && (this.spectating || now > (this.cur?.fxAt ?? 0))) {
         this.finish();
         return;
       }
@@ -736,9 +709,8 @@ export class PlayMode {
   /** 前に始めた所から、もう一度始める */
   async retry() {
     if (!this.lastArgs) return;
-    const [c, from, info, clicks] = this.lastArgs;
-    if (clicks) this.calibrating = true;
-    await this.start(c, from, info, clicks);
+    const [c, from, info] = this.lastArgs;
+    await this.start(c, from, info);
   }
 
   /** 設定（ハイスピード・ドンの幅・太鼓の表示など）を今のプレイに反映する */
@@ -789,7 +761,7 @@ export class PlayMode {
     else this.bc.place(R.frame);
   }
 
-  /** 動画用の画面にするか（タイミング調整のときはしない） */
+  /** 動画用の画面にするか */
   /** 絵の細かさの自動調整: 2 秒ごとに、コマ落ちの割合を見る */
   private res = { at: 0, frames: 0, slow: 0, last: 0, gaps: [] as number[] };
   /** 前の曲で下げた細かさ（曲ごとに 3 倍から始めて、また始めの 2 秒が引っかからないように、この起動の間は覚えておく） */
@@ -862,13 +834,13 @@ export class PlayMode {
   }
 
   private get broadcastOn() {
-    return !!this.settings.broadcast && !this.calibrating;
+    return !!this.settings.broadcast;
   }
 
   /** 動画用の画面の、レーン以外の部分を出す・消す */
   private showBroadcast(course: Course, info: PlayInfo) {
     if (!this.renderer.broadcast) { this.bc.hide(); return; }
-    const backdrop = !!this.videoMode || (!!this.bgImgUrl && !this.calibrating);
+    const backdrop = !!this.videoMode || !!this.bgImgUrl;
     this.bc.show(course, info, this.audio.buffer, this.audio.musicDuration, backdrop);
     this.bc.place(this.renderer.frame);
   }
@@ -1065,7 +1037,7 @@ export class PlayMode {
   /** 今の動画の出し方（'' = 出さない） */
   private get videoMode(): '' | 'full' | 'both' | 'bottom' {
     const m = (this.settings.videoMode as string) === 'top' ? 'bottom' : this.settings.videoMode ?? 'full';
-    if (!this.videoUrl || m === 'off' || this.calibrating) return '';
+    if (!this.videoUrl || m === 'off') return '';
     // 動画用の画面では、いつも全面の背景に
     return this.renderer.broadcast ? 'full' : m;
   }
@@ -1075,7 +1047,7 @@ export class PlayMode {
     this.syncBgSrc();
     const vmode = this.videoMode;
     // 背景の画像（動画を流さないとき。16:9 の枠に、動画の明るさの設定で暗くしてぼかす）
-    const img = !vmode && !!this.bgImgUrl && !this.calibrating;
+    const img = !vmode && !!this.bgImgUrl;
     if (this.bgCv) {
       this.bgCv.classList.toggle('hidden', !img);
       if (!img) { this.bgCv.width = this.bgCv.height = 0; this.bgKey = ''; }
@@ -1126,7 +1098,7 @@ export class PlayMode {
 
   /** 動画用の画面: GOGO に入った・抜けたら、背景の明るさを変える */
   private watchGogo(course: Course, now: number) {
-    const on = this.renderer.broadcast && !this.calibrating && course.gogo.some(([a, b]) => now >= a && now < b);
+    const on = this.renderer.broadcast && course.gogo.some(([a, b]) => now >= a && now < b);
     if (on === this.gogoLit) return;
     this.gogoLit = on;
     this.applyDim();
@@ -1365,7 +1337,6 @@ export class PlayMode {
     this.hidePause();
     const at = this.pausedAt;
     await this.audio.startAt(at, 1);
-    for (const t of this.cur.clicks) if (t > at) this.audio.scheduleTick(t);
     // 止めたときに予約して鳴らなかった打音を、もう一度予約し直す
     this.soundIdx = this.autoEvents.findIndex((e) => e.t >= at);
     if (this.soundIdx < 0) this.soundIdx = this.autoEvents.length;
@@ -1516,10 +1487,6 @@ export class PlayMode {
       const fc = s.bad === 0 && g.totalHitNotes > 0;
       const crown = !o.spectate && !this.auto ? (fc && s.ok === 0 ? 'allgood' : fc ? 'fc' : s.gauge >= CLEAR_LINE ? 'clear' : 'fail') as Crown : undefined;
       o.onFinish({ score: s.score, good: s.good, ok: s.ok, bad: s.bad, maxCombo: s.maxCombo, rolls: s.rolls, crown });
-      return;
-    }
-    if (this.calibrating) {
-      this.showCalibration(g);
       return;
     }
     const s = g.stats;
@@ -1706,7 +1673,7 @@ export class PlayMode {
       Easy: ['かんたん', 'var(--c-easy)'], Normal: ['ふつう', 'var(--c-normal)'], Hard: ['むずかしい', 'var(--c-hard)'], Oni: ['おに', 'var(--c-oni)'], Edit: ['おに（裏）', 'var(--c-edit)'],
     };
     const [cl, cc] = COURSE[info.course] ?? [info.course, 'var(--btn)'];
-    R.classList.remove('res-calib', 'go', 'counting', 'r-best', 'r-allgood', 'r-fc', 'r-clear', 'r-fail');
+    R.classList.remove('go', 'counting', 'r-best', 'r-allgood', 'r-fc', 'r-clear', 'r-fail');
     R.classList.add(`r-${rank}`);
     // 自己ベストを更新したときだけ印を出す（はじめて遊んだときは出さない）
     const rec = this.auto ? null : this.onFinished({ score: s.score, crown: rank });
@@ -1786,38 +1753,6 @@ export class PlayMode {
   /** 結果画面で提案するドンの帯の幅（提案がなければ null） */
   suggestedDonWidth: number | null = null;
 
-
-
-  private showCalibration(g: Game) {
-    const all = [...g.deltas, ...g.outside].filter((d) => Math.abs(d) < 0.3).sort((a, b) => a - b);
-    const calib = this.result.querySelector<HTMLElement>('.calib')!;
-    // 判定調整のボタンはタイミングの欄の中にあるので、欄は出しておく（バーなどは CSS で隠れる）
-    this.result.querySelector('.res-tim')!.classList.remove('hidden');
-    const rows: [string, string][] = [['叩いた回数', `${g.taps.total}`], ['測れた数', `${all.length}`]];
-    if (all.length >= 8) {
-      // 外れ値に強いよう、中央付近の半分の平均を使う
-      const q = all.slice(Math.floor(all.length / 4), Math.ceil((all.length * 3) / 4));
-      const mid = q.reduce((a, b) => a + b, 0) / q.length;
-      const sd = Math.sqrt(all.reduce((a, b) => a + (b - mid) ** 2, 0) / all.length);
-      const ms = Math.round(mid * 1000);
-      rows.push(['ずれ', `${ms > 0 ? '+' : ''}${ms}ms ${Math.abs(ms) <= 5 ? 'ちょうど' : ms > 0 ? '遅め' : '早め'}`]);
-      rows.push(['ばらつき', `±${Math.round(sd * 1000)}ms`]);
-      this.suggested = Math.round(this.settings.offset + mid * 1000);
-      calib.classList.remove('hidden');
-      calib.querySelector('button')!.textContent = `判定調整 ${this.settings.offset} → ${this.suggested}ms`;
-    } else {
-      rows.push(['結果', '測定不足']);
-      calib.classList.add('hidden');
-    }
-    const c = this.audio.clockInfo();
-    rows.push(['音の遅れ', `${c.latencyMs}ms`]);
-    this.result.classList.remove('go', 'counting', 'r-best', 'r-allgood', 'r-fc', 'r-clear', 'r-fail');
-    this.result.classList.add('res-calib');
-    this.result.querySelector('.res-title')!.textContent = 'タイミング調整';
-    this.result.querySelector('dl')!.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-    this.result.classList.remove('hidden');
-  }
-
   /** 結果を出さずに止める（途中でやめた） */
   private stopQuietly() {
     this.stopVideo();
@@ -1829,11 +1764,6 @@ export class PlayMode {
     postNative({ type: 'hitgeo', on: false });
     cancelAnimationFrame(this.raf);
     this.audio.stop();
-  }
-
-  /** 「もう一度」で同じモードをやり直す */
-  get lastWasCalibration() {
-    return this.calibrating;
   }
 
   close() {

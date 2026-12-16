@@ -1736,7 +1736,7 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .res-fw i:nth-child(2) { left: 72%; top: 8%; --fc: #7be07a; animation-delay: 0.5s; }
 .res-fw i:nth-child(3) { left: 84%; top: 42%; --fc: #ff8ab0; animation-delay: 1s; }
 .res-fw i:nth-child(4) { left: 58%; top: 50%; --fc: #6fd0ff; animation-delay: 1.5s; }
-.res.go:not(.r-fail):not(.res-calib) .res-fw i { animation: resFw 2s ease-out infinite; animation-delay: inherit; }
+.res.go:not(.r-fail) .res-fw i { animation: resFw 2s ease-out infinite; animation-delay: inherit; }
 .res-fw i:nth-child(2) { animation-delay: 0.5s !important; }
 .res-fw i:nth-child(3) { animation-delay: 1s !important; }
 .res-fw i:nth-child(4) { animation-delay: 1.5s !important; }
@@ -1788,25 +1788,17 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .res.go .res-ribbon { opacity: 1; transform: none; }
 
 .res-side { align-self: end; justify-self: end; width: min(340px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 12px; background: rgba(29, 32, 35, 0.86); color: #fff; border-radius: 14px; }
-.res-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0; font-size: 12px; }
-.res-dl dt { color: var(--sub); }
-.res-dl dd { margin: 0; word-break: break-all; }
-/* 見出しと数値の一覧はタイミング調整のときだけ */
-.res:not(.res-calib) .res-dl { display: none; }
+.res-dl { display: none; }
 .res-side .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .res-side .buttons button { height: 44px; font-size: 15px; font-weight: 900; border-radius: 0; color: #fff; background: var(--btn); --sk: calc(44px * var(--tan)); clip-path: none; }
 .res-side .buttons button.primary { background: var(--accent); }
-/* タイミング調整: カードは出さず、記録だけ */
-.res.res-calib .res-card { display: none; }
-.res.res-calib .res-main { grid-template-columns: 1fr; }
-.res.res-calib .res-side { justify-self: center; align-self: center; }
 @media (max-width: 640px) {
   .res-main { grid-template-columns: 1fr; }
   .res-side { justify-self: stretch; width: auto; }
 }
 /* 右側: 記録の 1 行・タイミングのバー（遅れは左の赤・早いのは右の水色）・判定調整の提案。ボタンは右下 */
-.res:not(.res-calib) .res-side { align-self: stretch; justify-self: stretch; width: auto; padding: 0; background: none; box-shadow: none; }
-.res:not(.res-calib) .res-side .buttons { margin-top: auto; align-self: end; width: min(340px, 100%); padding: 12px; background: rgba(20, 24, 27, 0.88); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.res .res-side { align-self: stretch; justify-self: stretch; width: auto; padding: 0; background: none; box-shadow: none; }
+.res .res-side .buttons { margin-top: auto; align-self: end; width: min(340px, 100%); padding: 12px; background: rgba(20, 24, 27, 0.88); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
 .res-rec, .res-tim { background: var(--panel); box-shadow: inset 0 0 0 3px var(--accent); color: #fff; padding: 10px 16px; }
 .res-rec { display: flex; gap: 18px; align-items: baseline; }
 .res-rec .rr { flex: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; }
@@ -1832,9 +1824,6 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .res-tbar .tb-0 { left: 50%; color: var(--sub); }
 .res-tim .calib { flex-direction: row; justify-content: flex-end; }
 .res-tim .calib button { height: 40px; padding: 0 18px; background: var(--accent); color: #fff; font-weight: 900; }
-.res.res-calib .res-rec, .res.res-calib .res-tbar, .res.res-calib .res-tim-h { display: none; }
-.res.res-calib .res-tim { padding: 0; background: none; box-shadow: none; }
-.res.res-calib .res-tim .calib button { width: 100%; }
 
 /* ---------- 曲えらび（案A: まんなかの縦リスト・右の青い面・難易度えらび） ---------- */
 .home { grid-template-columns: calc(clamp(118px, 17%, 190px) + var(--safe-l)) minmax(0, 1fr) calc(clamp(190px, 27%, 300px) + var(--det-sk) + var(--safe-r)); }
@@ -2586,7 +2575,7 @@ body.at-dark .spl-bg { background-image: url(skins/atelier/bg-dark.webp); }
 .res.counting .res-counts li:nth-child(4) { transition-delay: 0.18s; }
 .res.counting .res-counts li:nth-child(5) { transition-delay: 0.24s; }
 .res-acc { opacity: 0; transition: opacity 0.3s 0.3s; }
-.res.go .res-acc, .res.res-calib .res-acc { opacity: 1; }
+.res.go .res-acc { opacity: 1; }
 /* 難易度を選ぶまでは、記録の欄は出さない */
 .hdf-info:empty { display: none; }
 
@@ -2981,7 +2970,7 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
 .res.r-clear .res-rank { color: #fff; }
 .res.go .res-rank { opacity: 1; transform: none; }
 .res-counts li { transform: translateX(30px); }
-.res:not(.res-calib) .res-side { opacity: 0; transform: translateY(14px); }
+.res .res-side { opacity: 0; transform: translateY(14px); }
 .res.go .res-side { opacity: 1; transform: none; transition: opacity 0.3s 0.45s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s; }
 .res-top { animation: res-top 0.4s cubic-bezier(0.7, 0, 0.2, 1) both; transform-origin: left; }
 @keyframes res-top { from { transform: scaleX(0); } }
@@ -3028,7 +3017,7 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
 .res-card { position: relative; animation: res-card 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both; }
 @keyframes res-card { from { transform: translateY(16px); opacity: 0; } }
 .res-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.16) 50%, transparent 60%) no-repeat; background-size: 300% 100%; background-position: 130% 0; }
-.res.go:not(.res-calib) .res-card::after { animation: res-sweep 1s ease-in-out 0.1s both; }
+.res.go .res-card::after { animation: res-sweep 1s ease-in-out 0.1s both; }
 @keyframes res-sweep { from { background-position: 130% 0; } to { background-position: -30% 0; } }
 @media (prefers-reduced-motion: reduce) { .res-card, .res-card::after { animation: none !important; } }
 

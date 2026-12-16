@@ -3206,7 +3206,7 @@ $('back').addEventListener('click', () => {
 // ポーズ: 左上のボタン。つづける／はじめから（曲の最初から）／エディタへ
 $('playPause').addEventListener('click', () => play.pause());
 $('pauseResume').addEventListener('click', () => void play.resume());
-$('pauseRetry').addEventListener('click', () => void (play.lastWasCalibration ? play.startCalibration() : play.retry()));
+$('pauseRetry').addEventListener('click', () => void play.retry());
 // ポーズの画面の設定（変えたら今のプレイにすぐ反映）
 play.onPauseOpen = () => {
   // オンライン対戦: 曲は止まらない。やりなおし・オートは無く、「やめる」で部屋に戻る
@@ -3280,7 +3280,7 @@ $('pauseSettings').addEventListener('change', (e) => onPauseSetting(e, true));
   for (const ev of ['pointerup', 'pointercancel', 'blur'] as const) (ev === 'blur' ? window : document).addEventListener(ev, stop);
 }
 play.onSettingsChange = saveSettings;
-$('pauseRestart').addEventListener('click', () => void (play.lastWasCalibration ? play.startCalibration() : startTest(true)));
+$('pauseRestart').addEventListener('click', () => void startTest(true));
 $('pauseBack').addEventListener('click', () => {
   if (play.isOnline) { play.quitOnline(); return; }
   play.close();
@@ -3289,7 +3289,7 @@ $('pauseBack').addEventListener('click', () => {
     void (async () => { await persist(); await home.show(currentSongId); })();
   }
 });
-$('retry').addEventListener('click', () => void (play.lastWasCalibration ? play.startCalibration() : startTest()));
+$('retry').addEventListener('click', () => void startTest());
 play.onExit = () => view.invalidate();
 // 曲の最初から自分で叩いたときだけ、自己ベストとして残す
 play.onError = (msg) => toast(msg);

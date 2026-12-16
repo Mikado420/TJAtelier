@@ -145,4 +145,6 @@
   - Expo Go 版でプレイに移ると、起動のロゴから読み直しになる
   - TNDE の素材を読まないようにして軽くした（d70900a）が、直ったかは未確認
 - 使われなくなったコードが残っている
-  - タイミング調整の `play.startCalibration` と `calibrating` の処理（`src/play/playmode.ts`）
+  - 結果画面の `.res-dl`（いつも隠れている表）と、その中身を作る処理（`src/play/playmode.ts` の `rows`）
+  - 「ずれを表示」（`showTiming`）。設定に欄がない
+  - 端末に打音を保存する `saveHitSound`・`loadHitSound`（`src/io/storage.ts`）
