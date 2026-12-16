@@ -402,6 +402,9 @@ body.at #sheet.settings .st-sw, body.at #pauseMenu .pm-set .st-sw { background: 
 body.at #sheet.settings .st-sw:checked, body.at #pauseMenu .pm-set .st-sw:checked { background: #1f97bd; }
 body.at #sheet.settings .st-file, body.at #sheet.settings .st-ver, body.at #pauseMenu .pm-set .st-file { color: var(--ac-sub); }
 body.at #sheet.settings .st-ver b { color: var(--ac-ink); }
+body.at #sheet.settings .st-step, body.at #pauseMenu .pm-set .st-step { color: #1f97bd; background: var(--ac-btn); border: 0; border-radius: 4px; }
+body.at.at-dark #sheet.settings .st-step, body.at.at-dark #pauseMenu .pm-set .st-step { color: #8fe7ff; }
+body.at #sheet.settings .st-step:active, body.at #pauseMenu .pm-set .st-step:active { background: linear-gradient(#45c3e6,#1f97bd); color: #fff; }
 
 /* ---------- エディタとシート（右の列と下の道具を青い帯に） ---------- */
 body.at #app { --bg: #0a1316; --panel: #0e1a1d; --btn: #0f262c; --accent: #2aadd0; --accent-hi: #8fe7ff; }
@@ -437,3 +440,4 @@ body.at #menuPanel { background: #0d1c20; border-left: calc(3px * var(--at-ew)) 
 body.at #menuPanel button { --k: 6px; position: relative; isolation: isolate; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: var(--at-edge); border: 0; border-radius: 0; box-shadow: none; }
 body.at #menuPanel button::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: 5px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: #0f262c; }
 body.at #menuPanel button.primary::before, body.at #menuPanel button.on::before { background: linear-gradient(#2fb3d6, #1d97b8); }
+body.at #sheet.settings .st-num i, body.at #pauseMenu .pm-set .st-num i { color: var(--ac-sub); }

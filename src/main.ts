@@ -2225,7 +2225,8 @@ const stSwitch = (key: string, label: string, on: boolean) =>
   `<label class="st-row"><span>${label}</span><input type="checkbox" class="st-sw" data-set="${key}" ${on ? 'checked' : ''}></label>`;
 /** スライダーと、数字を入れられる欄（scale = 表示の倍率。ドンの幅は % で出す） */
 const stRange = (key: string, label: string, min: number, max: number, step: number, v: number, scale = 1, unit = '') =>
-  `<div class="st-row st-range"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" data-set="${key}" value="${v}">` +
+  `<div class="st-row st-range"><span>${label}</span><button class="st-step" data-step="-1" aria-label="${label}を下げる">−</button>` +
+  `<input type="range" min="${min}" max="${max}" step="${step}" data-set="${key}" value="${v}"><button class="st-step" data-step="1" aria-label="${label}を上げる">＋</button>` +
   `<label class="st-num"><input type="${key === 'speed' ? 'text' : 'number'}" inputmode="decimal" step="any" data-set="${key}" data-scale="${scale}" value="${numText(key, v * scale)}"><i>${unit}</i></label></div>`;
 /** 数字の欄に出す文字（ハイスピードは難易度選択と同じ「×1.0」） */
 const numText = (key: string, x: number) => (key === 'speed' ? `×${x.toFixed(1)}` : String(Number(x.toFixed(3))));
@@ -2266,12 +2267,12 @@ function screenRows(heads = true) {
     <div class="st-row"><span>フレームレート</span><div class="st-seg two">${([['0', '無制限'], ['1', '60']] as const).map(([v, l]) => `<button data-fpscap="${v}" class="${(settings.fps60 ? '1' : '0') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${stSwitch('autoRes', '画質を自動で下げる', settings.autoRes)}
     ${heads ? '<h4 class="st-h">背景の動画</h4>' : ''}
-    <div class="st-row"><span>背景の動画</span><div class="st-seg four">${VIDEO_MODES.map(([v, l]) => `<button data-vmode="${v}" class="${settings.videoMode === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    ${stRange('videoDim', '全面の明るさ', 0.1, 1, 0.05, settings.videoDim, 100, '%')}
-    ${stRange('videoDimBottom', '下の明るさ', 0.1, 1, 0.05, settings.videoDimBottom, 100, '%')}
+    <div class="st-row"><span>${heads ? '表示' : '背景の動画'}</span><div class="st-seg four">${VIDEO_MODES.map(([v, l]) => `<button data-vmode="${v}" class="${settings.videoMode === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    ${stRange('videoDim', '全体の明るさ', 0.1, 1, 0.05, settings.videoDim, 100, '%')}
+    ${stRange('videoDimBottom', '下段の明るさ', 0.1, 1, 0.05, settings.videoDimBottom, 100, '%')}
     <div class="st-row"><span>動画の枠</span><div class="st-seg two">${([['white', '白'], ['black', '黒']] as const).map(([v, l]) => `<button data-vframe="${v}" class="${settings.videoFrame === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
 }
-const VIDEO_MODES: [typeof settings.videoMode, string][] = [['both', '全面+下'], ['full', '全面'], ['bottom', '下'], ['off', 'なし']];
+const VIDEO_MODES: [typeof settings.videoMode, string][] = [['both', '全体+下段'], ['full', '全体'], ['bottom', '下段'], ['off', 'なし']];
 function volumeRows() {
   return `
     ${stRange('volMusic', '音源', 0, 2, 0.05, settings.volMusic, 100, '%')}
@@ -3253,6 +3254,31 @@ const onPauseSetting = (e: Event, commit: boolean) => {
 };
 $('pauseSettings').addEventListener('input', (e) => onPauseSetting(e, false));
 $('pauseSettings').addEventListener('change', (e) => onPauseSetting(e, true));
+
+// スライダーの −／＋（1 目盛りずつ。長押しで続けて動かす）
+{
+  let timer = 0;
+  const stop = () => { clearTimeout(timer); clearInterval(timer); timer = 0; };
+  const nudge = (b: HTMLElement) => {
+    const r = b.parentElement?.querySelector<HTMLInputElement>('input[type=range]');
+    if (!r) return;
+    const step = Number(r.step) || 1;
+    const before = r.value;
+    const next = Number(r.value) + Number(b.dataset.step) * step;
+    const dec = (r.step.split('.')[1] ?? '').length;
+    r.value = (Math.round(next / step) * step).toFixed(dec);
+    if (r.value !== before) r.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  document.addEventListener('pointerdown', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-step]');
+    if (!b) return;
+    e.preventDefault();
+    stop();
+    nudge(b);
+    timer = window.setTimeout(() => { timer = window.setInterval(() => nudge(b), 60); }, 380);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'blur'] as const) (ev === 'blur' ? window : document).addEventListener(ev, stop);
+}
 play.onSettingsChange = saveSettings;
 $('pauseRestart').addEventListener('click', () => void (play.lastWasCalibration ? play.startCalibration() : startTest(true)));
 $('pauseBack').addEventListener('click', () => {
