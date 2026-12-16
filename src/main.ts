@@ -1995,15 +1995,15 @@ function renderSheet() {
     $('sheetTitle').textContent = '設定';
     const t = settingsTab;
     const pane =
-      t === 'play' ? `<h4 class="st-h">叩き方</h4><div class="st-row"><span>オート</span>${autoBtn(settings.auto)}</div>${hitRow()}
+      t === 'play' ? `<h4 class="st-h">叩き方</h4>${stSwitch('auto', 'オート', settings.auto)}${hitRow()}
           <h4 class="st-h">譜面</h4>${chartRows()}
-          <h4 class="st-h">見た目</h4>${skinRow()}
           <div class="st-btns">
             <button data-act="calibrate">タイミング調整</button>
             ${!isNativeHost() && IS_IOS ? `<a class="st-link" href="${EXPO_LINK}">Expo Go で開く</a>` : ''}
           </div>`
       : t === 'prof' ? profileRows()
-      : t === 'view' ? viewRows(true)
+      : t === 'look' ? lookRows()
+      : t === 'scr' ? screenRows()
       : t === 'vol' ? volumeRows()
       : t === 'ed' ? `<div class="st-sub">表示するイベント</div>
           <div class="st-chips">${(Object.keys(EV_NAMES) as (keyof EventShow)[]).map((k) => `<label class="st-chip" style="--c:${EVENT_COLOR[k]}"><input type="checkbox" data-evshow="${k}" ${settings.evShow[k] ? 'checked' : ''}><span>${EV_NAMES[k]}</span></label>`).join('')}</div>`
@@ -2234,7 +2234,7 @@ const autoBtn = (on: boolean) => `<button class="st-auto ${on ? 'on' : ''}" data
 const HIT_MODES = [['on', 'オン'], ['playOff', 'プレイだけオフ'], ['off', 'オフ']] as const;
 /** プレイの設定（叩き方に関わるもの） */
 function playRows() {
-  return hitRow() + chartRows() + skinRow();
+  return hitRow() + chartRows();
 }
 /** 打音の欄 */
 function hitRow() {
@@ -2248,19 +2248,25 @@ function chartRows() {
     ${stRange('offset', '判定調整', -300, 300, 1, settings.offset, 1, 'ms')}
     <div class="st-row"><span>譜面分岐</span><div class="st-seg four">${BRANCH_MODES.map(([v, l]) => `<button data-brmode="${v}" class="${settings.branch === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
 }
-/** 表示の設定（プレイ画面の見た目） */
-function viewRows(heads = false) {
+/** 見た目の設定（スキン・太鼓・ポーズボタン） */
+function lookRows(heads = true) {
   return `
+    ${heads ? `<h4 class="st-h">スキン</h4>${skinRow()}` : ''}
     ${heads ? '<h4 class="st-h">太鼓</h4>' : ''}
     ${stSwitch('padVisible', '太鼓を表示', settings.padVisible)}
     ${stRange('drumSize', '太鼓の大きさ', 75, 125, 1, settings.drumSize, 1, '%')}
     ${stSwitch('pauseButton', 'ポーズボタンを表示', settings.pauseButton)}
-    ${!isNativeHost() && IS_IOS ? stSwitch('restZone', '上を指置きに', settings.restZone) : ''}
+    ${!isNativeHost() && IS_IOS ? stSwitch('restZone', '上を指置きに', settings.restZone) : ''}`;
+}
+/** 画面と動画の設定 */
+function screenRows(heads = true) {
+  return `
     ${heads ? '<h4 class="st-h">画面</h4>' : ''}
     ${stSwitch('broadcast', '動画用の画面', settings.broadcast)}
     ${stSwitch('showFps', 'FPS を表示', settings.showFps)}
     <div class="st-row"><span>フレームレート</span><div class="st-seg two">${([['0', '無制限'], ['1', '60']] as const).map(([v, l]) => `<button data-fpscap="${v}" class="${(settings.fps60 ? '1' : '0') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${stSwitch('autoRes', '重いときは画質を下げる', settings.autoRes)}
+    ${heads ? '<h4 class="st-h">背景の動画</h4>' : ''}
     <div class="st-row"><span>背景の動画</span><div class="st-seg four">${VIDEO_MODES.map(([v, l]) => `<button data-vmode="${v}" class="${settings.videoMode === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${stRange('videoDim', '全面の明るさ', 0.1, 1, 0.05, settings.videoDim, 100, '%')}
     ${stRange('videoDimBottom', '下の明るさ', 0.1, 1, 0.05, settings.videoDimBottom, 100, '%')}
@@ -2433,14 +2439,15 @@ function onProfileClick(b: HTMLButtonElement) {
 }
 
 /** 設定の画面のタブ */
-type SettingsTab = 'prof' | 'play' | 'view' | 'vol' | 'ed' | 'data';
+type SettingsTab = 'prof' | 'play' | 'look' | 'scr' | 'vol' | 'ed' | 'data';
 let settingsTab: SettingsTab = 'play';
 /** 設定の画面で最後に出したタブ（閉じたら null） */
 let settingsShownTab: SettingsTab | null = null;
 const SETTINGS_TABS: [SettingsTab, string, string][] = [
   ['prof', 'プロフィール', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7'],
   ['play', 'プレイ', 'M7 4v16l13-8z'],
-  ['view', '表示', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+  ['look', '見た目', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+  ['scr', '画面と動画', 'M3 5h18v12H3zM8 21h8M12 17v4'],
   ['vol', '音量', 'M4 9v6h4l5 4V5L8 9zM17 8a5 5 0 0 1 0 8M19.5 5.5a8.5 8.5 0 0 1 0 13'],
   ['ed', 'エディタ', 'M4 20h4L19 9l-4-4L4 16z'],
   ['data', 'データ', 'M12 3c5 0 8 1.5 8 3v12c0 1.5-3 3-8 3s-8-1.5-8-3V6c0-1.5 3-3 8-3zM4 6c0 1.5 3 3 8 3s8-1.5 8-3M4 12c0 1.5 3 3 8 3s8-1.5 8-3'],
@@ -3221,13 +3228,14 @@ play.onPauseOpen = () => {
   renderPauseSettings();
 };
 /** ポーズの画面の設定（左の列のタブで、プレイ・表示・音量を切り替える） */
-let pauseTab: 'play' | 'view' | 'vol' = 'play';
+let pauseTab: 'play' | 'look' | 'scr' | 'vol' = 'play';
 function renderPauseSettings() {
-  $('pauseTabs').innerHTML = SETTINGS_TABS.filter(([k]) => k === 'play' || k === 'view' || k === 'vol')
+  $('pauseTabs').innerHTML = SETTINGS_TABS.filter(([k]) => k === 'play' || k === 'look' || k === 'scr' || k === 'vol')
     .map(([k, l, d]) => `<button data-ptab="${k}" class="${k === pauseTab ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${l}</span></button>`).join('');
   $('pauseSettings').innerHTML =
     pauseTab === 'play' ? `${play.isOnline ? '' : `<div class="st-row"><span>オート</span>${autoBtn(!!settings.auto)}</div>`}${playRows()}`
-    : pauseTab === 'view' ? viewRows()
+    : pauseTab === 'look' ? lookRows()
+    : pauseTab === 'scr' ? screenRows()
     : volumeRows();
   play.refreshPauseMode();
 }
