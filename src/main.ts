@@ -1861,6 +1861,7 @@ function openSheet(kind: SheetKind) {
   $('sheet').classList.toggle('tempo', kind === 'tempo' || kind === 'cut');
   // 譜面情報は縦いっぱい・横広め
   $('sheet').classList.toggle('info', kind === 'analysis' || kind === 'settings');
+  $('sheet').classList.toggle('settings', kind === 'settings');
   // 譜面情報は画面いっぱいに、情報・譜面の流れ・譜面画像を 1 画面で
   $('sheet').classList.toggle('an', kind === 'analysis');
   document.body.classList.toggle('tja-open', kind === 'events');
@@ -3230,6 +3231,9 @@ function renderPauseSettings() {
     : volumeRows();
   play.refreshPauseMode();
 }
+// アトリエのポーズ: 「設定」で設定の板を開き、× で閉じる
+$('pauseSetOpen').addEventListener('click', () => $('pauseMenu').classList.add('set-open'));
+$('pauseSetClose').addEventListener('click', () => $('pauseMenu').classList.remove('set-open'));
 $('pauseTabs').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ptab]');
   if (!b) return;

@@ -1382,6 +1382,7 @@ export class PlayMode {
     const wasOpen = !this.root.querySelector('#pauseMenu')?.classList.contains('hidden');
     this.paused = false;
     this.root.querySelector('#pauseMenu')?.classList.add('hidden');
+    this.root.querySelector('#pauseMenu')?.classList.remove('set-open');
     // 続けるときは、またアプリが指を受け取る
     if (wasOpen && this.active) postNative({ type: 'play', active: true });
   }

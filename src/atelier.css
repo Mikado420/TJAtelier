@@ -343,6 +343,65 @@ body.at .home-pop button:last-child { margin-bottom: 0; }
 body.at .home-pop button:active { background: #1f97bd; }
 body.at .home-pop button.bad { color: #ff8a8a; font-weight: 400; text-decoration: none; }
 
+/* ---------- ポーズ（案4）: 大きな 4 つのタイルだけ。設定は右上の「設定」から開く板（ライトは白・ダークは黒） ---------- */
+body.at { --ac-solid: rgba(255, 255, 255, 0.88); --ac-btn: rgba(10, 13, 15, 0.07); --ac-line: rgba(10, 13, 15, 0.1); --ac-lbl: #1f97bd; }
+body.at.at-dark { --ac-solid: rgba(8, 11, 13, 0.88); --ac-btn: rgba(255, 255, 255, 0.08); --ac-line: rgba(255, 255, 255, 0.08); --ac-lbl: #8fe7ff; }
+body.at .play .pause-menu { background: rgba(0, 0, 0, 0.35); overflow: hidden; align-items: stretch; }
+body.at #pauseMenu .panel.pm { display: block; position: relative; width: 100%; height: 100%; max-height: none; margin: 0; background: none; box-shadow: none; overflow: visible; }
+body.at #pauseMenu .pm-main { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: row; gap: 16px; padding: 0; background: none; border: 0; overflow: visible; }
+body.at #pauseMenu .pm-main h2 { display: none; }
+body.at #pauseMenu .pm-main button { width: clamp(110px, 17vw, 150px); height: clamp(90px, 27vh, 112px); margin: 0 !important; padding: 44px 0 0; text-align: center; font-size: 16px; --k: 14px; --fl: rgba(8, 11, 13, 0.84); --st: rgba(255, 255, 255, 0.2); color: #fff !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: none; }
+body.at #pauseMenu .pm-main button.primary { --fl: var(--ac-accent); }
+body.at #pauseMenu .pm-main button::after { content: ''; position: absolute; left: 50%; top: 24%; width: 30px; height: 30px; margin-left: -15px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+body.at #pauseResume { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5l12 7-12 7z'/%3E%3C/svg%3E"); }
+body.at #pauseRetry { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 3-6.2M4 4v4h4'/%3E%3C/svg%3E"); }
+body.at #pauseRestart { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5v14M9 12l10-7v14z'/%3E%3C/svg%3E"); }
+body.at #pauseMenu #pauseBack { margin: 0 !important; background: none; box-shadow: none; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at #pauseBack { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-6 6 6 6M3 12h18'/%3E%3C/svg%3E"); }
+body.at #pauseMenu .pm-open { display: flex; align-items: center; gap: 6px; position: absolute; right: calc(24px + var(--safe-r)); top: calc(20px + var(--safe-t)); height: 38px; padding: 0 16px 0 40px; font-size: 14px; color: #fff; background: rgba(8, 11, 13, 0.84); border: 0; --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at #pauseMenu .pm-open::after { content: ''; position: absolute; left: 14px; top: 10px; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/%3E%3C/svg%3E") center / contain no-repeat; }
+body.at #pauseMenu .pm-side { display: none; }
+body.at #pauseMenu.set-open .pm-main, body.at #pauseMenu.set-open .pm-open { display: none; }
+body.at #pauseMenu.set-open .pm-side { display: flex; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(600px, calc(100% - 40px)); max-height: calc(100% - 32px); margin: 0; padding: 12px 18px 14px; background: var(--ac-solid); color: var(--ac-ink); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); --k: 12px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); animation: none; }
+body.at #pauseMenu .pm-close { display: grid; place-items: center; position: absolute; right: 12px; top: 10px; width: 36px; height: 36px; padding: 0; font-size: 20px; color: var(--ac-ink); background: var(--ac-btn); border: 0; --k: 7px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); z-index: 2; }
+body.at #pauseMenu .pm-tabs { gap: 4px; margin: 0 46px 6px 0; }
+body.at #pauseMenu .pm-tabs button { height: 34px; font-size: 13px; font-weight: 400; color: var(--ac-ink); background: var(--ac-btn); --k: 6px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at #pauseMenu .pm-tabs button.on { background: var(--ac-accent); color: #fff; }
+body.at #pauseMenu .pm-tabs button, body.at #pauseMenu button.pm-close { --fl: var(--ac-btn); --st: transparent; }
+body.at #pauseMenu .pm-tabs button.on { --fl: var(--ac-accent); color: #fff !important; }
+body.at #pauseMenu button.pm-open { --fl: rgba(8, 11, 13, 0.84); --st: rgba(255, 255, 255, 0.2); color: #fff !important; }
+body.at #pauseMenu .pm-set { padding: 0; overflow-y: auto; }
+
+/* ---------- 設定（案2）: テック背景に、左の分類と右の項目の板（ライトは白・ダークは黒）。選んだ所は水色 ---------- */
+body.at #sheet.settings { background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
+body.at #sheet.settings .sheet-panel { width: 100%; background: none; clip-path: none; }
+body.at #sheet.settings .sheet-panel::before { display: none; }
+body.at #sheet.settings .sheet-head { background: none; box-shadow: none; }
+body.at #sheet.settings .sheet-head::after { display: none; }
+body.at #sheet.settings .sheet-head h2 { color: #fff; font-weight: 400; -webkit-text-stroke: 4px #0a0d0f; paint-order: stroke fill; text-shadow: 0 2px 3px rgba(10, 13, 15, 0.55), 0 0 5px rgba(10, 13, 15, 0.55); }
+body.at #sheet.settings #sheetClose { color: var(--ac-ink); background: var(--ac-solid); --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); border: 0; box-shadow: none; }
+body.at #sheet.settings .st-nav { background: var(--ac-solid); padding: 10px; gap: 6px; --k: 12px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+body.at #sheet.settings .st-ind { display: none; }
+body.at #sheet.settings .sheet-body .st-nav button { height: 44px; font-size: 15px; font-weight: 400; color: var(--ac-ink); --in: var(--ac-btn); background: transparent; }
+body.at #sheet.settings .sheet-body .st-nav button.on { color: #fff; --in: var(--ac-accent); }
+body.at #sheet.settings .sheet-body .st-nav button::before { inset: 0; }
+body.at #sheet.settings .st-card { background: var(--ac-solid); color: var(--ac-ink); padding: 8px 18px 14px; border: 0; box-shadow: none; --k: 12px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+body.at #sheet.settings .st-card::before, body.at #sheet.settings .st-card::after { display: none; }
+body.at #sheet.settings .st-row, body.at #pauseMenu .pm-set .st-row { color: var(--ac-ink); font-weight: 400; border-bottom-color: var(--ac-line); }
+body.at #sheet.settings .st-row > span, body.at #pauseMenu .pm-set .st-row > span { color: var(--ac-ink); }
+body.at #sheet.settings .st-h, body.at #sheet.settings .st-sub, body.at #pauseMenu .pm-set .st-h { color: var(--ac-lbl); font-weight: 400; }
+body.at #sheet.settings .sheet-body .st-card button { font-weight: 400; color: var(--ac-ink); --in: var(--ac-btn); background: transparent; }
+body.at #sheet.settings .sheet-body .st-card button::before { inset: 0; }
+body.at #sheet.settings .sheet-body .st-card button.on, body.at #sheet.settings .sheet-body .st-card button.primary { color: #fff; --in: var(--ac-accent); }
+body.at #pauseMenu .pm-set button { font-weight: 400; color: var(--ac-ink) !important; --fl: var(--ac-btn); --st: transparent; background: var(--ac-btn); }
+body.at #pauseMenu .pm-set button.on { color: #fff !important; --fl: var(--ac-accent); background: var(--ac-accent); }
+body.at #sheet.settings .st-num input, body.at #pauseMenu .pm-set .st-num input { color: var(--ac-ink); -webkit-text-fill-color: var(--ac-ink); background: var(--ac-btn); border-color: var(--ac-line); font-weight: 400; }
+body.at #sheet.settings .st-range output, body.at #pauseMenu .pm-set .st-range output { color: var(--ac-lbl); font-weight: 400; }
+body.at #sheet.settings input[type=range], body.at #pauseMenu .pm-set input[type=range] { accent-color: #1f97bd; }
+body.at #sheet.settings .st-sw, body.at #pauseMenu .pm-set .st-sw { background: var(--ac-btn); }
+body.at #sheet.settings .st-sw:checked, body.at #pauseMenu .pm-set .st-sw:checked { background: #1f97bd; }
+body.at #sheet.settings .st-file, body.at #sheet.settings .st-ver, body.at #pauseMenu .pm-set .st-file { color: var(--ac-sub); }
+
 /* ---------- エディタとシート（右の列と下の道具を青い帯に） ---------- */
 body.at #app { --bg: #0a1316; --panel: #0e1a1d; --btn: #0f262c; --accent: #2aadd0; --accent-hi: #8fe7ff; }
 body.at .side { background: linear-gradient(#239dbd, #126075); border-left: calc(3px * var(--at-ew)) solid var(--at-edge); box-shadow: none; }
