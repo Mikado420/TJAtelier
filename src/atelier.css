@@ -320,7 +320,13 @@ body.at .bc .bc-cell i, body.at .bc .bc-sub, body.at .bc .bc-maker { color: #9fb
 body.at .bc .bc-name { text-shadow: none; }
 body.at .bc .bc-jk img.bc-logo { opacity: 1; }
 /* 波形とシークは 1 枚の板にまとめる */
-body.at .bc .bc-tlp { display: block; left: 36px; top: 446px; width: 1375px; height: 154px; --k: 14px; }
+body.at .bc .bc-tlp { display: block; left: 30px; top: 444px; width: 1370px; height: 136px; --k: 14px; }
+/* 板の端をそろえる: 外側の余白 30、板どうしのすき間 20。ジャケットは 550 の正方形。波形とシークは板に収まるよう縦横同じ割合で縮める */
+body.at .bc .bc-title { left: 30px; top: 30px; width: 1370px; height: 270px; }
+body.at .bc .bc-stats { left: 30px; top: 320px; width: 1370px; gap: 20px; }
+body.at .bc .bc-tl { left: 48px; top: 452px; transform: scale(0.9904); transform-origin: 0 0; }
+body.at .bc .bc-seek { left: 48px; top: 550px; transform: scale(0.9904); transform-origin: 0 0; }
+body.at .bc .bc-jk { left: 1420px; top: 30px; width: 550px; height: 550px; }
 
 /* ---------- 曲えらびのフォルダの帯: フォルダの色のグラデーション＋光沢（字の色は --ft）。メニューは「…」から ---------- */
 body.at #home .hr.hfb:not(.hfb-add) { --fl: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 55%), linear-gradient(90deg, color-mix(in srgb, var(--fc) 88%, #fff), color-mix(in srgb, var(--fc) 82%, #000)) !important; }
