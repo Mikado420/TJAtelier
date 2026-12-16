@@ -70,9 +70,6 @@ export async function exportBackup(save: (blob: Blob, name: string) => Promise<v
   return { songs: songs.length, parts: groups.length };
 }
 
-/** zip の中身がバックアップか */
-export const isBackup = (entries: ZipEntry[]) => entries.some((e) => e.name === BACKUP_MANIFEST);
-
 /** バックアップから戻す（今ある曲はそのまま。同じ曲は置き換える）。戻した曲の数 */
 export async function importBackup(entries: ZipEntry[]): Promise<number> {
   const me = entries.find((e) => e.name === BACKUP_MANIFEST);

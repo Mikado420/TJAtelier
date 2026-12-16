@@ -1,4 +1,4 @@
-import { TICK_VER, upgradeTicks, type EChart } from '../chart/model';
+import { upgradeTicks, type EChart } from '../chart/model';
 import type { AudioFile } from './load';
 
 /**
@@ -102,8 +102,6 @@ export interface SavedChart {
   savedAt: number;
 }
 
-export const saveChart = (v: SavedChart) => dbPut('chart', { ...v, chart: { ...v.chart, tv: TICK_VER } });
-export const saveAudio = (v: AudioFile | null) => dbPut('audio', v);
 export const loadChart = async () => {
   const v = await dbGet<SavedChart>('chart');
   if (v) upgradeTicks(v.chart);
@@ -111,6 +109,7 @@ export const loadChart = async () => {
 };
 export const loadAudio = () => dbGet<AudioFile>('audio');
 
-/** 自分で読み込んだ打音（ドン / カッ） */
-export const saveHitSound = (kind: 'don' | 'ka' | 'balloon', v: AudioFile | null) => dbPut(`hit-${kind}`, v);
-export const loadHitSound = (kind: 'don' | 'ka' | 'balloon') => dbGet<AudioFile>(`hit-${kind}`);
+/** 前の版が残した、もう使わないデータを消す（自分で読み込んだ打音・前に開いていた曲） */
+export async function dropOldData() {
+  for (const k of ['hit-don', 'hit-ka', 'hit-balloon', 'lib-current']) await dbDel(k).catch(() => {});
+}

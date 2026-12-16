@@ -13,9 +13,6 @@ function eventTime(ts: number): number {
   return ts > 0 && ts <= now + 5 && now - ts < 60 ? ts : now;
 }
 
-/** 記録用: イベントの時刻が受け取った時刻よりどれだけ前か（ms） */
-const lag = (ts: number) => Math.round(performance.now() - ts);
-
 /** キー割り当て（KeyboardEvent.code） */
 export const DEFAULT_KEYS: Record<string, { kind: HitKind; side: 'L' | 'R' }> = {
   KeyD: { kind: 'ka', side: 'L' },
@@ -23,30 +20,6 @@ export const DEFAULT_KEYS: Record<string, { kind: HitKind; side: 'L' | 'R' }> = 
   KeyJ: { kind: 'don', side: 'R' },
   KeyK: { kind: 'ka', side: 'R' },
 };
-
-/** タッチ入力の集計（結果画面の診断用） */
-export const touchStats = {
-  starts: 0,
-  recovered: 0,
-  /** iPhone がタッチを途中で取り消した回数（ジェスチャーとして横取りされた） */
-  cancels: 0,
-  /** ポインターイベント（指）で届いた数 */
-  pointers: 0,
-  /** ポインターイベントの取り消し */
-  pointerCancels: 0,
-  /** 同時に触れていた指の最大数 */
-  maxFingers: 0,
-  /** 指が瞬間移動した（別の指の打撃とみなした）回数 */
-  jumps: 0,
-  /** 指置きの場所に触れた回数 */
-  rests: 0,
-  /** Expo Go のアプリ側から届いたタッチ */
-  native: 0,
-};
-
-export function resetTouchStats() {
-  for (const k of Object.keys(touchStats) as (keyof typeof touchStats)[]) touchStats[k] = 0;
-}
 
 /**
  * キーボードとタッチ（ポインタ）入力。
@@ -61,19 +34,7 @@ export function bindInput(
   canvas: HTMLCanvasElement,
   getDrum: () => { x: number; half: number; y: number; ry: number; restBottom?: number; pause?: { bottom: number; half: number; go: () => void } },
   onHit: HitHandler,
-  /** true のときは指のタッチをポインターイベントで受け取る（タッチイベントは止めるだけ） */
-  usePointer: () => boolean = () => false,
-  /** 届いたタッチ・ポインターイベントをそのまま記録する（不具合調査用） */
-  onRaw: (line: string, at: number) => void = () => {},
-  /** true のときはタッチを passive で受け取る（preventDefault しない） */
-  usePassive: () => boolean = () => false,
-): { refresh: () => void; dispose: () => void } {
-  const pos = (x: number, y: number) => {
-    const p = localPoint({ clientX: x, clientY: y }, canvas, true);
-    const r = canvas.getBoundingClientRect();
-    const w = Math.max(r.width, r.height) || 1;
-    return `${(p.x / w).toFixed(2)},${(p.y / w).toFixed(2)}`;
-  };
+): void {
   const onKey = (e: KeyboardEvent) => {
     if (e.repeat) return;
     const t = e.target;
@@ -93,10 +54,7 @@ export function bindInput(
       return;
     }
     // 指置きの場所は叩いても反応しない（指を 1 本置いておくと iPhone の取りこぼしが起きにくい）
-    if (d.restBottom && py < d.restBottom) {
-      touchStats.rests++;
-      return;
-    }
+    if (d.restBottom && py < d.restBottom) return;
     // 画面のどこを叩いても反応する（画面の端まで）。太鼓の面（楕円）の中＝ドン、それ以外（縁・面の上・左右の端）＝カッ
     // ring = 面の中心からの楕円の距離（1 が面と縁の境目）
     const side = px < d.x ? 'L' : 'R';
@@ -129,20 +87,7 @@ export function bindInput(
   const onTouch = (e: TouchEvent) => {
     // 終了ボタンなどのボタンはふつうに押せるようにする
     if (e.target instanceof Element && e.target.closest('button, .pause-menu')) return;
-    if (e.cancelable && !attached) e.preventDefault();
-    if (e.type === 'touchcancel') touchStats.cancels++;
-    const raw = (list: Touch[]) =>
-      onRaw(
-        `${e.type.replace('touch', 't-')} [${list.map((t) => `${t.identifier % 1000}@${pos(t.clientX, t.clientY)}`).join(' ')}] down=${e.touches.length} lag=${lag(e.timeStamp)}`,
-        eventTime(e.timeStamp),
-      );
-    // touchmove は数が多いので、新しい打撃とみなしたときだけ記録する
-    if (e.type !== 'touchmove') raw(Array.from(e.changedTouches));
-    touchStats.maxFingers = Math.max(touchStats.maxFingers, e.touches.length);
-    if (usePointer()) {
-      seen = new Set(Array.from(e.touches).map((t) => t.identifier));
-      return;
-    }
+    if (e.cancelable) e.preventDefault();
     const at = eventTime(e.timeStamp);
     const fresh: Touch[] = [];
     if (e.type === 'touchstart') {
@@ -151,23 +96,16 @@ export function bindInput(
         lastPos.delete(t.identifier);
         jumped(t.identifier, t.clientX, t.clientY);
       }
-      touchStats.starts += fresh.length;
     } else if (e.type === 'touchmove') {
       // touchstart が届かなかった指が、ほかの指の touchmove に混ざって現れることがある
       for (const t of Array.from(e.touches)) {
         const jump = jumped(t.identifier, t.clientX, t.clientY);
-        if (!seen.has(t.identifier) || jump) {
-          fresh.push(t);
-          if (jump) touchStats.jumps++;
-          else touchStats.recovered++;
-        }
+        if (!seen.has(t.identifier) || jump) fresh.push(t);
       }
     } else {
       // touchstart も touchmove も届かずに離れた指
       for (const t of Array.from(e.changedTouches)) if (!seen.has(t.identifier)) fresh.push(t);
-      touchStats.recovered += fresh.length;
     }
-    if (e.type === 'touchmove' && fresh.length) raw(fresh);
     for (const t of fresh) hitAt(t.clientX, t.clientY, at);
     // いま触れている指の一覧に合わせる（離れた指・取りこぼした touchend の指を忘れる）
     seen = new Set(Array.from(e.touches).map((t) => t.identifier));
@@ -181,72 +119,24 @@ export function bindInput(
 
   const onPointer = (e: PointerEvent) => {
     if (e.target instanceof Element && e.target.closest('button, .pause-menu')) return;
-    if (e.pointerType === 'touch') {
-      touchStats.pointers++;
-      onRaw(`p-down ${e.pointerId % 1000}@${pos(e.clientX, e.clientY)} lag=${lag(e.timeStamp)}`, eventTime(e.timeStamp));
-      if (!usePointer()) return; // タッチは touch イベント側で処理
-    }
-    if (!attached) e.preventDefault();
+    // 指は touch イベントの側で受け取る
+    if (e.pointerType === 'touch') return;
+    e.preventDefault();
     hitAt(e.clientX, e.clientY, eventTime(e.timeStamp));
   };
 
-  const pjump = new Map<number, { x: number; y: number }>();
-  const onPointerDownPos = (e: PointerEvent) => {
-    if (e.pointerType === 'touch') pjump.set(e.pointerId, { x: e.clientX / unit(), y: e.clientY / unit() });
-  };
-  const onPointerMove = (e: PointerEvent) => {
-    if (e.pointerType !== 'touch' || !usePointer()) return;
-    const u = unit();
-    const prev = pjump.get(e.pointerId);
-    const cur = { x: e.clientX / u, y: e.clientY / u };
-    pjump.set(e.pointerId, cur);
-    if (prev && Math.hypot(cur.x - prev.x, cur.y - prev.y) > JUMP) {
-      touchStats.jumps++;
-      onRaw(`p-jump ${e.pointerId % 1000}@${pos(e.clientX, e.clientY)}`, eventTime(e.timeStamp));
-      hitAt(e.clientX, e.clientY, eventTime(e.timeStamp));
-    }
-  };
-  const onPointerCancel = (e: PointerEvent) => {
-    if (e.pointerType !== 'touch') return;
-    if (e.type === 'pointercancel') touchStats.pointerCancels++;
-    onRaw(`${e.type.replace('pointer', 'p-')} ${e.pointerId % 1000}`, eventTime(e.timeStamp));
-  };
-
-  /**
-   * 登録するイベント。passive のときは preventDefault しない（できない）登録にする。
-   * iPhone の Safari は、preventDefault できる登録があると指の動きを 1 つずつページの処理を待ってから進めるので、
-   * 指が離れた直後の次の指を取りこぼすことがある。passive にすると待たずに進む（拡大などは CSS の touch-action で止める）。
-   */
   const list: [string, EventListener][] = [
     ['touchstart', onTouch as EventListener],
     ['touchmove', onTouch as EventListener],
     ['touchend', onTouch as EventListener],
     ['touchcancel', onTouch as EventListener],
     ['pointerdown', onPointer as EventListener],
-    ['pointerdown', onPointerDownPos as EventListener],
-    ['pointermove', onPointerMove as EventListener],
-    ['pointerup', onPointerCancel as EventListener],
-    ['pointercancel', onPointerCancel as EventListener],
   ];
   const gestures = ['gesturestart', 'gesturechange', 'gestureend'];
-  let attached: boolean | null = null;
-  const detach = () => {
-    if (attached === null) return;
-    const o = { capture: true };
-    for (const [t, f] of list) root.removeEventListener(t, f, o);
-    for (const t of gestures) root.removeEventListener(t, block, o);
-    attached = null;
-  };
-  const attach = (passive: boolean) => {
-    if (attached === passive) return;
-    detach();
-    const o = { passive, capture: true };
-    for (const [t, f] of list) root.addEventListener(t, f, o);
-    // iPhone の Safari: 2 本指のピンチ・回転ジェスチャーを止める（passive のときは CSS に任せる）
-    if (!passive) for (const t of gestures) root.addEventListener(t, block, o);
-    attached = passive;
-  };
-  attach(usePassive());
+  const o = { passive: false, capture: true };
+  for (const [t, f] of list) root.addEventListener(t, f, o);
+  // iPhone の Safari: 2 本指のピンチ・回転ジェスチャーを止める
+  for (const t of gestures) root.addEventListener(t, block, o);
 
   // Expo Go のアプリ（expo/App.js）の中で動いているとき: プレイ中はアプリが指を受け取ってここへ渡す。
   // x, y は画面に対する割合、ts はアプリ側の時刻（ms）。アプリ側の時刻とこちらの時刻の差の最小値を
@@ -259,7 +149,7 @@ export function bindInput(
   // ボタンが出たり消えたりしたとき（動画用の画面との切り替えなど）も測り直す
   new MutationObserver(() => { btnRects = null; }).observe(root, { attributes: true, attributeFilter: ['class', 'style'], subtree: false, childList: true });
   const buttonRects = () => (btnRects ??= Array.from(root.querySelectorAll<HTMLElement>(':scope > button')).map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0));
-  (window as unknown as { __nativeHit?: unknown }).__nativeHit = (nx: number, ny: number, ts?: number, tag?: string, seq?: number, played?: number) => {
+  (window as unknown as { __nativeHit?: unknown }).__nativeHit = (nx: number, ny: number, ts?: number, _tag?: string, _seq?: number, played?: number) => {
     const now = performance.now();
     const cx = nx * window.innerWidth;
     const cy = ny * window.innerHeight;
@@ -283,22 +173,9 @@ export function bindInput(
       nativeOffset = Math.min(nativeOffset, now - ts);
       at = Math.min(now, ts + nativeOffset);
     }
-    touchStats.native++;
-    // 先に叩いた処理（打音）をして、記録は後で
     hitAt(cx, cy, at, !!played);
-    onRaw(`n-${tag ?? 'start'} #${seq ?? '?'} @${nx.toFixed(2)},${ny.toFixed(2)} lag=${Math.round(now - at)}`, at);
   };
   root.addEventListener('contextmenu', block);
   root.addEventListener('dblclick', block);
   window.addEventListener('keydown', onKey);
-  return {
-    /** 設定が変わったときに登録し直す */
-    refresh: () => attach(usePassive()),
-    dispose: () => {
-      detach();
-      window.removeEventListener('keydown', onKey);
-      root.removeEventListener('contextmenu', block);
-      root.removeEventListener('dblclick', block);
-    },
-  };
 }

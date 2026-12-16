@@ -2,14 +2,13 @@ import { plateHtml } from '../ui/atelierPlate';
 import { FrameCap } from './frameCap';
 import type { AudioEngine } from '../audio/audio';
 import type { Course } from '../chart/types';
-import { CLEAR_LINE, Game, WINDOW } from '../engine/game';
-import { bindInput, resetTouchStats, touchStats } from '../input';
+import { CLEAR_LINE, Game } from '../engine/game';
+import { bindInput } from '../input';
 import { Renderer, type Opponent } from '../render/renderer';
 import { GlBlur } from './glblur';
 import type { PlateStyle, SkinNeed } from '../render/frame';
 import { AtelierSkin, drawModRow, preloadAtelier } from '../render/atelier';
 import { applyMods } from '../chart/mods';
-import { BUILD_ID } from '../update';
 import { forgetRects, isRotated, pixelRatio } from '../orient';
 import { blurRGBA } from './boxblur';
 import { suggestDonWidth, zoneSamples } from './zone';
@@ -75,14 +74,10 @@ export interface PlaySettings {
   random?: 'off' | 'kimagure' | 'detarame';
   /** タッチ用: 中央のドンの帯の幅（画面の幅に対する割合） */
   donWidth?: number;
-  /** 叩くたびにずれ（ms）を表示する */
-  showTiming?: boolean;
   /** 打音を鳴らす */
   hitSound?: boolean;
   /** 打音: on = 鳴らす、playOff・off = プレイでは鳴らさない */
   hitMode?: 'on' | 'playOff' | 'off';
-  /** タッチを passive で受け取る（iPhone が指を待たずに次へ進むように） */
-  passiveTouch?: boolean;
   /** プレイ中のポーズボタンを出す（出さないときは上の真ん中に触れるとポーズ） */
   pauseButton?: boolean;
   /** 左上に FPS を出す */
@@ -102,8 +97,6 @@ export interface PlaySettings {
   padVisible?: boolean;
   /** 画面上部を指置きにする（叩いても反応しない） */
   restZone?: boolean;
-  /** 指のタッチをポインターイベントで受け取る（iPhone の取りこぼし対策の切り替え） */
-  pointerInput?: boolean;
   /** 背景の動画: 全面・下だけ・出さない */
   videoMode?: 'full' | 'both' | 'bottom' | 'off';
   /** 背景の動画の明るさ（0.1〜1） */
@@ -147,7 +140,6 @@ export class PlayMode {
   private nativeOn = false;
   private nativeGeoAt = 0;
   private readonly bc: Broadcast;
-  private readonly input: { refresh: () => void; dispose: () => void };
   private game: Game | null = null;
   private raf = 0;
   private active = false;
@@ -179,7 +171,7 @@ export class PlayMode {
     this.bc = new Broadcast(root);
     // 画面の大きさ・向きが変わったら動画を置き直す（レーンの位置が決まってから）
     new ResizeObserver(() => requestAnimationFrame(() => { forgetRects(); this.placeVideo(); this.bc.place(this.renderer.frame); })).observe(root);
-    this.input = bindInput(
+    bindInput(
       root,
       canvas,
       () => {
@@ -198,22 +190,8 @@ export class PlayMode {
         // 叩いた瞬間の時刻で判定（処理が遅れてもずれない）
         const hitT = this.time(at);
         this.pushTap(kind, side, hitT);
-        const r = this.game.hit(kind, hitT, pt?.ring);
-        if (this.settings.showTiming) {
-          const ms = (d: number) => `${d > 0 ? '+' : ''}${Math.round(d * 1000)}ms`;
-          if (r.type === 'judged') this.renderer.pushTiming(ms(r.delta), r.delta > 0 ? '#ffb070' : '#8fd0ff');
-          else if (r.type === 'big') this.renderer.pushTiming('大音符の2打目', '#ffe25a');
-          else if (r.type === 'roll') this.renderer.pushTiming('連打', '#ffe25a');
-          else if (r.type === 'none') {
-            if (r.wrongColor && r.nearest === null) this.renderer.pushTiming('色違い', '#c0c0c0');
-            else if (r.nearest !== null) this.renderer.pushTiming(`判定なし ${ms(r.nearest)}`, '#ff6b6b');
-            else this.renderer.pushTiming('近くに音符なし', '#c0c0c0');
-          }
-        }
+        this.game.hit(kind, hitT, pt?.ring);
       },
-      () => !!this.settings.pointerInput,
-      () => {},
-      () => !!this.settings.passiveTouch,
     );
     // Expo Go のアプリ: アプリで鳴らした打音が鳴り始めなかったとき（端末が重いときなど）は、こちらで鳴らす
     (window as unknown as { __nativeHitMiss?: (k: string) => void }).__nativeHitMiss = (k) => {
@@ -284,8 +262,6 @@ export class PlayMode {
     this.renderer.setOpponents(hooks.opponents);
     this.renderer.donWidth = this.settings.donWidth ?? 0.6;
     this.applyInputMode();
-    this.input.refresh();
-    resetTouchStats();
     this.game = game;
     this.root.classList.remove('hidden');
     this.root.classList.add('online');
@@ -478,8 +454,6 @@ export class PlayMode {
     this.renderer.setOpponents(cmp ? this.compare.map((c) => c.o) : []);
     if (cmp) this.resetCompare(from - 2);
     this.applyInputMode();
-    this.input.refresh();
-    resetTouchStats();
     this.game = game;
 
     this.renderer.prevBest = this.auto || fromTime > 0 ? null : this.bestScore();
@@ -1492,36 +1466,16 @@ export class PlayMode {
     const s = g.stats;
     const total = g.totalHitNotes || 1;
     const acc = ((s.good + s.ok * 0.5) / total) * 100;
-    // スコア・良可不可などは結果のカードに出す。ここ（くわしい記録）には調べるための情報だけ
-    const rows: [string, string][] = [];
     // 叩いたタイミングのずれ（オートのときは出さない）。
     // 判定幅の外だった打撃も含めて中央値を取るので、端末の音の遅れが 114ms より大きくても調整できる
     const calib = this.result.querySelector<HTMLElement>('.calib')!;
     calib.classList.add('hidden');
     this.paintTimingBar(this.auto ? [] : [...g.deltas, ...g.outside]);
     if (!this.auto) {
-      const T = g.taps;
       const all = [...g.deltas, ...g.outside].sort((a, b) => a - b);
-      rows.push(['叩いた回数', `${T.total}（判定 ${T.judged}・連打 ${T.roll + T.big}）`]);
-      if (T.none > 0) {
-        const out = g.outside;
-        const outMean = out.length ? Math.round((out.reduce((a, b) => a + b, 0) / out.length) * 1000) : 0;
-        const parts = [];
-        if (out.length) parts.push(`判定幅の外 ${out.length}（平均 ${outMean > 0 ? '+' : ''}${outMean}ms）`);
-        if (T.wrongColor) parts.push(`色違い ${T.wrongColor}`);
-        const rest = T.none - out.length - T.wrongColor;
-        if (rest > 0) parts.push(`近くに音符なし ${rest}`);
-        rows.push(['判定されなかった', `${T.none}：${parts.join('・')}`]);
-      }
       if (all.length >= 8) {
         const med = all[Math.floor(all.length / 2)];
-        const mean = g.deltas.length ? g.deltas.reduce((a, b) => a + b, 0) / g.deltas.length : med;
-        const sd = g.deltas.length
-          ? Math.sqrt(g.deltas.reduce((a, b) => a + (b - mean) ** 2, 0) / g.deltas.length)
-          : 0;
         const ms = Math.round(med * 1000);
-        rows.push(['ずれ', `${ms > 0 ? '+' : ''}${ms}ms ${Math.abs(ms) <= 5 ? 'ちょうど' : ms > 0 ? '遅め' : '早め'}`]);
-        if (g.deltas.length) rows.push(['ばらつき', `±${Math.round(sd * 1000)}ms`]);
         this.suggested = Math.round(this.settings.offset + med * 1000);
         if (Math.abs(ms) > 5) {
           calib.classList.remove('hidden');
@@ -1529,58 +1483,6 @@ export class PlayMode {
         }
       }
     }
-    // 見逃しの内訳（その音符の前後 114ms に何が起きていたか）
-    if (!this.auto) {
-      const taps = g.log.filter((x) => x.e === 'tap') as Extract<typeof g.log[number], { e: 'tap' }>[];
-      const misses = g.log.filter((x) => x.e === 'miss') as Extract<typeof g.log[number], { e: 'miss' }>[];
-      if (misses.length) {
-        let wrong = 0;
-        let stolen = 0;
-        let none = 0;
-        const rings: number[] = [];
-        for (const m of misses) {
-          const isDonNote = m.type === 'don' || m.type === 'bigDon';
-          const near = taps.filter((t) => Math.abs(t.t - m.t) <= WINDOW.bad);
-          const other = near.find((t) => (t.kind === 'don') !== isDonNote);
-          const same = near.find((t) => (t.kind === 'don') === isDonNote);
-          if (other) {
-            wrong++;
-            if (other.ring !== undefined) rings.push(other.ring);
-          } else if (same) stolen++;
-          else none++;
-        }
-        const parts = [];
-        if (wrong) {
-          const avg = rings.length ? `、ドンの帯の端からの位置 平均 ${(rings.reduce((a, b) => a + b, 0) / rings.length).toFixed(2)}` : '';
-          parts.push(`色違いで叩いた ${wrong}${avg}`);
-        }
-        if (stolen) parts.push(`同じ色で叩いたが別の音符に使われた ${stolen}`);
-        if (none) parts.push(`近くで叩いていない ${none}`);
-        rows.push(['見逃し', `${misses.length}：${parts.join('・')}`]);
-      }
-    }
-    // 不具合を調べるための情報
-    const c = this.audio.clockInfo();
-    rows.push([
-      '音の遅れ',
-      `${c.latencyMs}ms（${c.mode === 'outputTimestamp' ? '再生位置から' : '端末の申告値'}、申告 ${c.outputLatencyMs}/${c.baseLatencyMs}ms）`,
-    ]);
-    const S = touchStats;
-    if (S.starts + S.recovered + S.pointers + S.native > 0) {
-      rows.push([
-        'タッチ',
-        `${isNativeHost() ? `アプリ方式 ${S.native}・` : ''}${this.settings.pointerInput ? 'ポインター方式' : 'タッチ方式'}／touchstart ${S.starts}・pointerdown ${S.pointers}・補った ${S.recovered}・瞬間移動 ${S.jumps}・指置き ${S.rests}・取り消し ${S.cancels}/${S.pointerCancels}・同時に触れた指 最大 ${S.maxFingers}本`,
-      ]);
-    }
-    const P = this.perf;
-    if (P.frames) {
-      rows.push([
-        '描画',
-        `1コマ平均 ${(P.work / P.frames).toFixed(1)}ms・最大 ${P.workMax.toFixed(0)}ms／コマ落ち ${P.slow}回（最長 ${P.gapMax.toFixed(0)}ms）`,
-      ]);
-    }
-    rows.push(['判定調整', `${this.settings.offset}ms`]);
-    rows.push(['バージョン', BUILD_ID.slice(0, 7)]);
     // 叩いた位置から、ドンの帯のちょうどいい幅を提案する
     const cur = this.settings.donWidth ?? 0.6;
     const sug = this.auto ? null : suggestDonWidth(zoneSamples(g.log, cur), cur);
@@ -1592,7 +1494,6 @@ export class PlayMode {
         hint.querySelector('button')!.textContent = `ドンの幅 ${Math.round(cur * 100)} → ${Math.round(sug.width * 100)}%`;
       }
     }
-    this.result.querySelector('dl')!.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     this.showResultCard(g, acc);
   }
 

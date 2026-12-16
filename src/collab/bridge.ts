@@ -64,12 +64,6 @@ export function stateOf(chart: EChart, c: ECourse): LaneState {
   return { notes, events, grads, head: JSON.stringify(headOf(chart, c)), meta: metaKey(metaOf(chart, null)) };
 }
 
-/** レーンから比べる形を作る */
-export function stateOfLane(doc: CollabDoc, lane: Lane): LaneState {
-  const chart = laneToChart(doc, lane);
-  return stateOf(chart, chart.courses[0]);
-}
-
 /**
  * 前と今を比べて、変わった所の Op と、それを元に戻す Op を作る
  */

@@ -7,7 +7,7 @@
 
 ## 最重要: 大きいファイルは丸ごと読まない
 
-- `src/main.ts`（約 3,800 行）と `src/style.css`（約 3,400 行）は、どちらも 1 回読むだけで約 5 万トークン。**必ず Grep で行番号を特定してから、Read の offset / limit で前後だけ読む。** 丸ごと読まない。
+- `src/main.ts`（約 3,800 行）と `src/style.css`（約 3,000 行）は、どちらも 1 回読むだけで約 5 万トークン。**必ず Grep で行番号を特定してから、Read の offset / limit で前後だけ読む。** 丸ごと読まない。
 - 次も 1,500〜3,100 行あるので同じ読み方をする: `src/render/renderer.ts` `src/audio/tempo.ts` `src/editor/view.ts` `src/play/playmode.ts` `src/render/atelier.ts` `src/home/home.ts`
 
 ## コマンド

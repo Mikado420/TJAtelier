@@ -279,10 +279,3 @@ export function drawPlayhead(ctx: CanvasRenderingContext2D, x: number, H: number
   ctx.closePath();
   ctx.fill();
 }
-
-/** ちょうどよい目盛りの間隔（秒）。1 目盛りが minPx 以上になるように */
-export function niceStep(span: number, W: number, minPx: number) {
-  const steps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60];
-  for (const s of steps) if ((s / span) * W >= minPx) return s;
-  return 120;
-}

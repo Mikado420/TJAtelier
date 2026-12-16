@@ -205,9 +205,6 @@ export const CHAT_KEEP = 1000;
 
 export const COLORS = ['#ffd166', '#7ce0c3', '#f78fb3', '#8ab4ff', '#ffa45c', '#c3a6ff', '#9be15d', '#ff6b6b'];
 
-export const noteKey = (tick: number) => String(Math.round(tick));
-export const eventKey = (e: { tick: number; kind: string }) => `${Math.round(e.tick)}:${e.kind}`;
-
 export function emptyHead(bpm = 120, offset = 0): LaneHead {
   return { bpm, offset, level: 1, scrollMode: '', extra: [] };
 }
@@ -317,24 +314,6 @@ export function barAt(lane: Lane, tick: number): number {
     }
     upto *= 4;
   }
-}
-
-/** 小節の範囲の tick [頭, 終わり) */
-export function barSpan(lane: Lane, from: number, to: number): [number, number] {
-  const st = barStarts(lane, Math.max(from, to) + 1);
-  return [st[Math.max(0, from - 1)] ?? 0, st[Math.max(0, to)] ?? st[st.length - 1]];
-}
-
-/** その人が本譜面のそのレーンで担当している tick の範囲 */
-export function mySpans(doc: CollabDoc, mid: string, laneId: string): [number, number][] {
-  const lane = doc.lanes[laneId];
-  if (!lane) return [];
-  const out: [number, number][] = [];
-  for (const g of Object.values(doc.groups ?? {})) {
-    if (!g.members.includes(mid)) continue;
-    for (const r of g.ranges) if (r.lane === laneId) out.push(barSpan(lane, r.from, r.to));
-  }
-  return out;
 }
 
 /** 本譜面を編集できるか（リーダーと、本譜面の権限がある人） */

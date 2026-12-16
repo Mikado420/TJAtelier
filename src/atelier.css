@@ -388,7 +388,7 @@ body.at #sheet.settings .st-card { background: var(--ac-solid); color: var(--ac-
 body.at #sheet.settings .st-card::before, body.at #sheet.settings .st-card::after { display: none; }
 body.at #sheet.settings .st-row, body.at #pauseMenu .pm-set .st-row { color: var(--ac-ink); font-weight: 400; border-bottom-color: var(--ac-line); }
 body.at #sheet.settings .st-row > span, body.at #pauseMenu .pm-set .st-row > span { color: var(--ac-ink); }
-body.at #sheet.settings .st-h, body.at #sheet.settings .st-sub, body.at #pauseMenu .pm-set .st-h { color: var(--ac-lbl); font-weight: 400; }
+body.at #sheet.settings .st-h, body.at #pauseMenu .pm-set .st-h { color: var(--ac-lbl); font-weight: 400; }
 body.at #sheet.settings .sheet-body .st-card button { font-weight: 400; color: var(--ac-ink); --in: var(--ac-btn); background: transparent; }
 body.at #sheet.settings .sheet-body .st-card button::before { inset: 0; }
 body.at #sheet.settings .sheet-body .st-card button.on, body.at #sheet.settings .sheet-body .st-card button.primary { color: #fff; --in: var(--ac-accent); }
@@ -399,7 +399,7 @@ body.at #sheet.settings .st-range output, body.at #pauseMenu .pm-set .st-range o
 body.at #sheet.settings input[type=range], body.at #pauseMenu .pm-set input[type=range] { accent-color: #1f97bd; }
 body.at #sheet.settings .st-sw, body.at #pauseMenu .pm-set .st-sw { background: var(--ac-btn); }
 body.at #sheet.settings .st-sw:checked, body.at #pauseMenu .pm-set .st-sw:checked { background: #1f97bd; }
-body.at #sheet.settings .st-file, body.at #sheet.settings .st-ver, body.at #pauseMenu .pm-set .st-file { color: var(--ac-sub); }
+body.at #sheet.settings .st-ver{ color: var(--ac-sub); }
 body.at #sheet.settings .st-ver b { color: var(--ac-ink); }
 body.at #sheet.settings .st-step, body.at #pauseMenu .pm-set .st-step { color: #1f97bd; background: var(--ac-btn); border: 0; border-radius: 4px; }
 body.at.at-dark #sheet.settings .st-step, body.at.at-dark #pauseMenu .pm-set .st-step { color: #8fe7ff; }

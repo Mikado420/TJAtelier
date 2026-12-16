@@ -37,8 +37,8 @@ import { mountTimeline } from './ui/infoTimeline';
 import { bufferChannels, isOgg, oggName, pcmToOgg } from './audio/toOgg';
 import { oggDuration } from './audio/duration';
 import { boostWithLimiter, oggSampleRate } from './audio/loudness';
-import { askKeep, loadAudio, loadChart } from './io/storage';
-import { addFolder, listFolderColors, listSongs, loadSongAudio, loadSongData, loadSongVideo, newId, repairLibrary, saveSong, setFolderColors, saveSongJacket, saveSongVideo, loadSongJacket, saveSongBgImage, loadSongBgImage, setCurrentId, setVideoOffset } from './io/library';
+import { askKeep, dropOldData, loadAudio, loadChart } from './io/storage';
+import { addFolder, listFolderColors, listSongs, loadSongAudio, loadSongData, loadSongVideo, newId, repairLibrary, saveSong, setFolderColors, saveSongJacket, saveSongVideo, loadSongJacket, saveSongBgImage, loadSongBgImage, setVideoOffset } from './io/library';
 import { Home, folderColor } from './home/home';
 import type { PlayInfo } from './play/broadcast';
 import { isZipBlob, readZip, readZipIndex, writeZip } from './io/zip';
@@ -89,11 +89,8 @@ const settings = {
   doron: false,
   mirror: false,
   random: 'off' as 'off' | 'kimagure' | 'detarame',
-  showTiming: false,
-  pointerInput: false,
   // iPhone / iPad の Safari は両手交互の速い連打でタッチを落とすので、既定で指置きを使う（Expo Go の中では使わない）
   restZone: IS_IOS,
-  passiveTouch: false,
   pauseButton: true,
   /** 動画用の画面 */
   broadcast: false,
@@ -150,7 +147,8 @@ try {
   Object.assign(settings, saved);
   // 前の版の「アトリエ」（TNDE の中の切り替え）や TNDE スキンは、アトリエにする
   settings.skin = 'std';
-  delete (settings as Record<string, unknown>).atelier;
+  // 使わなくなった設定を消す
+  for (const k of ['atelier', 'showTiming', 'pointerInput', 'passiveTouch']) delete (settings as Record<string, unknown>)[k];
   // 下の動画の明るさは、前の版では動画の明るさ 1 つだった
   if (saved.videoDimBottom === undefined && typeof saved.videoDim === 'number') settings.videoDimBottom = saved.videoDim;
   // 背景の動画の「上だけ」は「下だけ」にした
@@ -3346,8 +3344,8 @@ async function boot() {
       const a = await loadAudio();
       await saveSong(id, { chart: saved.chart, courseIndex: saved.courseIndex }, a, a ? await audioLength(a) : 0);
     } else await saveSong(id, { chart: parseTJA(DEMO_TJA), courseIndex: 0 }, null, 0);
-    await setCurrentId(id);
   }
+  void dropOldData();
   ed.load(newChart(), null, 0);
   view.pos = 0;
   updateHeader();
@@ -3402,7 +3400,6 @@ async function openSongInner(id: string, mode: 'edit' | 'play', data: NonNullabl
   stopPlayback();
   if (collab.active) collab.close(false);
   currentSongId = id;
-  void setCurrentId(id);
   ed.load(data.chart, null, data.courseIndex);
   view.pos = 0;
   // 前の曲の音源はすぐ外す（新しい音源を読み終わる前に再生しても、前の曲が流れないように。読み込み中の前の曲の音源も捨てる）

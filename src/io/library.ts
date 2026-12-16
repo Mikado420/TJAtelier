@@ -94,8 +94,6 @@ export const loadSongData = async (id: string) => {
 /** 保存する譜面に、今の tick の決め方の版を付ける */
 const stamp = (data: SongData): SongData => (data.chart ? { ...data, chart: { ...data.chart, tv: TICK_VER } } : data);
 export const loadSongAudio = (id: string) => dbGet<AudioFile>(kAudio(id));
-export const getCurrentId = () => dbGet<string>('lib-current');
-export const setCurrentId = (id: string | null) => (id ? dbPut('lib-current', id) : dbDel('lib-current'));
 
 export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 

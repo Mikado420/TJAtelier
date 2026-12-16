@@ -25,10 +25,6 @@ export const pixelRatio = () => (window.devicePixelRatio || 1) * K;
 const desktop = () =>
   matchMedia('(hover: hover) and (pointer: fine)').matches && (navigator.maxTouchPoints ?? 0) === 0 && new URLSearchParams(location.search).get('scale') !== '1';
 
-export function onRotateChange(fn: () => void) {
-  portrait.addEventListener('change', fn);
-}
-
 /** clientX / clientY を、要素の（回転前の）左上を原点とする座標に変換 */
 /**
  * 要素の位置（叩くたびに測ると、画面の配置の計算を待って打音が遅れることがあるので、覚えておく）。

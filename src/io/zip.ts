@@ -25,11 +25,6 @@ async function deflateRaw(data: Uint8Array): Promise<Uint8Array> {
   return streamToBytes(new Blob([data as BlobPart]).stream().pipeThrough(cs));
 }
 
-export function isZip(buf: ArrayBuffer) {
-  if (buf.byteLength < 4) return false;
-  return new DataView(buf).getUint32(0, true) === 0x04034b50;
-}
-
 export async function readZip(buf: ArrayBuffer): Promise<ZipEntry[]> {
   const dv = new DataView(buf);
   const u8 = new Uint8Array(buf);

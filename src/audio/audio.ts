@@ -439,27 +439,12 @@ export class AudioEngine {
           this.samples = [];
           this.sampleCount = 0;
         }
-        this.clockMode = 'outputTimestamp';
         return perfMs / 1000 + off;
       }
     }
     if (this.tsReliable) return null;
-    this.clockMode = 'outputLatency';
     const latency = this.ctx.outputLatency || this.ctx.baseLatency || 0;
     return this.ctx.currentTime - latency - (performance.now() - perfMs) / 1000;
-  }
-
-  private clockMode: 'outputTimestamp' | 'outputLatency' = 'outputLatency';
-
-  /** 診断用: 時計の方式と、推定している出力の遅れ（ms） */
-  clockInfo() {
-    const lat = this.ctx.currentTime - (this.startedAt + (performance.now() - this.perfZero) / 1000);
-    return {
-      mode: this.clockMode,
-      latencyMs: Math.round(lat * 1000),
-      outputLatencyMs: Math.round((this.ctx.outputLatency || 0) * 1000),
-      baseLatencyMs: Math.round((this.ctx.baseLatency || 0) * 1000),
-    };
   }
 
   playing = false;
