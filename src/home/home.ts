@@ -747,6 +747,7 @@ export class Home {
     if (!s || !s.courses.length) { this.host.toast('譜面がありません'); return; }
     this.diffSong = s;
     this.diffCourse = '';
+    this.modsOpen = false;
     // おにが無く裏おにだけある曲は、おにの枠に最初から裏おにを出す
     this.diffUra = !s.courses.some((c) => c.name === 'Oni') && s.courses.some((c) => c.name === 'Edit');
     this.paintDiff();
@@ -785,77 +786,71 @@ export class Home {
     return { slots, canUra: !!(oni && ura) };
   }
 
+  /** 演奏オプションの板を開いているか */
+  private modsOpen = false;
+
   private paintDiff(flipIn = false) {
     const s = this.diffSong;
     if (!s) return;
-    const o = this.host.playOpts();
     const { slots, canUra } = this.diffSlots(s);
-    const sel = slots.find((x) => x.name === this.diffCourse && x.level >= 0);
-    const bars = (n: number) => [0, 1, 2].map((k) => `<rect x="${8 + k * 12}" y="${30 - k * 9}" width="7" height="${10 + k * 9}" fill="${k < n ? '#fff' : 'rgba(255,255,255,0.3)'}"/>`).join('');
-    const ICON_D: Record<string, string> = {
-      Easy: bars(1), Normal: bars(2), Hard: bars(3),
-      Oni: '<path d="M6 40 L10 14 L18 26 L24 8 L30 26 L38 14 L42 40 Z" fill="#fff"/>',
-      Edit: '<path d="M6 40 L10 14 L18 26 L24 8 L30 26 L38 14 L42 40 Z" fill="#1d2023" stroke="#fff" stroke-width="2.5"/>',
-    };
-    const DARK: Record<string, string> = { Easy: '#9c3a20', Normal: '#4f7a1e', Hard: '#11615a', Oni: '#7a1a4a', Edit: '#2e1660' };
-    const cards = slots.map((c) => {
+    const bars = (n: number) => [0, 1, 2].map((k) => `<rect x="${8 + k * 12}" y="${30 - k * 9}" width="7" height="${10 + k * 9}" class="${k < n ? 'on' : ''}"/>`).join('');
+    const CROWN_PATH = '<path d="M6 40 L10 14 L18 26 L24 8 L30 26 L38 14 L42 40 Z"/>';
+    const ICON_D: Record<string, string> = { Easy: bars(1), Normal: bars(2), Hard: bars(3), Oni: CROWN_PATH, Edit: CROWN_PATH };
+    const rows = slots.map((c) => {
       const none = c.level < 0;
-      const on = !none && c.name === this.diffCourse;
       const meter = starSlots(c.level).map((k) => `<i class="${k === 'off' ? '' : k}"></i>`).join('');
       const label = c.name === 'Edit' ? 'おに（裏）' : COURSE_SHORT[c.name] ?? c.name;
       const cb = none ? null : loadBest(s.id, c.name);
-      return `<button class="hdf-card ${on ? 'on' : ''} ${none ? 'none' : ''} ${flipIn && c.slot === 'Oni' ? 'fin' : ''} ${c.name === 'Edit' ? 'ura' : ''}" data-dcourse="${esc(c.name)}" data-slot="${c.slot}" style="--cc:${COURSE_COLOR[c.name] ?? 'var(--btn)'};--cd:${DARK[c.name] ?? '#222'}">
-        <svg viewBox="0 0 48 48" aria-hidden="true">${ICON_D[c.name] ?? ''}</svg>
-        <span>${esc(label)}</span><b>★${none ? '-' : c.level}</b><em class="hdf-meter">${meter}</em>
-        ${c.slot === 'Oni' && canUra && c.name !== 'Edit' ? '<svg class="hdf-uraok" viewBox="0 0 24 24" aria-label="裏"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/></svg>' : ''}
-        ${c.name === 'Edit' ? '<small class="hdf-urab">裏</small>' : ''}
-        ${crownIcon(cb?.crown, 'hdf-crn')}
-        ${on ? '<u>1P</u>' : ''}</button>`;
+      return `<button class="dfb-row ${none ? 'none' : ''} ${flipIn && c.slot === 'Oni' ? 'fin' : ''} ${c.name === 'Edit' ? 'ura' : ''}" data-dcourse="${esc(c.name)}" data-slot="${c.slot}" style="--cc:${COURSE_COLOR[c.name] ?? 'var(--btn)'}">
+        <svg class="dfb-ic" viewBox="0 0 48 48" aria-hidden="true">${ICON_D[c.name] ?? ''}</svg>
+        <span class="dfb-nm">${esc(label)}</span><b class="dfb-lv">★${none ? '-' : c.level}</b><em class="dfb-meter">${meter}</em>
+        ${c.slot === 'Oni' && canUra && c.name !== 'Edit' ? '<svg class="dfb-uraok" viewBox="0 0 24 24" aria-label="裏"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/></svg>' : ''}
+        <span class="dfb-rec">${crownIcon(cb?.crown, 'dfb-crn')}<b>${none ? '' : cb ? cb.score.toLocaleString() : '---'}</b></span></button>`;
     }).join('');
-    const info = this.diffInfoHtml(s, sel);
     const el = document.getElementById('homeDiff')!;
-    el.classList.toggle('ura', this.diffUra && slots.some((x) => x.name === 'Edit'));
     const jk = s.jacket ? this.jkUrls.get(`${s.id}:${s.jacket}:${s.jv ?? 0}`) : undefined;
     if (s.jacket && !jk) {
       void this.jacketUrl(s).then((url) => {
-        const box = el.querySelector('.hdf-jk');
+        const box = el.querySelector('.dfb-jk');
         if (url && box && this.diffSong === s && !box.querySelector('img')) box.innerHTML = `<img src="${url}" alt="">`;
       });
     }
     el.innerHTML = `
-      <div class="hdf-left">
-        <div class="hdf-jk">${jk ? `<img src="${jk}" alt="">` : JACKET_NONE}</div>
-        <div class="hdf-info" style="--cc:${sel ? COURSE_COLOR[sel.name] ?? 'var(--accent)' : 'var(--accent)'}">${info}</div>
-        <div class="hdf-acts"><button data-df="edit">${ICON_EDIT}<span>エディタ</span></button><button data-df="info">${ICON_INFO}<span>譜面情報</span></button></div>
-      </div>
-      <div class="hdf-box" role="dialog" aria-label="むずかしさをえらぶ">
-        <div class="hdf-head"><b>${esc(s.title)}</b><small>${esc(s.subtitle || '')}<span class="hdf-hs">${s.length > 0 ? `　${fmtLen(s.length)}` : ''}</span></small></div>
-        <div class="hdf-body">
-          <div class="hdf-side">
-            <button data-df="back" aria-label="曲えらびにもどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
-            <button data-df="opt" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-            <button data-df="edit" class="hdf-narrow" aria-label="エディタ">${ICON_EDIT}</button>
-            <button data-df="info" class="hdf-narrow" aria-label="譜面情報">${ICON_INFO}</button>
+      <button class="dfb-back" data-df="back" aria-label="曲えらびにもどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <h2 class="dfb-ttl">むずかしさをえらぶ</h2>
+      <div class="dfb-song">
+        <div class="dfb-top">
+          <div class="dfb-jk">${jk ? `<img src="${jk}" alt="">` : JACKET_NONE}</div>
+          <div class="dfb-st">
+            <span><small>BPM</small><b>${esc(fmtBpm(s))}</b></span>
+            ${s.length > 0 ? `<span><small>長さ</small><b>${esc(fmtLen(s.length))}</b></span>` : ''}
+            <span class="dfb-acts"><button data-df="edit" aria-label="エディタ">${ICON_EDIT}</button><button data-df="info" aria-label="譜面情報">${ICON_INFO}</button></span>
           </div>
-          <div class="hdf-cards">${cards}</div>
         </div>
-        <i class="hdf-flash"></i>
+        <div class="dfb-name"><b>${esc(s.title)}</b><small>${esc(s.subtitle || '')}</small></div>
+        <div class="dfb-best"></div>
       </div>
-      <div class="hdf-foot">
-        <span class="hdf-tip"></span>
-        <span class="hdf-opt">ハイスピード<button data-df="sp-" aria-label="ハイスピードを下げる">−</button><b>×${o.speed.toFixed(1)}</b><button data-df="sp+" aria-label="ハイスピードを上げる">＋</button></span>
-        <button class="hdf-opt hdf-auto ${o.auto ? 'on' : ''}" data-df="auto">オート ${o.auto ? 'ON' : 'OFF'}</button>
-        <button class="hdf-go" data-df="go" ${sel ? '' : 'disabled'}>はじめる</button>
-      </div>`;
-    this.fitDiffStats();
+      <div class="dfb-list">${rows}</div>
+      <div class="dfb-foot">
+        <div class="dfb-opts">
+          <span class="dfb-hs"><small>ハイスピード</small><button data-df="sp-" aria-label="ハイスピードを下げる">−</button><b></b><button data-df="sp+" aria-label="ハイスピードを上げる">＋</button></span>
+          <span class="dfb-row2"><button class="dfb-sw" data-df="auto">オート<i></i></button><button class="dfb-mods" data-df="mods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>オプション</button></span>
+        </div>
+        <button class="dfb-go" data-df="go">はじめる</button>
+      </div>
+      <div class="dfb-pop">
+        <button class="dfb-sw" data-df="doron">ドロン<i></i></button>
+        <button class="dfb-sw" data-df="mirror">あべこべ<i></i></button>
+        <span class="dfb-rnd"><small>ランダム</small><button data-df="rnd" data-v="off">なし</button><button data-df="rnd" data-v="kimagure">きまぐれ</button><button data-df="rnd" data-v="detarame">でたらめ</button></span>
+      </div>
+      <i class="dfb-flash"></i>`;
+    this.refreshDiff();
   }
 
-  /** BPM・長さ（2 段）の数字が欄の幅に収まらなければ、文字を小さくする（画面に出てから測る） */
+  /** BPM・長さの数字が欄の幅に収まらなければ、文字を小さくする（画面に出てから測る） */
   private fitDiffStats() {
     requestAnimationFrame(() => {
-      const st = document.querySelector<HTMLElement>('#homeDiff .hdf-st');
-      if (!st || !st.clientWidth) return;
-      const bs = [...st.querySelectorAll<HTMLElement>('b')];
+      const bs = [...document.querySelectorAll<HTMLElement>('#homeDiff .dfb-st b')];
       for (const b of bs) b.style.fontSize = '';
       const over = (x: HTMLElement) => x.scrollWidth > x.clientWidth + 0.5;
       for (const b of bs) {
@@ -868,52 +863,51 @@ export class Home {
     });
   }
 
-  /** ジャケットの下の欄の中身（長さと、選んだ難易度の自己ベスト） */
-  private diffInfoHtml(s: SongEntry, sel: { name: string } | undefined) {
-    const stats = s.length > 0 ? `<div class="hdf-st"><span><small>長さ</small><b>${esc(fmtLen(s.length))}</b></span></div>` : '';
-    if (!sel) return stats;
+  /** 選んだ難易度の自己ベスト */
+  private diffBestHtml(s: SongEntry, sel: { name: string; level: number } | undefined) {
+    if (!sel) return '';
     const best = loadBest(s.id, sel.name);
-    return `${stats}<span class="hdf-il">自己ベスト</span><b class="hdf-best">${best ? best.score.toLocaleString() : '---'}</b>`;
+    const label = sel.name === 'Edit' ? 'おに（裏）' : COURSE_SHORT[sel.name] ?? sel.name;
+    return `<span class="dfb-chip" style="--cc:${COURSE_COLOR[sel.name] ?? 'var(--accent)'}">${esc(label)} ★${sel.level}</span><small>自己ベスト</small>
+      <b>${best ? best.score.toLocaleString() : '---'}</b>${crownIcon(best?.crown, 'dfb-crn')}`;
   }
 
   /**
-   * 選んだ難易度・ハイスピード・オートが変わったときは、変わった所だけ書き換える
-   * （全部作り直すと、カードが出てくる動きやメーターの動きが最初からやり直しになる）
+   * 選んだ難易度・ハイスピード・オート・演奏オプションが変わったときは、変わった所だけ書き換える
+   * （全部作り直すと、帯が出てくる動きやメーターの動きが最初からやり直しになる）
    */
   private refreshDiff() {
     const s = this.diffSong;
     if (!s) return;
     const el = document.getElementById('homeDiff')!;
-    const sel = this.diffSlots(s).slots.find((x) => x.name === this.diffCourse && x.level >= 0);
-    el.querySelectorAll<HTMLElement>('.hdf-card').forEach((c) => {
-      const on = !!sel && c.dataset.dcourse === sel.name;
-      c.classList.toggle('on', on);
-      const u = c.querySelector('u');
-      if (on && !u) c.insertAdjacentHTML('beforeend', '<u>1P</u>');
-      else if (!on && u) u.remove();
-    });
-    const info = el.querySelector<HTMLElement>('.hdf-info');
-    if (info) {
-      info.style.setProperty('--cc', sel ? COURSE_COLOR[sel.name] ?? 'var(--accent)' : 'var(--accent)');
-      info.innerHTML = this.diffInfoHtml(s, sel);
-      this.fitDiffStats();
+    const { slots } = this.diffSlots(s);
+    const sel = slots.find((x) => x.name === this.diffCourse && x.level >= 0);
+    el.classList.toggle('ura', this.diffUra && slots.some((x) => x.name === 'Edit'));
+    el.querySelectorAll<HTMLElement>('.dfb-row').forEach((c) => c.classList.toggle('on', !!sel && c.dataset.dcourse === sel.name));
+    const best = el.querySelector<HTMLElement>('.dfb-best');
+    if (best) {
+      best.innerHTML = this.diffBestHtml(s, sel);
+      best.classList.toggle('empty', !sel);
     }
     const o = this.host.playOpts();
-    const sp = el.querySelector('.hdf-opt b');
+    const sp = el.querySelector('.dfb-hs b');
     if (sp) sp.textContent = `×${o.speed.toFixed(1)}`;
-    const au = el.querySelector<HTMLElement>('[data-df="auto"]');
-    if (au) {
-      au.classList.toggle('on', !!o.auto);
-      au.textContent = `オート ${o.auto ? 'ON' : 'OFF'}`;
-    }
+    const sw = (k: string, on: boolean) => el.querySelector(`[data-df="${k}"]`)?.classList.toggle('on', on);
+    sw('auto', !!o.auto);
+    sw('doron', !!o.doron);
+    sw('mirror', !!o.mirror);
+    el.querySelectorAll<HTMLElement>('[data-df="rnd"]').forEach((b) => b.classList.toggle('on', b.dataset.v === (o.random ?? 'off')));
+    sw('mods', this.modsOpen || !!o.doron || !!o.mirror || (o.random ?? 'off') !== 'off');
+    el.classList.toggle('mods', this.modsOpen);
     const go = el.querySelector<HTMLButtonElement>('[data-df="go"]');
     if (go) go.disabled = !sel;
+    this.fitDiffStats();
   }
 
   /** おにの枠をめくって、裏おに⇔おもてのおにを入れ替える */
   private async flipUra() {
     const el = document.getElementById('homeDiff')!;
-    const card = el.querySelector<HTMLElement>('[data-slot="Oni"]');
+    const card = el.querySelector<HTMLElement>('.dfb-row[data-slot="Oni"]');
     if (this.flipping || !card) return;
     this.flipping = true;
     card.classList.add('fout');
@@ -921,7 +915,7 @@ export class Home {
     this.diffUra = !this.diffUra;
     this.diffCourse = this.diffUra ? 'Edit' : 'Oni';
     this.paintDiff(true);
-    const f = el.querySelector<HTMLElement>('.hdf-flash');
+    const f = el.querySelector<HTMLElement>('.dfb-flash');
     if (f) { f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
     setTimeout(() => { this.flipping = false; }, 240);
   }
@@ -932,6 +926,7 @@ export class Home {
     const card = t.closest<HTMLElement>('[data-dcourse]');
     if (card) {
       if (card.classList.contains('none')) return; // 無い難易度
+      if (this.modsOpen) { this.modsOpen = false; this.refreshDiff(); }
       const c = card.dataset.dcourse!;
       if (c === this.diffCourse) {
         // 選んでいるおにをもう一度: 裏おにがあれば入れ替える（無ければ何もしない）
@@ -945,13 +940,17 @@ export class Home {
     }
     const b = t.closest<HTMLElement>('[data-df]');
     if (!b) {
+      if (this.modsOpen && !t.closest('.dfb-pop')) { this.modsOpen = false; this.refreshDiff(); return; }
       if (t.id === 'homeDiff') this.closeDiff();
       return;
     }
     const a = b.dataset.df!;
     const o = this.host.playOpts();
+    if (a !== 'mods' && !b.closest('.dfb-pop') && this.modsOpen) { this.modsOpen = false; this.refreshDiff(); if (a !== 'go') return; }
     if (a === 'back') this.closeDiff();
-    else if (a === 'opt') this.host.settings();
+    else if (a === 'mods') { this.modsOpen = !this.modsOpen; this.refreshDiff(); }
+    else if (a === 'doron' || a === 'mirror') { this.host.setPlayOpt(a, !o[a]); this.refreshDiff(); }
+    else if (a === 'rnd') { this.host.setPlayOpt('random', (b.dataset.v ?? 'off') as PlayOpts['random']); this.refreshDiff(); }
     else if (a === 'edit' && this.diffSong) { const id = this.diffSong.id; const c = this.diffCourse || undefined; this.closeDiff(); this.stopPreview(); void this.host.open(id, 'edit', c); }
     else if (a === 'info' && this.diffSong) this.host.analyze(this.diffSong.id, this.diffCourse || undefined);
     else if (a === 'sp-' || a === 'sp+') {

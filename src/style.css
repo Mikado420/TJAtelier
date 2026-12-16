@@ -1651,30 +1651,6 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 /* 難易度えらびを重ねている間は、後ろ（ぼかして見せている所）の動きを止める */
 .home:has(> .home-diff.on) .home-list *, .home:has(> .home-diff.on) .home-list { animation-play-state: paused !important; }
 .home-diff.hidden { display: none; }
-.hdf-box { width: min(760px, 100%); background: var(--panel); box-shadow: 0 0 0 3px var(--accent), 0 18px 40px rgba(0, 0, 0, 0.6); transform: scale(0.6); transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.15); }
-.home-diff.on .hdf-box { transform: none; }
-.hdf-head { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 22px; background: var(--stripes), var(--accent); }
-.hdf-head b { font-size: 22px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hdf-head small { font: 700 12px var(--fd); opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hdf-body { display: flex; align-items: center; gap: 12px; padding: 16px 18px 14px; }
-.hdf-side button { width: 44px; height: 44px; display: grid; place-items: center; background: var(--btn) !important; }
-.hdf-side svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.hdf-cards { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
-.hdf-card { position: relative; height: clamp(120px, 38vh, 170px); display: flex; flex-direction: column; align-items: center; gap: 2px; background: #24282c !important; color: #fff !important; opacity: 0.85; transition: transform 0.2s, box-shadow 0.2s; }
-.hdf-card i { align-self: stretch; height: 8px; background: var(--cc); }
-.hdf-card span { padding-top: 10px; font-size: 14px; font-weight: 800; }
-.hdf-card b { font: 800 clamp(34px, 12vh, 46px)/1 var(--fd); }
-.hdf-card em { font-style: normal; font-size: 10px; letter-spacing: 1px; color: var(--cc); padding: 4px 6px 0; text-align: center; word-break: break-all; }
-.hdf-card.on { background: #e9f2f6 !important; color: #14181b !important; opacity: 1; transform: translateY(-6px); box-shadow: 0 0 0 3px var(--accent-hi), 0 0 22px rgba(77, 159, 190, 0.8); }
-.hdf-card u { position: absolute; top: -13px; left: 50%; margin-left: -20px; width: 40px; height: 22px; display: grid; place-items: center; background: var(--accent); color: #fff; text-decoration: none; font: 800 13px var(--fd); }
-.hdf-foot { width: min(760px, 100%); display: flex; align-items: center; gap: 10px; font-size: 12px; color: rgba(255, 255, 255, 0.85); }
-.hdf-tip { flex: 1; min-width: 0; color: rgba(255, 255, 255, 0.55); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hdf-opt { display: flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; }
-.hdf-opt b { font: 800 15px var(--fd); min-width: 34px; text-align: center; }
-.hdf-opt button { width: 30px; height: 30px; background: var(--btn) !important; font-size: 16px; font-weight: 900; }
-.home .hdf-auto { height: 32px; padding: 0 12px; background: var(--btn); font-size: 12px; font-weight: 800; }
-.home .hdf-auto.on { background: var(--accent); }
-.home .hdf-go { height: 42px; min-width: 140px; padding: 0 18px; background: var(--accent); font-size: 16px; font-weight: 900; --sk: calc(42px * var(--tan)); clip-path: none; }
 
 /* ---------- 曲を始めるときの幕（案3）: 暗くなり、ジャケットが中央へ寄る。始まるときは上下のシャッター ---------- */
 .curtain { position: fixed; inset: 0; z-index: 80; pointer-events: auto; overflow: hidden; color: #fff; font-family: var(--ff); }
@@ -1725,7 +1701,6 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
   .cu-jk { left: 50%; margin-left: calc(min(30vh, 160px) / -2); top: 12%; margin-top: 0; width: min(30vh, 160px); height: min(30vh, 160px); }
   .cu-info { left: 6vw; top: auto; bottom: 12%; transform: none; align-items: center; text-align: center; }
 }
-.hdf-cards { grid-auto-columns: minmax(0, 160px); justify-content: center; }
 
 /* ---------- 結果画面: 青と黒 ---------- */
 .res { color: #fff; --sky1: #0e1418; --sky2: #182630; --m1: #2a5a70; --m2: #14232c; }
@@ -1751,69 +1726,9 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 /* ---------- 難易度えらび（案1: 横並びのカード・おにをめくって裏おに） ---------- */
 .home-diff { display: block; padding: 0; }
 .home-diff.hidden { display: none; }
-.hdf-info { position: absolute; left: calc(12px + var(--safe-l)); top: 22%; width: clamp(120px, 17vw, 160px); display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; background: var(--panel); box-shadow: inset 3px 0 0 var(--cc); font-size: 11px; }
-.hdf-il { color: rgba(255, 255, 255, 0.65); font-size: 10px; }
-.hdf-best { font: 800 22px/1.05 var(--fd); }
-/* BPM・長さ（ジャケットの下）。狭い画面ではジャケットごと隠れるので、曲名の下に出す */
-.hdf-st { display: flex; flex-direction: column; gap: 3px; padding-bottom: 7px; margin-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
-.hdf-st span { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
-.hdf-st small { flex: none; color: rgba(255, 255, 255, 0.65); font-size: 10px; }
-.hdf-st b { display: block; min-width: 0; max-width: 100%; overflow: hidden; font: 800 17px/1.1 var(--fd); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hdf-hs { display: none; }
-@media (max-width: 640px) { .hdf-hs { display: inline; } }
-/* エディタ・譜面情報（ジャケットの下の欄の下。下の端は難易度えらびの枠の下にそろえる） */
-.home .home-diff .hdf-acts { position: absolute; left: calc(12px + var(--safe-l)); width: clamp(120px, 17vw, 160px); bottom: calc(64px + var(--safe-b)); display: flex; gap: 6px; }
-.home .home-diff .hdf-acts button { flex: 1; min-width: 0; height: 62px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--panel); border: 0; color: #fff; font: 800 12px var(--fd); white-space: nowrap; }
-.home .home-diff .hdf-acts svg, .home .home-diff .hdf-narrow svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.home .home-diff .hdf-narrow { display: none; }
-@media (max-width: 640px) {
-  .home .home-diff .hdf-acts { display: none; }
-  .home .home-diff .hdf-narrow { display: grid; place-items: center; }
-}
+
 /* 長押しで文字が選ばれたり、iPhone のメニューが出たりしないように */
 .home-list [data-song] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-
-.home-diff .hdf-box { position: absolute; left: calc(clamp(120px, 17vw, 160px) + 26px + var(--safe-l)); right: calc(14px + var(--safe-r)); top: calc(10px + var(--safe-t)); bottom: calc(64px + var(--safe-b)); width: auto; display: flex; flex-direction: column; overflow: visible; }
-.home-diff .hdf-head { align-items: center; padding: 8px 20px 16px; transition: background 0.3s; }
-.home-diff .hdf-body { flex: 1; min-height: 0; padding: 22px 16px 14px; align-items: stretch; }
-.home-diff .hdf-side { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
-.home-diff .hdf-side button { width: 48px; height: 48px; }
-.home-diff .hdf-cards { grid-auto-columns: minmax(0, 1fr); justify-content: stretch; perspective: 700px; }
-.home .hdf-card { height: auto; min-height: 0; padding: 10px 4px 8px; gap: 3px; justify-content: center; background: linear-gradient(var(--cc), var(--cd)) !important; color: #fff !important; opacity: 0.82; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12); transform-style: preserve-3d; transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s; }
-.home .hdf-card svg { width: clamp(28px, 9vh, 44px); height: clamp(28px, 9vh, 44px); flex: none; }
-.home .hdf-card span { padding: 0; font-size: clamp(12px, 3.6vh, 15px); font-weight: 900; white-space: nowrap; }
-.home .hdf-card b { font: 800 clamp(18px, 6vh, 24px)/1 var(--fd); }
-.hdf-meter { display: flex; gap: 2px; padding: 2px 0 0 !important; }
-.hdf-meter i { width: 5px; height: 8px; background: rgba(255, 255, 255, 0.25); }
-.hdf-meter i.on { background: #fff; }
-.hdf-meter i.red { background: #ff3b3b; }
-.home .hdf-card.on { opacity: 1; background: linear-gradient(var(--cc), var(--cd)) !important; color: #fff !important; transform: translateY(-8px); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--accent), 0 0 24px rgba(147, 205, 226, 0.8); }
-.home .hdf-card.on.ura { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #7b4bd0, 0 0 28px rgba(160, 120, 255, 0.9); }
-.home .hdf-card u { top: -30px; }
-.home .hdf-card.ura u { background: #7b4bd0; }
-.home .hdf-card .hdf-uraok { position: absolute; right: 5px; top: 5px; width: 18px; height: 18px; padding: 2px; background: rgba(0, 0, 0, 0.35); fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.hdf-urab { position: absolute; left: 5px; top: 5px; width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; font-weight: 900; background: #fff; color: #2e1660; }
-/* めくる */
-.home .hdf-card.fout { transform: translateY(-8px) rotateY(90deg); transition: transform 0.18s ease-in; }
-.home .hdf-card.fin { animation: hdfFlipIn 0.22s ease-out; }
-@keyframes hdfFlipIn { from { transform: translateY(-8px) rotateY(-90deg); } to { transform: translateY(-8px) rotateY(0); } }
-.hdf-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: #7b4bd0; }
-.hdf-flash.go { animation: hdfFlash 0.5s ease-out; }
-@keyframes hdfFlash { from { opacity: 0.4; } to { opacity: 0; } }
-/* 裏おにのときは紫に */
-.home-diff.ura .hdf-box { box-shadow: 0 0 0 3px #7b4bd0, 0 18px 40px rgba(0, 0, 0, 0.6); }
-.home-diff.ura .hdf-head { background: var(--stripes), #7b4bd0; }
-.home-diff .hdf-foot { position: absolute; left: calc(clamp(120px, 17vw, 160px) + 26px + var(--safe-l)); right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); width: auto; }
-.home .hdf-go:disabled { background: var(--btn); color: rgba(255, 255, 255, 0.4); }
-@media (max-width: 640px) {
-  .hdf-info { display: none; }
-  .home-diff .hdf-box, .home-diff .hdf-foot { left: 10px; }
-}
-.home-diff .hdf-cards { grid-auto-columns: minmax(0, 150px); justify-content: center; }
-/* 無い難易度: 灰色で、選べない */
-.home .hdf-card.none { background: linear-gradient(#4a4f55, #2c3035) !important; color: rgba(255, 255, 255, 0.45) !important; opacity: 0.6; cursor: default; }
-.home .hdf-card.none svg { opacity: 0.35; }
-.home-diff .hdf-cards { grid-auto-columns: minmax(0, 1fr); justify-content: stretch; }
 
 /* ---------- 曲えらび: フォルダの帯（案2 アコーディオン） ---------- */
 .home .hr.hfb { min-height: 46px; padding-left: 26px; gap: 10px; font-weight: 900; background: linear-gradient(90deg, var(--fc) 0 6px, #2c3238 6px); box-shadow: inset 0 -3px 0 var(--fc); }
@@ -1880,10 +1795,9 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .hr-crn { width: 20px; height: 17px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6)); }
 .home .hr.on .hr-crn { position: absolute; right: 26px; top: 12px; width: 30px; height: 25px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
 .hc .crn { width: 13px; height: 11px; margin-right: 3px; align-self: center; }
-.hdf-crn { position: absolute; top: 8px; right: 8px; width: 28px; height: 23px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
 
 .home-navb { gap: 4px; padding: 8px 6px 10px; }
-.hdf-card .hdf-crn { position: absolute; top: 8px; left: 8px; right: auto; width: 28px; height: 23px; align-self: auto; padding: 0; }
+
 .home .hr.on .hr-crn { filter: drop-shadow(0 0 1px #2a3640) drop-shadow(0 1px 0 #2a3640); }
 
 /* 左: 少し広げて、ボタンは 2 × 2 でゆったり */
@@ -2256,8 +2170,6 @@ body.at-dark .spl-bg { background-image: url(skins/atelier/bg-dark.webp); }
 .res.counting .res-counts li:nth-child(5) { transition-delay: 0.24s; }
 .res-acc { opacity: 0; transition: opacity 0.3s 0.3s; }
 .res.go .res-acc { opacity: 1; }
-/* 難易度を選ぶまでは、記録の欄は出さない */
-.hdf-info:empty { display: none; }
 
 /* ---------- BPM 測定・切り貼り: 削った版 ---------- */
 .sheet .daw-lcd.empty { visibility: hidden; }
@@ -2552,34 +2464,10 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
   .home .hr.on, .home .hr.on::after, .home .hr.on .hc, .home-list > .hr { animation: none !important; }
 }
 
-/* ---------- 難易度えらび（案1）: 札がせり上がる・選んだ札が光る・星が順に点く ---------- */
-#homeDiff.rise .hdf-card { animation: hdf-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-#homeDiff.rise .hdf-card:nth-child(2) { animation-delay: 0.06s; }
-#homeDiff.rise .hdf-card:nth-child(3) { animation-delay: 0.12s; }
-#homeDiff.rise .hdf-card:nth-child(4) { animation-delay: 0.18s; }
-@keyframes hdf-rise { from { transform: translateY(70px); opacity: 0; } }
-.home .hdf-card.on::after { content: ''; position: absolute; inset: -6px; border: 3px solid #fff; pointer-events: none; animation: hdf-ping 0.5s ease-out both; }
-@keyframes hdf-ping { from { transform: scale(1); opacity: 1; } to { transform: scale(1.14); opacity: 0; } }
-.home .hdf-card.on .hdf-meter i.on, .home .hdf-card.on .hdf-meter i.red { animation: hdf-st 0.2s steps(1) backwards; }
-.home .hdf-card.on .hdf-meter i:nth-child(2) { animation-delay: 0.04s; }
-.home .hdf-card.on .hdf-meter i:nth-child(3) { animation-delay: 0.08s; }
-.home .hdf-card.on .hdf-meter i:nth-child(4) { animation-delay: 0.12s; }
-.home .hdf-card.on .hdf-meter i:nth-child(5) { animation-delay: 0.16s; }
-.home .hdf-card.on .hdf-meter i:nth-child(6) { animation-delay: 0.2s; }
-.home .hdf-card.on .hdf-meter i:nth-child(7) { animation-delay: 0.24s; }
-.home .hdf-card.on .hdf-meter i:nth-child(8) { animation-delay: 0.28s; }
-.home .hdf-card.on .hdf-meter i:nth-child(9) { animation-delay: 0.32s; }
-.home .hdf-card.on .hdf-meter i:nth-child(10) { animation-delay: 0.36s; }
 /*
  * 点くまでの間だけ薄くする（動きが終わったら元の色に戻るだけで、最後の値を持ち続けない）。
  * 色を動きで持ち続けると、Safari で途中の 1 つが暗いまま描き直されないことがある
  */
-@keyframes hdf-st { 0%, 100% { opacity: 0.25; } }
-.home .hdf-go:not(:disabled) { animation: hdf-go 1.2s ease-in-out infinite; }
-@keyframes hdf-go { 0%, 100% { background: var(--accent); } 50% { background: #6bb6d2; } }
-@media (prefers-reduced-motion: reduce) {
-  #homeDiff.rise .hdf-card, .home .hdf-card.on::after, .home .hdf-card.on .hdf-meter i, .home .hdf-go { animation: none !important; }
-}
 
 /* ---------- ポーズ（案1）: 左に大きな文字の一覧、右に設定（上にタブ）。横からすべり込む ---------- */
 .play .pause-menu { display: block; overflow: hidden; padding: 0; background: rgba(10, 12, 14, 0.82); animation: pm-fade 0.25s ease-out both; }
@@ -2668,22 +2556,6 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
 .st-pane .st-row { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 @media (prefers-reduced-motion: reduce) { .st-ind.go, .st-pane.swap { animation: none !important; } }
 
-/* 難易度えらび: 左の欄の上にジャケット（無い曲は図柄） */
-.hdf-jk {
-  position: absolute; left: calc(12px + var(--safe-l)); top: calc(10px + var(--safe-t));
-  width: clamp(120px, 17vw, 160px); aspect-ratio: 1; overflow: hidden; background: #2d6f88;
-  box-shadow: 0 0 0 3px var(--accent); transform: translateX(-20px); opacity: 0;
-  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s, opacity 0.3s 0.05s;
-}
-.home-diff.on .hdf-jk { transform: none; opacity: 1; }
-.hdf-jk::before { content: ''; position: absolute; width: 128%; height: 128%; border-radius: 50%; border: clamp(16px, 2.2vw, 21px) solid var(--accent); left: -32%; top: 27%; box-sizing: border-box; }
-.hdf-jk::after { content: ''; position: absolute; width: 44%; height: 44%; border-radius: 50%; background: var(--don); right: 9%; top: 9%; }
-.hdf-jk img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; }
-.home-diff .hdf-info { top: calc(10px + var(--safe-t) + clamp(120px, 17vw, 160px) + 12px); }
-@media (max-width: 640px) { .hdf-jk { display: none; } }
-.home-diff .hdf-head { min-width: 0; }
-.home-diff .hdf-head b, .home-diff .hdf-head small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* ---------- リザルト（案C）: 花火などの演出はなし。上の帯のワイプ・札が出る・光沢が 1 回だけ ---------- */
 .res-fw { display: none !important; }
 .res, .res.go:not(.r-fail), .res.go.r-fail { background: #15191d; }
@@ -2695,10 +2567,10 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
 @media (prefers-reduced-motion: reduce) { .res-card, .res-card::after { animation: none !important; } }
 
 /* ---------- ジャケットが無いとき（案A）: 斜線の空き枠と音符 ---------- */
-.hdf-jk, .cu-jk { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 14px), #24282c; display: flex; align-items: center; justify-content: center; }
-.hdf-jk { box-shadow: 0 0 0 3px var(--accent), inset 0 0 0 2px rgba(255, 255, 255, 0.14); }
+.cu-jk { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 14px), #24282c; display: flex; align-items: center; justify-content: center; }
+
 .cu-jk { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14); }
-.hdf-jk::before, .hdf-jk::after, .cu-jk::before, .cu-jk::after { display: none; }
+.cu-jk::before, .cu-jk::after { display: none; }
 .jk-none { width: 34%; height: 34%; fill: none; stroke: rgba(255, 255, 255, 0.32); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- 譜面情報（上に 情報｜譜面の流れ を同じ大きさで、下に横いっぱいの譜面画像。1 画面に収める） ---------- */
@@ -2798,20 +2670,7 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
 .an-dc.balloon .an-dr.miss b { color: #ff8a7a; }
 @media (max-width: 720px) { .sheet.an .an-cards.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sheet.an .an-cards.three > :last-child { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .sheet.an .an-cards, .sheet.an .an-cards.three, .an-det { grid-template-columns: minmax(0, 1fr); } .sheet.an .an-cards.three > :last-child { grid-column: auto; } }
-/* 難易度えらびの左の欄: ジャケット・自己ベスト・エディタ/譜面情報を上から順に積む（重ならない。高さが足りなければジャケットを小さく） */
-.home-diff .hdf-left { position: absolute; left: calc(12px + var(--safe-l)); top: calc(10px + var(--safe-t)); bottom: calc(64px + var(--safe-b)); width: clamp(120px, 17vw, 160px); display: flex; flex-direction: column; gap: 12px; }
-.home-diff .hdf-left .hdf-jk { position: relative; left: auto; top: auto; flex: 0 1 clamp(120px, 17vw, 160px); width: auto; height: auto; min-height: 40px; max-width: 100%; aspect-ratio: 1; align-self: flex-start; }
-.home-diff .hdf-left .hdf-info { position: static; top: auto; left: auto; width: auto; flex: none; }
-.home .home-diff .hdf-left .hdf-acts { position: static; width: auto; margin-top: auto; flex: none; }
-@media (max-width: 640px) { .home-diff .hdf-left { display: none; } }
-/* 左の欄を詰める（ジャケットを小さくしなくても収まるように）。下の端は難易度えらびの枠（外側の 3px の縁）にそろえる */
-.home-diff .hdf-left { bottom: calc(61px + var(--safe-b)); gap: 8px; }
-.home-diff .hdf-left .hdf-info { gap: 1px; padding: 6px 9px 7px; }
-.home-diff .hdf-left .hdf-st { gap: 1px; padding-bottom: 4px; margin-bottom: 3px; }
-.home-diff .hdf-left .hdf-st b { font-size: 16px; }
-.home-diff .hdf-left .hdf-best { font-size: 20px; }
-.home .home-diff .hdf-left .hdf-acts button { height: 50px; padding: 4px 2px; gap: 2px; }
-.home .home-diff .hdf-left .hdf-acts svg { width: 20px; height: 20px; }
+
 /* 風船の打数（長押しで出る吹き出し） */
 .hits-pop { position: absolute; z-index: 40; display: flex; align-items: center; gap: 6px; padding: 6px; background: #1d2023; box-shadow: 0 0 0 2px var(--accent), 0 8px 24px rgba(0, 0, 0, 0.55); }
 .hits-pop::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -9px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--accent); }
@@ -2912,12 +2771,6 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
 body:has(#home:not(.hidden)):not(:has(#homeDiff.on)) .toast { top: auto; bottom: calc(14px + var(--safe-b)); transform: translateX(-50%) translateY(8px); }
 body:has(#home:not(.hidden)):not(:has(#homeDiff.on)) .toast.show { transform: translateX(-50%) translateY(0); }
 
-/* ---------- 難易度えらび: 小さい操作を 44 に。選ぶ前の「はじめる」も形を見せる ---------- */
-.hdf-opt button { width: 44px; height: 44px; font-size: 20px; }
-.home .hdf-auto { height: 44px; padding: 0 14px; }
-.home .hdf-go { height: 48px; }
-.home .hdf-card .hdf-uraok { width: 30px; height: 30px; padding: 5px; background: rgba(0, 0, 0, 0.45); }
-.home .hdf-go:disabled { background: transparent; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45); color: rgba(255, 255, 255, 0.55); }
 /* 幅の狭いエディタ（小さい iPhone）: 音符のボタンを少し細くして、命令のボタンのラベルが収まるように */
 @container (max-width: 660px) {
   .tools { padding: 6px 4px; gap: 8px; }
@@ -3000,14 +2853,10 @@ body:has(#home:not(.hidden)):not(:has(#homeDiff.on)) .toast.show { transform: tr
 
 /* ---------- いつものスキン: パネルとボタンの上端に光の線、下に影（少し浮かせる） ---------- */
 body.at .home-navb button,
-body.at .hdf-acts button,
-body.at .hdf-opt button,
-body.at .hdf-auto,
-body.at .hdf-side button,
 body.at .res-side .buttons button { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 3px 8px rgba(0, 0, 0, 0.45); }
 body.at .home .hr.hfb:not(.hfb-add):not(.on) { background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 50%), linear-gradient(90deg, var(--fc) 0 6px, #2c3238 6px); box-shadow: inset 0 -3px 0 var(--fc), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.45); }
 body.at .home .hr.in.on { box-shadow: 0 5px 14px rgba(0, 0, 0, 0.6), inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
-body.at .hdf-box { box-shadow: 0 0 0 3px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 18px 40px rgba(0, 0, 0, 0.6); }
+
 body.at .res-card { box-shadow: 0 0 0 3px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 10px 18px rgba(0, 0, 0, 0.5); }
 body.at .cst { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.4); }
 /* スライダーの −／＋ */

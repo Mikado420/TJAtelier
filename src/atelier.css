@@ -41,7 +41,6 @@ body.at.at-dark {
 /* 角切りの枠（形H）: 外側を縁の色（--st）で塗り、::before で中（--fl）を塗る（斜めの辺にも縁が付く） */
 body.at .at-sq, body.at .at-card, body.at .at-btns button,
 body.at #home .cst, body.at #home .home-mh button, body.at #home .hr,
-body.at #homeDiff .hdf-box, body.at #homeDiff .hdf-card, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button,
 body.at #result .res-card, body.at #result button, body.at #result .res-rec, body.at #result .res-tim, body.at #playPause, body.at #pauseMenu button {
   --k: 8px; --sw: calc(2px * var(--at-ew));
   position: relative; isolation: isolate;
@@ -50,7 +49,6 @@ body.at #result .res-card, body.at #result button, body.at #result .res-rec, bod
 }
 body.at .at-sq::before, body.at .at-card::before, body.at .at-btns button::before,
 body.at #home .cst::before, body.at #home .home-mh button::before, body.at #home .hr::before,
-body.at #homeDiff .hdf-box::before, body.at #homeDiff .hdf-card::before, body.at #homeDiff .hdf-side button::before, body.at #homeDiff .hdf-foot button::before, body.at #homeDiff .hdf-acts button::before,
 body.at #result .res-card::before, body.at #result button::before, body.at #result .res-rec::before, body.at #result .res-tim::before, body.at #playPause::before, body.at #pauseMenu button::before {
   --k2: calc(var(--k) - var(--sw) * 0.4142);
   content: ''; display: block !important; position: absolute; inset: var(--sw); width: auto !important; height: auto !important; margin: 0; z-index: -1; transform: none; opacity: 1;
@@ -58,13 +56,12 @@ body.at #result .res-card::before, body.at #result button::before, body.at #resu
   background: var(--fl, #0e1a1d);
 }
 /* ふつうの板・ボタン（白。ダークは黒）と、決定・選んでいる所（水色） */
-body.at .at-sq, body.at .at-btns button, body.at #home .home-mh button, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button:not(.hdf-go), body.at #homeDiff .hdf-acts button, body.at #result button:not(.primary), body.at #pauseMenu button:not(.primary), body.at #playPause,
-body.at .at-card:not(.big), body.at #home .hr:not(.on), body.at #homeDiff .hdf-card:not(.on) { --fl: var(--ac-card); --st: var(--ac-edge); color: var(--ac-ink) !important; }
-body.at #home .cst, body.at #homeDiff .hdf-box, body.at #result .res-rec, body.at #result .res-tim, body.at #result .res-card { --fl: var(--ac-panel); --st: var(--ac-edge); color: var(--ac-ink); }
-body.at .at-card.big, body.at #home .hr.on, body.at #homeDiff .hdf-foot .hdf-go, body.at #result button.primary, body.at #pauseMenu button.primary { --fl: var(--ac-accent); --st: var(--ac-edge); color: #fff !important; }
+body.at .at-sq, body.at .at-btns button, body.at #home .home-mh button, body.at #result button:not(.primary), body.at #pauseMenu button:not(.primary), body.at #playPause,
+body.at .at-card:not(.big), body.at #home .hr:not(.on){ --fl: var(--ac-card); --st: var(--ac-edge); color: var(--ac-ink) !important; }
+body.at #home .cst, body.at #result .res-rec, body.at #result .res-tim, body.at #result .res-card { --fl: var(--ac-panel); --st: var(--ac-edge); color: var(--ac-ink); }
+body.at .at-card.big, body.at #home .hr.on, body.at #result button.primary, body.at #pauseMenu button.primary { --fl: var(--ac-accent); --st: var(--ac-edge); color: #fff !important; }
 /* すりガラス: 板の後ろの背景をぼかす */
 body.at .at-sq, body.at .at-card, body.at .at-btns button, body.at #home .cst, body.at #home .home-mh button, body.at #home .hr,
-body.at #homeDiff .hdf-box, body.at #homeDiff .hdf-card, body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button,
 body.at #result .res-card, body.at #result button, body.at #result .res-rec, body.at #result .res-tim { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 /* 英数字は ACS。Makinas はアトリエでは字の形を太らせた版になる（main.ts の useMakinas） */
 body.at #home, body.at #result { font-family: var(--at-font); }
@@ -73,7 +70,7 @@ body.at #home, body.at #result, body.at #homeDiff, body.at #pauseMenu { --fd: va
 body.at { font-synthesis: none; }
 body.at #home input { -webkit-text-stroke: 0; }
 /* 背景の上にじかに出る字: 白い字＋黒い縁＋黒い影（ライト・ダーク共通） */
-body.at #home .home-mh #homePath, body.at #home .home-mh #homePath *, body.at #home .home-mh #homeCount, body.at .at-crowns b, body.at #homeDiff span.hdf-opt {
+body.at #home .home-mh #homePath, body.at #home .home-mh #homePath *, body.at #home .home-mh #homeCount, body.at .at-crowns b{
   color: #fff !important; -webkit-text-stroke: 3px #0a0d0f; paint-order: stroke fill;
   text-shadow: 0 2px 3px rgba(10, 13, 15, 0.55), 0 0 5px rgba(10, 13, 15, 0.55);
 }
@@ -145,38 +142,165 @@ body.at #home .hr.on .hc b { color: #fff; font-weight: 400; }
 /* 1 曲ずつ送る: 指で一覧を流さない（home.ts の bindStepScroll） */
 body.at #home .home-list:not(.picking) { overflow-y: hidden; touch-action: none; }
 
-/* ---------- 難易度えらび ---------- */
-body.at #homeDiff { background: rgba(3,8,9,0.55); font-family: var(--at-font); }
-body.at #homeDiff .hdf-box { --k: 10px; background: none; box-shadow: none; border-radius: 0; overflow: visible; position: absolute; left: calc(13% + var(--safe-l)); right: calc(6% + var(--safe-r)); width: auto; max-width: none; }
-body.at #homeDiff .hdf-head { background: linear-gradient(#239dbd, #16728a); border-radius: 0; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px); }
-body.at #homeDiff .hdf-head b { font-weight: 400; }
-body.at #homeDiff .hdf-card { --k: 10px; background: none; border-radius: 0; box-shadow: none; opacity: 1; }
-body.at #homeDiff .hdf-card.none { opacity: 0.45; }
-/* 選んだ難易度のカード: 暗い色へ沈めず、明るい色 → 難易度の色 → 少し暗い色にする */
-body.at #homeDiff .hdf-card[data-dcourse="Easy"] { --cv: #ff6b3d; }
-body.at #homeDiff .hdf-card[data-dcourse="Normal"] { --cv: #86cf2c; }
-body.at #homeDiff .hdf-card[data-dcourse="Hard"] { --cv: #12b5a6; }
-body.at #homeDiff .hdf-card[data-dcourse="Oni"] { --cv: #ec2f8c; }
-body.at #homeDiff .hdf-card[data-dcourse="Edit"] { --cv: #8b4ff2; }
-body.at #homeDiff .hdf-card.on { --fl: linear-gradient(170deg, color-mix(in srgb, var(--cv, var(--cc)) 62%, #fff) 0%, var(--cv, var(--cc)) 42%, color-mix(in srgb, var(--cv, var(--cc)) 80%, #000) 100%); --st: var(--at-hi); --sw: 3px; color: #fff !important; transform: translateY(-4px); }
-body.at #homeDiff .hdf-card span, body.at #homeDiff .hdf-card b { font-weight: 400; }
-body.at #homeDiff .hdf-card:not(.on) span, body.at #homeDiff .hdf-card:not(.on) b, body.at #homeDiff .hdf-card:not(.on) i { color: var(--ac-ink); }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [fill="#fff"] { fill: #0a0d0f; }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [fill="rgba(255,255,255,0.3)"] { fill: rgba(10, 13, 15, 0.22); }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) svg [stroke="#fff"] { stroke: #0a0d0f; }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i { background: rgba(10, 13, 15, 0.16); }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i.on { background: #0a0d0f; }
-body.at:not(.at-dark) #homeDiff .hdf-card:not(.on) .hdf-meter i.red { background: #ff3b3b; }
-body.at #homeDiff .hdf-side button, body.at #homeDiff .hdf-foot button, body.at #homeDiff .hdf-acts button { --k: 10px; background: none; border-radius: 0; box-shadow: none; }
-body.at #homeDiff .hdf-side button svg, body.at #homeDiff .hdf-acts button svg, body.at #homeDiff .hdf-foot button svg { stroke: currentColor; color: var(--ac-ink); }
-body.at #homeDiff .hdf-foot .hdf-go { font-weight: 400; flex: 1; max-width: 300px; height: 44px; font-size: 17px; }
-body.at #homeDiff .hdf-left { display: none; }
-body.at #homeDiff .hdf-side button svg { width: 22px; height: 22px; margin: auto; }
-body.at #homeDiff .hdf-side .hdf-narrow { display: flex; }
-body.at #homeDiff .hdf-foot { justify-content: flex-end; padding-left: 16%; }
-body.at #homeDiff .hdf-foot, body.at #homeDiff .hdf-foot span, body.at #homeDiff .hdf-opt { color: var(--ac-ink); }
-body.at #homeDiff .hdf-opt button { width: 32px; height: 32px; }
-body.at #homeDiff span.hdf-opt button { -webkit-text-stroke: 0; text-shadow: none; color: var(--ac-ink); }
+/* ---------- 難易度えらび（左に曲・右に難易度） ---------- */
+/* 左の列に曲（ジャケット・BPM と長さ・曲名・自己ベスト）、右の列に難易度の帯 4 本と下の操作 */
+body.at #homeDiff {
+  display: grid; place-items: stretch; place-content: stretch; grid-template-columns: clamp(200px, 34%, 400px) minmax(0, 1fr); grid-template-rows: clamp(40px, 11vh, 60px) minmax(0, 1fr) auto;
+  gap: clamp(8px, 2.2vh, 14px) clamp(12px, 2vw, 18px);
+  padding: calc(10px + var(--safe-t)) max(calc(14px + var(--safe-r)), calc((100vw - 1280px) / 2)) calc(12px + var(--safe-b)) max(calc(14px + var(--safe-l)), calc((100vw - 1280px) / 2));
+  background: rgba(3, 8, 9, 0.55); font-family: var(--at-font); color: var(--ac-ink);
+}
+body.at #homeDiff.hidden { display: none; }
+body.at #homeDiff button { font: inherit; color: inherit; }
+/* 角切りの枠: 外側を縁の色（--st）で塗り、::before で中（--fl）を塗る */
+body.at #homeDiff :where(.dfb-back, .dfb-song, .dfb-row, .dfb-foot, .dfb-pop, .dfb-acts button, .dfb-hs button, .dfb-row2 button, .dfb-go, .dfb-rnd button) {
+  --k: 8px; --sw: calc(2px * var(--at-ew)); --st: var(--ac-edge); --fl: var(--ac-row2);
+  position: relative; isolation: isolate; border: 0; border-radius: 0; box-shadow: none; outline: 0; background: var(--st);
+  clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
+}
+body.at #homeDiff :where(.dfb-back, .dfb-song, .dfb-row, .dfb-foot, .dfb-pop, .dfb-acts button, .dfb-hs button, .dfb-row2 button, .dfb-go, .dfb-rnd button)::before {
+  --k2: calc(var(--k) - var(--sw) * 0.4142);
+  content: ''; position: absolute; inset: var(--sw); z-index: -1; background: var(--fl);
+  clip-path: polygon(var(--k2) 0, calc(100% - var(--k2)) 0, 100% var(--k2), 100% calc(100% - var(--k2)), calc(100% - var(--k2)) 100%, var(--k2) 100%, 0 calc(100% - var(--k2)), 0 var(--k2));
+}
+body.at #homeDiff :where(.dfb-back, .dfb-song, .dfb-row, .dfb-foot) { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+body.at #homeDiff :is(.dfb-song, .dfb-foot) { --k: 10px; --fl: var(--ac-panel); }
+body.at #homeDiff svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 上: 戻る・見出し */
+body.at #homeDiff .dfb-back { --fl: var(--ac-card); grid-area: 1 / 1; justify-self: start; width: clamp(44px, 12vh, 60px); height: 100%; display: grid; place-items: center; }
+body.at #homeDiff .dfb-back svg { width: 22px; height: 22px; }
+body.at #homeDiff .dfb-ttl {
+  grid-area: 1 / 2; align-self: center; margin: 0; font-size: clamp(18px, 5.6vh, 28px); font-weight: 400; color: #fff;
+  -webkit-text-stroke: 4px #0a0d0f; paint-order: stroke fill; text-shadow: 0 2px 3px rgba(10, 13, 15, 0.55), 0 0 5px rgba(10, 13, 15, 0.55);
+}
+
+/* 左: 曲 */
+body.at #homeDiff .dfb-song { grid-area: 2 / 1 / 4 / 2; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 2vh, 12px); padding: clamp(10px, 3vh, 16px); overflow: hidden; }
+body.at #homeDiff .dfb-top { display: flex; gap: 12px; min-height: 0; }
+body.at #homeDiff .dfb-jk {
+  flex: 0 0 auto; width: min(48%, 26vh + 40px); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden;
+  background: linear-gradient(135deg, #45c3e6, #1f6f8f 60%, #12303d); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+}
+body.at #homeDiff .dfb-jk img { width: 100%; height: 100%; object-fit: cover; display: block; }
+body.at #homeDiff .dfb-jk .jk-none { width: 40%; height: 40%; stroke: rgba(255, 255, 255, 0.7); }
+body.at #homeDiff .dfb-st { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: clamp(2px, 1vh, 6px); }
+body.at #homeDiff .dfb-st > span:not(.dfb-acts) { display: flex; flex-direction: column; min-width: 0; }
+body.at #homeDiff .dfb-st small, body.at #homeDiff .dfb-best small { font-size: 10px; color: var(--ac-sub); letter-spacing: 0.05em; }
+body.at #homeDiff .dfb-st b { display: block; font-weight: 400; font-size: clamp(14px, 4.4vh, 20px); line-height: 1.1; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+body.at #homeDiff .dfb-acts { display: flex; gap: 6px; margin-top: auto; }
+body.at #homeDiff .dfb-acts button { --k: 6px; flex: 1; max-width: 52px; height: clamp(32px, 9.5vh, 44px); display: grid; place-items: center; padding: 0; }
+body.at #homeDiff .dfb-acts svg { width: 20px; height: 20px; }
+body.at #homeDiff .dfb-name { display: flex; flex-direction: column; min-width: 0; }
+body.at #homeDiff .dfb-name b { font-weight: 400; font-size: clamp(17px, 5.6vh, 28px); line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+body.at #homeDiff .dfb-name small { font-size: 11px; color: var(--ac-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.at #homeDiff .dfb-best {
+  margin-top: auto; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px; padding: clamp(8px, 2.4vh, 12px) 12px;
+  background: var(--ac-row2); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+}
+body.at #homeDiff .dfb-best.empty { visibility: hidden; }
+body.at #homeDiff .dfb-chip { justify-self: start; padding: 2px 8px; background: var(--cc); color: #fff; font-size: 12px; white-space: nowrap; clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
+body.at #homeDiff .dfb-best > b { grid-column: 1 / -1; font-weight: 400; font-size: clamp(22px, 7vh, 34px); line-height: 1; font-variant-numeric: tabular-nums; }
+body.at #homeDiff .dfb-best > .crn { grid-area: 1 / 2; justify-self: end; }
+
+/* 右: 難易度の帯。選んでいない帯は少し右に下げ、選んだ帯は難易度の色にする */
+body.at #homeDiff .dfb-list { grid-area: 2 / 2; position: relative; container-type: inline-size; min-height: 0; display: flex; flex-direction: column; gap: clamp(5px, 1.6vh, 10px); }
+body.at #homeDiff .dfb-row {
+  flex: 1; min-height: 0; margin-left: 14px; padding: 0 clamp(10px, 2vw, 18px) 0 0;
+  --nm: clamp(13px, 4.4vh, 19px); --lv: clamp(17px, 5.8vh, 26px);
+  display: grid; grid-template-columns: 12px clamp(26px, 8vh, 40px) calc(var(--nm) * 5.3) calc(var(--lv) * 2.5) auto minmax(0, 1fr) auto; align-items: center; column-gap: clamp(6px, 1.2vw, 12px);
+  --fl: linear-gradient(90deg, var(--cc) 0 7px, color-mix(in srgb, var(--ac-row1) 90%, transparent) 7px); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  text-align: left; transition: margin-left 0.18s, transform 0.18s;
+}
+body.at #homeDiff .dfb-row[data-dcourse="Easy"] { --cv: #ff6b3d; }
+body.at #homeDiff .dfb-row[data-dcourse="Normal"] { --cv: #86cf2c; }
+body.at #homeDiff .dfb-row[data-dcourse="Hard"] { --cv: #12b5a6; }
+body.at #homeDiff .dfb-row[data-dcourse="Oni"] { --cv: #ec2f8c; }
+body.at #homeDiff .dfb-row[data-dcourse="Edit"] { --cv: #8b4ff2; }
+body.at #homeDiff .dfb-row.on {
+  margin-left: 0; --sw: 3px; --st: var(--at-hi); color: #fff;
+  --fl: linear-gradient(100deg, color-mix(in srgb, var(--cv, var(--cc)) 62%, #fff) 0%, var(--cv, var(--cc)) 40%, color-mix(in srgb, var(--cv, var(--cc)) 80%, #000) 100%);
+}
+body.at #homeDiff .dfb-row.none { cursor: default; }
+body.at #homeDiff .dfb-row.none > * { opacity: 0.3; }
+body.at #homeDiff .dfb-ic { grid-column: 2; width: 100%; aspect-ratio: 1; stroke: none; fill: var(--cc); }
+body.at #homeDiff .dfb-ic rect:not(.on) { fill: currentColor; opacity: 0.22; }
+body.at #homeDiff .dfb-row.on .dfb-ic { fill: #fff; }
+body.at #homeDiff .dfb-row.ura:not(.on) .dfb-ic { fill: none; stroke: var(--cc); stroke-width: 3; }
+body.at #homeDiff .dfb-nm { font-size: var(--nm); white-space: nowrap; }
+body.at #homeDiff .dfb-lv { font-weight: 400; font-size: var(--lv); white-space: nowrap; }
+body.at #homeDiff .dfb-meter { display: flex; gap: 2px; font-style: normal; }
+body.at #homeDiff .dfb-meter i { width: clamp(4px, 0.7vw, 7px); height: clamp(8px, 2.6vh, 12px); background: currentColor; opacity: 0.16; }
+body.at #homeDiff .dfb-meter i.on { opacity: 1; }
+body.at #homeDiff .dfb-meter i.red { opacity: 1; background: #ff3b3b; }
+body.at #homeDiff .dfb-uraok { grid-column: 6; justify-self: start; width: 26px; height: 26px; padding: 4px; margin-left: 4px; background: rgba(10, 13, 15, 0.35); stroke: #fff; stroke-width: 2.6; }
+body.at #homeDiff .dfb-rec { grid-column: 7; display: flex; align-items: center; gap: 8px; }
+body.at #homeDiff .dfb-rec b { font-weight: 400; font-size: clamp(12px, 3.6vh, 16px); font-variant-numeric: tabular-nums; min-width: 6.2em; text-align: right; }
+@container (max-width: 520px) {
+  body.at #homeDiff .dfb-row { --nm: 13px; margin-left: 10px; grid-template-columns: 10px clamp(22px, 7vh, 32px) calc(var(--nm) * 5.3) calc(var(--lv) * 2.5) auto minmax(0, 1fr) auto; column-gap: 6px; padding-right: 10px; }
+  body.at #homeDiff .dfb-row.on { margin-left: 0; }
+  body.at #homeDiff .dfb-meter i { width: 4px; }
+  body.at #homeDiff .dfb-rec b { min-width: 0; font-size: 12px; }
+}
+body.at #homeDiff .dfb-flash { grid-area: 2 / 2; pointer-events: none; opacity: 0; background: #8b4ff2; }
+body.at #homeDiff .dfb-flash.go { animation: dfb-flash 0.5s ease-out; }
+@keyframes dfb-flash { from { opacity: 0.4; } to { opacity: 0; } }
+
+/* 右下: ハイスピード・オート・オプションと、はじめる */
+body.at #homeDiff .dfb-foot { grid-area: 3 / 2; display: flex; align-items: center; gap: 10px; padding: clamp(8px, 2.2vh, 12px) 10px; }
+body.at #homeDiff .dfb-opts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.8vh, 10px); }
+body.at #homeDiff .dfb-hs, body.at #homeDiff .dfb-row2 { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+body.at #homeDiff .dfb-hs small { font-size: 12px; margin-right: 2px; }
+body.at #homeDiff .dfb-hs button, body.at #homeDiff .dfb-row2 button { flex: none; }
+body.at #homeDiff .dfb-hs button { --k: 6px; width: clamp(30px, 9vh, 40px); height: clamp(28px, 8.4vh, 36px); padding: 0; font-size: 18px; line-height: 1; }
+body.at #homeDiff .dfb-hs b { font-weight: 400; font-size: 16px; min-width: 2.8em; text-align: center; font-variant-numeric: tabular-nums; }
+body.at #homeDiff .dfb-row2 button { --k: 6px; height: clamp(28px, 8.4vh, 36px); padding: 0 10px; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+body.at #homeDiff .dfb-mods svg { width: 18px; height: 18px; }
+body.at #homeDiff .dfb-mods.on { --fl: var(--ac-accent); color: #fff; }
+body.at #homeDiff .dfb-sw i { position: relative; width: 32px; height: 17px; border-radius: 9px; background: rgba(10, 13, 15, 0.2); transition: background 0.15s; }
+body.at.at-dark #homeDiff .dfb-sw i { background: rgba(255, 255, 255, 0.2); }
+body.at #homeDiff .dfb-sw i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+body.at #homeDiff .dfb-sw.on i { background: #1f97bd; }
+body.at #homeDiff .dfb-sw.on i::after { left: 17px; }
+body.at #homeDiff .dfb-go { --k: 10px; --fl: var(--ac-accent); flex: 0 0 clamp(104px, 30%, 240px); align-self: stretch; min-height: 48px; color: #fff; font-size: clamp(18px, 6vh, 26px); }
+body.at #homeDiff .dfb-go:disabled { --fl: var(--ac-row2); color: var(--ac-sub); }
+
+/* 演奏オプションの板（黒いすりガラス）。オプションのボタンで開く */
+body.at #homeDiff .dfb-pop {
+  --k: 10px; --st: rgba(255, 255, 255, 0.2); --fl: rgba(8, 11, 13, 0.86); grid-area: 2 / 2; z-index: 2; align-self: end; justify-self: start; margin-left: 14px;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px; color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.15s, transform 0.15s;
+}
+body.at #homeDiff.mods .dfb-pop { opacity: 1; transform: none; pointer-events: auto; }
+body.at #homeDiff .dfb-pop .dfb-sw { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0; background: none; border: 0; font-size: 14px; }
+body.at #homeDiff .dfb-pop .dfb-sw i { background: rgba(255, 255, 255, 0.2); }
+body.at #homeDiff .dfb-pop .dfb-sw.on i { background: #1f97bd; }
+body.at #homeDiff .dfb-rnd { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+body.at #homeDiff .dfb-rnd small { font-size: 14px; margin-right: 8px; }
+body.at #homeDiff .dfb-rnd button { --k: 6px; --st: rgba(255, 255, 255, 0.2); --fl: rgba(255, 255, 255, 0.08); height: 32px; padding: 0 10px; font-size: 12px; }
+body.at #homeDiff .dfb-rnd button.on { --fl: var(--ac-accent); }
+
+/* 開いたときだけ、帯を右から順に入れる。おにの帯をめくって裏おにと入れ替える */
+#homeDiff.rise .dfb-row { animation: dfb-rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+#homeDiff.rise .dfb-row:nth-child(2) { animation-delay: 0.05s; }
+#homeDiff.rise .dfb-row:nth-child(3) { animation-delay: 0.1s; }
+#homeDiff.rise .dfb-row:nth-child(4) { animation-delay: 0.15s; }
+@keyframes dfb-rise { from { transform: translateX(60px); opacity: 0; } }
+#homeDiff .dfb-row.fout { transform: rotateX(90deg); transition: transform 0.18s ease-in; }
+#homeDiff .dfb-row.fin { animation: dfb-flip 0.22s ease-out; }
+@keyframes dfb-flip { from { transform: rotateX(-90deg); } }
+#homeDiff .dfb-row.on .dfb-meter i.on, #homeDiff .dfb-row.on .dfb-meter i.red { animation: dfb-st 0.2s steps(1) backwards; }
+#homeDiff .dfb-row.on .dfb-meter i:nth-child(2) { animation-delay: 0.04s; }
+#homeDiff .dfb-row.on .dfb-meter i:nth-child(3) { animation-delay: 0.08s; }
+#homeDiff .dfb-row.on .dfb-meter i:nth-child(4) { animation-delay: 0.12s; }
+#homeDiff .dfb-row.on .dfb-meter i:nth-child(5) { animation-delay: 0.16s; }
+#homeDiff .dfb-row.on .dfb-meter i:nth-child(6) { animation-delay: 0.2s; }
+#homeDiff .dfb-row.on .dfb-meter i:nth-child(7) { animation-delay: 0.24s; }
+#homeDiff .dfb-row.on .dfb-meter i:nth-child(8) { animation-delay: 0.28s; }
+#homeDiff .dfb-row.on .dfb-meter i:nth-child(9) { animation-delay: 0.32s; }
+#homeDiff .dfb-row.on .dfb-meter i:nth-child(10) { animation-delay: 0.36s; }
+@keyframes dfb-st { 0%, 100% { opacity: 0.16; } }
+@media (prefers-reduced-motion: reduce) { #homeDiff.rise .dfb-row, #homeDiff .dfb-row.on .dfb-meter i { animation: none !important; } }
 
 /* ---------- リザルト ---------- */
 /* 1280×720 の点で置く（--u = 1 点の大きさ）。曲名は上の帯・左に結果のカード（上から ゲージ・スコアと判定の数・記録）・右下にタイミングとボタン */
