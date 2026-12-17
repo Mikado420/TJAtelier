@@ -1636,8 +1636,17 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 /* ---------- 曲を始めるときの幕（案 A ひし形）: 暗いテック背景にひし形の輪、左にジャケット、右に曲の情報。始まるときは水色のひし形が覆い、ひし形の穴からプレイへ ---------- */
 .curtain { position: fixed; inset: 0; z-index: 80; pointer-events: auto; overflow: hidden; color: #fff; font-family: var(--at-font, var(--ff)); --u: calc(min(var(--vw, 100vw), var(--vh, 100vh)) / 390); }
 .cu-scene { position: absolute; inset: 0; }
-.cu-dim { position: absolute; inset: 0; background: linear-gradient(rgba(6, 9, 11, 0.55), rgba(6, 9, 11, 0.55)), #06090b var(--cu-bg) center / cover no-repeat; opacity: 0; transition: opacity 0.3s; }
+.cu-dim { position: absolute; inset: 0; background: #e3e9ec var(--cu-bg) center / cover no-repeat; opacity: 0; transition: opacity 0.3s; }
 .curtain.in .cu-dim { opacity: 1; }
+body.at-dark .cu-dim { background: linear-gradient(rgba(6, 9, 11, 0.55), rgba(6, 9, 11, 0.55)), #06090b var(--cu-bg) center / cover no-repeat; }
+.cu-band { position: absolute; left: 0; right: 0; top: 50%; height: calc(var(--bh) * var(--u)); margin-top: calc(var(--bh) * -0.5 * var(--u)); background: #0a0d0f; transform: scaleX(0); --bh: 236; }
+.cu-band::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px calc(14 * var(--u))); }
+.cu-band i { position: absolute; left: 0; right: 0; height: calc(3 * var(--u)); background: #45c3e6; transform: scaleX(0); }
+.cu-band i:first-child { top: calc(-3 * var(--u)); }
+.cu-band i:last-child { bottom: calc(-3 * var(--u)); }
+.curtain.in .cu-band, .curtain.in .cu-band i { animation: cu-x 0.4s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.curtain.in .cu-band i { animation-delay: 0.16s; }
+@keyframes cu-x { from { transform: scaleX(0); } to { transform: none; } }
 .cu-ring { position: absolute; left: 50%; top: 50%; width: calc(120 * var(--u)); height: calc(120 * var(--u)); margin: calc(-60 * var(--u)); border: 3px solid #45c3e6; opacity: 0; transform: rotate(45deg) scale(0.2); }
 .cu-ring.r2 { border-width: 2px; }
 .curtain.in .cu-ring { animation: cu-ring 0.7s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -1649,17 +1658,17 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
   --k: calc(14 * var(--u)); clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
   opacity: 0; transform: translate(calc(-25 * var(--u)), calc(-60 * var(--u))) scale(0.45);
 }
-.curtain.in .cu-jk { animation: cu-jk 0.65s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
-@keyframes cu-jk { 0% { opacity: 0; transform: translate(calc(-25 * var(--u)), calc(-60 * var(--u))) scale(0.45); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+.curtain.in .cu-jk { animation: cu-jk 0.6s 0.25s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+@keyframes cu-jk { 0% { opacity: 0; transform: scale(0.45) rotate(-8deg); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 .cu-jk img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cu-jk .jk-none { width: 40%; height: 40%; stroke: rgba(255, 255, 255, 0.7); }
 .cu-info { position: absolute; left: calc(50% - 66 * var(--u)); right: calc(50% - 312 * var(--u)); top: calc(50% - 91 * var(--u)); display: flex; flex-direction: column; align-items: flex-start; gap: calc(8 * var(--u)); min-width: 0; }
 .cu-info > * { max-width: 100%; opacity: 0; transform: translateX(calc(40 * var(--u))); }
 .curtain.in .cu-info > * { animation: cu-sl 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.curtain.in .cu-info > :nth-child(1) { animation-delay: 0.25s; }
-.curtain.in .cu-info > :nth-child(2) { animation-delay: 0.32s; }
-.curtain.in .cu-info > :nth-child(3) { animation-delay: 0.39s; }
-.curtain.in .cu-info > :nth-child(4) { animation-delay: 0.46s; }
+.curtain.in .cu-info > :nth-child(1) { animation-delay: 0.4s; }
+.curtain.in .cu-info > :nth-child(2) { animation-delay: 0.47s; }
+.curtain.in .cu-info > :nth-child(3) { animation-delay: 0.54s; }
+.curtain.in .cu-info > :nth-child(4) { animation-delay: 0.61s; }
 @keyframes cu-sl { from { opacity: 0; transform: translateX(calc(40 * var(--u))); } to { opacity: 1; transform: none; } }
 .cu-course { display: inline-flex; align-items: center; height: calc(22 * var(--u)); padding: 0 calc(10 * var(--u)); font-size: calc(13 * var(--u)); background: var(--cc); }
 .cu-title { font-size: calc(34 * var(--u)); font-weight: 400; line-height: 1.1; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

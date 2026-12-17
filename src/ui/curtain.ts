@@ -1,5 +1,6 @@
 /**
- * 曲を始めるときの幕（案 A ひし形）: 暗いテック背景に、ひし形の輪が 2 つ広がり、左に角切りのジャケット、右に難易度・曲名・数字。
+ * 曲を始めるときの幕（案 A ひし形）: テック背景（ライト／ダーク）に、ひし形の輪が 2 つ広がると同時に、起動のロゴと同じ黒い帯が真ん中から横に伸びる。
+ * 帯の上の左に角切りのジャケット（くるっと大きくなって出る）、右に難易度・曲名・数字。
  * 下の水色の線が、曲名を見せている間に伸びる。
  * プレイが始まるときは、水色のひし形が広がって画面を覆い、真ん中のひし形の穴が広がってプレイ画面が見える（起動のロゴと同じ動き）
  */
@@ -35,8 +36,8 @@ export async function closeCurtain(info: CurtainInfo) {
   const c = document.createElement('div');
   c.className = 'curtain';
   const cs = info.course;
-  c.style.setProperty('--cu-bg', `url("${new URL('skins/atelier/bg-dark.webp', document.baseURI).href}")`);
-  c.innerHTML = `<div class="cu-scene"><i class="cu-dim"></i><i class="cu-ring"></i><i class="cu-ring r2"></i>
+  c.style.setProperty('--cu-bg', `url("${new URL(`skins/atelier/${document.body.classList.contains('at-dark') ? 'bg-dark' : 'bg-light'}.webp`, document.baseURI).href}")`);
+  c.innerHTML = `<div class="cu-scene"><i class="cu-dim"></i><i class="cu-ring"></i><i class="cu-ring r2"></i><div class="cu-band"><i></i><i></i></div>
     <div class="cu-jk">${info.jacket ? `<img src="${esc(info.jacket)}" alt="">` : JACKET_NONE}</div>
     <div class="cu-info">
       ${cs ? `<span class="cu-course" style="--cc:${esc(cs.color)}">${esc(cs.label)} ★${cs.level}</span>` : ''}
