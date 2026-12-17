@@ -27,7 +27,7 @@
 - 色の変数は `src/atelier.css` の `--ac-*` にまとめてある
   - 主なもの: `--ac-card` `--ac-panel` `--ac-ink` `--ac-sub` `--ac-edge` `--ac-btn` `--ac-line` `--ac-lbl` `--ac-solid` `--ac-accent`
 - 字
-  - 数字と英字は ACSFONT00000001（作者の自作フォント）
+  - 数字と英字は ACSFONT00000001（作者の自作フォント）。「.」を詰めた版の `public/fonts/ACSFONT00000001-At.otf` を使う（「.」は点の左右に「:」と同じすき間だけ。`tools/font/acs_dot.py` で作る）
   - かなと漢字は Makinas。字の形を太らせた版の `public/fonts/Makinas-4-Flat-At.woff` を使う
   - 太さはすべての画面でこの太さにそろえる。`font-weight` で太らせたり（合成の太字）、別の太さを混ぜたりしない
 - 背景の上にじかに置く字は、白い字に黒い縁と黒い影を付ける

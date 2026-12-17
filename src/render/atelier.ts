@@ -168,7 +168,7 @@ function loadFonts() {
   try {
     // 字が読み込めたら、それまでの字で作ったまとめた絵を作り直す
     document.fonts.addEventListener('loadingdone', () => dropAtelierCaches());
-    const ff = new FontFace('Atelier ACS', `url(${new URL('fonts/ACSFONT00000001.otf', document.baseURI).href})`, { unicodeRange: 'U+2B,U+2D-3A,U+41-5A,U+61-7A' });
+    const ff = new FontFace('Atelier ACS', `url(${new URL('fonts/ACSFONT00000001-At.otf', document.baseURI).href})`, { unicodeRange: 'U+2B,U+2D-3A,U+41-5A,U+61-7A' });
     document.fonts.add(ff);
     void ff.load().then(() => dropAtelierCaches(), () => {});
     void document.fonts.load(`20px 'Makinas 4 Flat'`).then(() => dropAtelierCaches(), () => {});
