@@ -3513,7 +3513,7 @@ $('btnHome').addEventListener('click', async () => {
   await persist();
   await home.show(currentSongId);
 });
-// 16:9 の枠（左右の黒帯）: 曲えらび・結果・オンラインの画面のとき。エディタ・プレイ（自分で帯を描く）のときは外す
+// 16:9 の枠（左右の黒帯）: エディタ（とエディタの中の画面）のとき以外はいつも
 {
   const rootEl = $('root');
   const shown = (el: Element | null) => !!el && !el.classList.contains('hidden');
@@ -3521,7 +3521,9 @@ $('btnHome').addEventListener('click', async () => {
   const update = () => {
     const playing = shown($('play'));
     if (playing) document.body.classList.remove('pre-play');
-    const fr = !playing && (shown($('home')) || shown($('result')) || [...rootEl.querySelectorAll(':scope > .ol')].some(shown));
+    const sheetEl = $('sheet');
+    const fr = playing || shown($('home')) || shown($('result')) || !!rootEl.querySelector(':scope > .splash')
+      || (shown(sheetEl) && sheetEl.classList.contains('settings')) || [...rootEl.querySelectorAll(':scope > .ol')].some(shown);
     if (fr === on) return;
     on = fr;
     document.body.classList.toggle('fr169', fr);
@@ -3529,7 +3531,7 @@ $('btnHome').addEventListener('click', async () => {
     window.dispatchEvent(new Event('resize'));
   };
   const mo = new MutationObserver(update);
-  for (const id of ['home', 'play', 'result']) mo.observe($(id), { attributes: true, attributeFilter: ['class'] });
+  for (const id of ['home', 'play', 'result', 'sheet']) mo.observe($(id), { attributes: true, attributeFilter: ['class'] });
   const watchOl = () => { for (const el of rootEl.querySelectorAll(':scope > .ol')) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); };
   new MutationObserver(() => { watchOl(); update(); }).observe(rootEl, { childList: true });
   watchOl();
