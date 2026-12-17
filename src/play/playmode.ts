@@ -1616,7 +1616,9 @@ export class PlayMode {
     const sr = [500000, 600000, 700000, 800000, 900000, 950000, 1000000].filter((v) => s.score >= v).length;
     const srEl = R.querySelector<HTMLElement>('.res-srank')!;
     srEl.classList.toggle('hidden', sr === 0);
-    srEl.querySelector('b')!.textContent = ['', 'E', 'D', 'C', 'B', 'A', 'S', 'SS'][sr];
+    const srank = ['', 'E', 'D', 'C', 'B', 'A', 'S', 'X'][sr];
+    srEl.querySelector('b')!.textContent = srank;
+    srEl.dataset.r = srank;
     // ゲージ: プレイ中と同じく、クリアまでは青・クリアからは黄色（満タンは虹色）
     const gv = Math.max(0, Math.min(100, s.gauge));
     const gi = R.querySelector<HTMLElement>('.res-gauge i')!;
