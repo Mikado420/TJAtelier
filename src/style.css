@@ -1640,7 +1640,6 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .curtain.in .cu-dim { opacity: 1; }
 body.at-dark .cu-dim { background: linear-gradient(rgba(6, 9, 11, 0.55), rgba(6, 9, 11, 0.55)), #06090b var(--cu-bg) center / cover no-repeat; }
 .cu-band { position: absolute; left: 0; right: 0; top: 50%; height: calc(var(--bh) * var(--u)); margin-top: calc(var(--bh) * -0.5 * var(--u)); background: #0a0d0f; transform: scaleX(0); --bh: 236; }
-.cu-band::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px calc(14 * var(--u))); }
 .cu-band i { position: absolute; left: 0; right: 0; height: calc(3 * var(--u)); background: #45c3e6; transform: scaleX(0); }
 .cu-band i:first-child { top: calc(-3 * var(--u)); }
 .cu-band i:last-child { bottom: calc(-3 * var(--u)); }
@@ -1877,11 +1876,6 @@ body.at-dark .spl-base { background-color: #0c1316; --ink: #ffffff; }
 .spl-bg { position: absolute; inset: 0; background: url(skins/atelier/bg-light.webp) center / cover; opacity: 0; animation: splOn 0s 0.95s forwards; }
 body.at-dark .spl-bg { background-image: url(skins/atelier/bg-dark.webp); }
 @keyframes splOn { to { opacity: 1; } }
-.spl-st { position: absolute; top: 0; bottom: 0; width: calc(120 * var(--u)); background: repeating-linear-gradient(-60deg, var(--ac) 0 calc(10 * var(--u)), transparent calc(10 * var(--u)) calc(26 * var(--u))); opacity: 0; }
-.spl-st.l { left: calc(50% - 352 * var(--u)); animation: splStL 0.5s 1.05s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
-.spl-st.r { right: calc(50% - 352 * var(--u)); animation: splStR 0.5s 1.05s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
-@keyframes splStL { from { opacity: 0.75; transform: translateX(calc(-260 * var(--u))); } to { opacity: 0.75; transform: none; } }
-@keyframes splStR { from { opacity: 0.75; transform: translateX(calc(260 * var(--u))); } to { opacity: 0.75; transform: none; } }
 .spl-dm { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); transform: translate(-50%, -50%) rotate(45deg) scale(0); }
 .spl-dm.d1 { --s: 150; border: calc(3 * var(--u)) solid var(--ink); animation: splDm 0.55s 0.1s cubic-bezier(0.2, 1.4, 0.4, 1) forwards, splBurst 0.35s 0.85s ease-in forwards; }
 .spl-dm.d2 { --s: 190; border: calc(2 * var(--u)) solid var(--ac); animation: splDm 0.55s 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) forwards, splBurst 0.35s 0.88s ease-in forwards; }
@@ -1892,7 +1886,6 @@ body.at-dark .spl-bg { background-image: url(skins/atelier/bg-dark.webp); }
 .spl-pt.k { width: calc(8 * var(--u)); height: calc(8 * var(--u)); margin: calc(-4 * var(--u)); background: var(--ink); }
 @keyframes splFly { from { opacity: 1; transform: rotate(45deg); } to { opacity: 0; transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) rotate(45deg) scale(0.4); } }
 .spl-band { position: absolute; left: 0; right: 0; top: 50%; height: calc(154 * var(--u)); margin-top: calc(-77 * var(--u)); background: #0a0d0f; transform: scaleX(0); animation: splX 0.4s 0.95s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
-.spl-band::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px calc(14 * var(--u))); }
 .spl-band i { position: absolute; left: 0; right: 0; height: calc(3 * var(--u)); background: var(--ac); transform: scaleX(0); animation: splX 0.4s 1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
 .spl-band i:first-child { top: calc(-3 * var(--u)); }
 .spl-band i:last-child { bottom: calc(-3 * var(--u)); }
@@ -2537,8 +2530,8 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
 @keyframes res-sweep { from { background-position: 130% 0; } to { background-position: -30% 0; } }
 @media (prefers-reduced-motion: reduce) { .res-card, .res-card::after { animation: none !important; } }
 
-/* ---------- ジャケットが無いとき（案A）: 斜線の空き枠と音符 ---------- */
-.cu-jk { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 14px), #24282c; display: flex; align-items: center; justify-content: center; }
+/* ---------- ジャケットが無いとき: 無地の空き枠と音符 ---------- */
+.cu-jk { background: #24282c; display: flex; align-items: center; justify-content: center; }
 
 .cu-jk { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14); }
 .cu-jk::before, .cu-jk::after { display: none; }

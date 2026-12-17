@@ -93,7 +93,6 @@ body.at:not(.at-dark) .at-logo img { filter: drop-shadow(0 2px 3px rgba(10, 13, 
 .at-sq { width: 42px; height: 42px; padding: 10px !important; border-style: solid; border-width: 0; }
 .at-cards { grid-column: 1 / -1; display: grid; grid-template-columns: 1.9fr 1fr 1fr 1fr; gap: 12px; min-height: 0; }
 .at-card { position: relative; --k: 10px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 16px 18px 20px !important; text-align: left; overflow: hidden; }
-.at-card::after { content: ''; position: absolute; z-index: -1; inset: 6px; background: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.07) 0 2px, transparent 2px 14px); clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
 .at-card svg { position: absolute; left: 18px; top: 16px; width: 30px !important; height: 30px !important; color: var(--ac-icon); }
 .at-card b { position: relative; font-size: 22px; font-weight: 400; }
 .at-card b::after { content: ''; display: block; width: 100%; min-width: 120px; height: 3px; margin-top: 8px; background: var(--at-blue); }
@@ -496,7 +495,7 @@ body.at .bc .bc-jk { left: 1420px; top: 30px; width: 550px; height: 550px; }
 
 /* ---------- 曲えらびのフォルダの帯: フォルダの色のグラデーション＋光沢（字の色は --ft）。メニューは「…」から ---------- */
 body.at #home .hr.hfb:not(.hfb-add) { --fl: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 55%), linear-gradient(90deg, color-mix(in srgb, var(--fc) 88%, #fff), color-mix(in srgb, var(--fc) 82%, #000)) !important; }
-body.at #home .hr.hfb.on { --fl: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 55%), repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 14px), linear-gradient(90deg, color-mix(in srgb, var(--fc) 88%, #fff), color-mix(in srgb, var(--fc) 82%, #000)) !important; --st: #fff !important; --sw: 2.5px !important; }
+body.at #home .hr.hfb.on { --fl: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 55%), linear-gradient(90deg, color-mix(in srgb, var(--fc) 88%, #fff), color-mix(in srgb, var(--fc) 82%, #000)) !important; --st: #fff !important; --sw: 2.5px !important; }
 body.at #home .hr.hfb:not(.hfb-add), body.at #home .hr.hfb:not(.hfb-add) .hfb-n, body.at #home .hr.hfb:not(.hfb-add) small, body.at #home .hr.hfb:not(.hfb-add) small span { color: var(--ft, #fff) !important; }
 body.at #home .hr.hfb:not(.hfb-add) .hfb-ic { stroke: var(--ft, #fff); }
 /* ダークでは帯の縁を黒にする */

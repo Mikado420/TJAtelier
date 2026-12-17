@@ -533,7 +533,7 @@ function drawRollPlate(c: CanvasRenderingContext2D, F: PlayFrame, jx: number) {
 
 // ---------- 曲の終わりの演出（Failed... / Clear / Fullcombo! / Perfect!!）----------
 // 重なったひし形の枠が判定枠から回りながら広がり、小さなひし形が飛び散る → 光って角切りの板が開く
-// （両はし: 色と点の模様・真ん中: 暗い楕円と斜めのしま）→ 字が大きく出て縮んで止まる。色は止まってからもゆっくり動く
+// （両はし: 色と点の模様・真ん中: 暗い無地の楕円）→ 字が大きく出て縮んで止まる。色は止まってからもゆっくり動く
 // 板が開く瞬間に十字の光が走り、星が舞う（星の数は Clear → Fullcombo! → Perfect!! で増える。Failed... は無し）
 
 type EndLook = { t: string; hue: [number, number]; sat: number; lit: number; dim?: boolean; rainbow?: boolean };
@@ -567,7 +567,7 @@ function diaPath(c: CanvasRenderingContext2D, x: number, y: number, w: number, h
   c.lineTo(x - w, y);
   c.closePath();
 }
-let endTiles: { dot: HTMLCanvasElement; carbon: HTMLCanvasElement } | null = null;
+let endTiles: { dot: HTMLCanvasElement } | null = null;
 function endPats(c: CanvasRenderingContext2D) {
   if (!endTiles) {
     const dot = document.createElement('canvas');
@@ -576,21 +576,9 @@ function endPats(c: CanvasRenderingContext2D) {
     g.fillStyle = 'rgba(255,255,255,0.22)';
     diaPath(g, 7, 7, 4, 4);
     g.fill();
-    const carbon = document.createElement('canvas');
-    carbon.width = carbon.height = 10;
-    const h = carbon.getContext('2d')!;
-    h.fillStyle = '#0c1013';
-    h.fillRect(0, 0, 10, 10);
-    h.strokeStyle = 'rgba(255,255,255,0.06)';
-    h.lineWidth = 3;
-    h.beginPath();
-    h.moveTo(-2, 12); h.lineTo(12, -2);
-    h.moveTo(-2, 2); h.lineTo(2, -2);
-    h.moveTo(8, 12); h.lineTo(12, 8);
-    h.stroke();
-    endTiles = { dot, carbon };
+    endTiles = { dot };
   }
-  return { dot: c.createPattern(endTiles.dot, 'repeat'), carbon: c.createPattern(endTiles.carbon, 'repeat') };
+  return { dot: c.createPattern(endTiles.dot, 'repeat') };
 }
 function endGem(c: CanvasRenderingContext2D, x: number, y: number, s: number, a: number, L: EndLook, t: number) {
   if (a <= 0) return;
@@ -724,7 +712,7 @@ function drawEndAt(c: CanvasRenderingContext2D, F: PlayFrame, jx: number) {
     const R = 300 * open;
     c.beginPath();
     c.ellipse(TX, LY, R * 0.95, R, 0, 0, Math.PI * 2);
-    c.fillStyle = P.carbon ?? '#0c1013';
+    c.fillStyle = '#0c1013';
     c.fill();
     c.restore();
     c.lineWidth = 2;
