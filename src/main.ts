@@ -94,6 +94,8 @@ const settings = {
   pauseButton: true,
   /** 動画用の画面 */
   broadcast: false,
+  /** 動画用の画面の背景をぼかす */
+  bcBlur: true,
   /** プレイ中に左上へ FPS を出す */
   showFps: false,
   /** フレームレートを 60 にする（無制限なら画面の更新ごとに描く） */
@@ -2259,6 +2261,7 @@ function screenRows(heads = true) {
   return `
     ${heads ? '<h4 class="st-h">画面</h4>' : ''}
     ${stSwitch('broadcast', '動画用の画面', settings.broadcast)}
+    ${stSwitch('bcBlur', '背景をぼかす', settings.bcBlur)}
     ${stSwitch('showFps', 'FPS を表示', settings.showFps)}
     <div class="st-row"><span>フレームレート</span><div class="st-seg two">${([['0', '無制限'], ['1', '60']] as const).map(([v, l]) => `<button data-fpscap="${v}" class="${(settings.fps60 ? '1' : '0') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${stSwitch('autoRes', '画質を自動で下げる', settings.autoRes)}

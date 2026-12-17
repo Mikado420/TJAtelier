@@ -469,9 +469,9 @@ body.at #pauseMenu button { font-weight: 400; }
 body.at .at-top { --np: 0.56px; }
 
 /* ---------- 動画用の画面（play/broadcast.ts）: アトリエの背景に、黒いすりガラスの角切りの板（ライトでも黒）。波形とシークは板なしで元のまま ---------- */
-body.at #play:has(.bc:not(.hidden)) { background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
-/* 設定の「動画の明るさ」で暗くする（GOGO のあいだは明るく、最低でも決まった分は明るくなる。--at-dim・--at-dimc は playmode の applyDim） */
-body.at #play:has(.bc:not(.hidden))::before { content: ''; position: absolute; inset: 0; background: var(--at-dimc, #000); opacity: var(--at-dim, 0); transition: opacity 0.12s linear; pointer-events: none; }
+/* 背景は ::before に敷き、設定の「動画の明るさ」で暗くし、「背景をぼかす」でぼかす。GOGO のあいだは掛け算で明るくする（--at-bri・--at-blur は playmode の applyDim） */
+body.at #play:has(.bc:not(.hidden)) { background: #000; }
+body.at #play:has(.bc:not(.hidden))::before { content: ''; position: absolute; inset: -12px; background: var(--ac-base) var(--at-bg) center / cover no-repeat; filter: blur(var(--at-blur, 0px)) brightness(var(--at-bri, 1)); transition: filter 0.12s linear; pointer-events: none; }
 body.at .play .bc { font-family: var(--at-font); }
 body.at .play .bc * { font-weight: 400 !important; }
 body.at .bc-art-none, body.at .bc-art-none + .bc-shade { display: none; }

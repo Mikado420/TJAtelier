@@ -59,13 +59,9 @@ const BLUR = 3;
 const BLUR_Q = 2;
 /** ぼかしで端が薄くならないよう、枠の外まで広げて描く幅（画面の px） */
 const BLUR_PAD = BLUR * 3;
-/** 動画用の画面の GOGO のあいだ、背景の明るさ（明るさの設定）を何倍にするか */
-const GOGO_BRIGHT = 1.5;
-/** 動画用の画面の GOGO で、背景の明るさを最低でもこれだけ上げる（0〜1。白を 1 とした明るさ） */
-const GOGO_MIN_GAIN = 0.16;
-/** そのぶん足りないときに重ねる明るい色の、いちばん濃いとき */
-const GOGO_LIFT_MAX = 0.35;
-/** 背景の絵のだいたいの明るさ（アトリエのライト／ダーク。曲の背景の画像・動画は分からないので真ん中） */
+/** 動画用の画面の GOGO で、背景をどれだけ明るくするか（0〜255 の明るさで、背景の平均がこれだけ上がる） */
+const GOGO_GAIN = 20 / 255;
+/** 背景の絵のだいたいの明るさ（0〜1。アトリエのライト／ダーク。曲の背景の画像・動画は分からないので真ん中） */
 const BG_LUMA = { light: 0.86, dark: 0.12, media: 0.5 };
 
 export interface PlaySettings {
@@ -107,6 +103,8 @@ export interface PlaySettings {
   videoMode?: 'full' | 'both' | 'bottom' | 'off';
   /** 背景の動画の明るさ（0.1〜1） */
   videoDim?: number;
+  /** 動画用の画面の背景をぼかす */
+  bcBlur?: boolean;
   /** 下に出す動画（下・全面+下）の明るさ（0.1〜1） */
   videoDimBottom?: number;
   /** 下に出す動画の縁取りの色 */
@@ -948,7 +946,8 @@ export class PlayMode {
     const h = Math.max(8, Math.round(r.h * q));
     // 動画用の画面では暗さを絵に焼き込まない（上の黒い板で暗くする）
     const dim = this.renderer.broadcast ? 0 : 1 - this.dimOf(false);
-    const key = `${this.bgImgUrl}|${w}x${h}|${dim}`;
+    const soft = !this.renderer.broadcast || this.settings.bcBlur !== false;
+    const key = `${this.bgImgUrl}|${w}x${h}|${dim}|${soft}`;
     if (key === this.bgKey) return;
     this.bgKey = key;
     cv.width = w;
@@ -968,7 +967,8 @@ export class PlayMode {
     const dw = im.naturalWidth * k;
     const dh = im.naturalHeight * k;
     try {
-      if (this.canFilter) {
+      if (!soft) g.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      else if (this.canFilter) {
         g.filter = `blur(${BLUR * q}px)`;
         g.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
         g.filter = 'none';
@@ -1008,6 +1008,11 @@ export class PlayMode {
     return this.renderer.broadcast ? 'full' : m;
   }
 
+  /** 動画用の画面で、背景の動画をぼかして出すか（ぼかした絵を vblur に描き、動画そのものは見せない） */
+  private get bcBlurVideo() {
+    return this.renderer.broadcast && this.settings.bcBlur !== false && this.videoMode === 'full';
+  }
+
   /** 動画の出し方を背景・動画の要素に反映する（resize = 背景を描き直す） */
   private applyVideo(resize = true) {
     this.syncBgSrc();
@@ -1024,8 +1029,9 @@ export class PlayMode {
     const R = this.renderer;
     R.movie = !!vmode;
     const v = this.video;
-    this.vblur?.classList.toggle('hidden', vmode !== 'both');
-    if (vmode !== 'both' && this.vblurCv) {
+    const blurOn = vmode === 'both' || this.bcBlurVideo;
+    this.vblur?.classList.toggle('hidden', !blurOn);
+    if (!blurOn && this.vblurCv) {
       // 使わないときは GPU の係も手放す（次に使うときに作り直す）
       if (this.glb) {
         this.glb.dispose();
@@ -1039,7 +1045,9 @@ export class PlayMode {
     this.bgDim?.classList.toggle('hidden', !img || !R.broadcast);
     if (v) {
       v.classList.toggle('hidden', !vmode);
-      this.vdim?.classList.toggle('hidden', !vmode);
+      // ぼかした動画を出すときは、動画そのものは透明にして（コマは流し続ける）上の黒い板も使わない
+      v.style.opacity = this.bcBlurVideo ? '0' : '';
+      this.vdim?.classList.toggle('hidden', !vmode || this.bcBlurVideo);
       if (!vmode) v.pause();
     }
     this.applyDim();
@@ -1051,39 +1059,36 @@ export class PlayMode {
   }
 
   /**
-   * 背景の動画・画像を暗くする板（動画用の画面の GOGO のあいだは明るくする）。
-   * GOGO では明るさの設定の 1.5 倍にするが、それでも明るさが GOGO_MIN_GAIN だけ上がらないとき
-   * （ダークの暗い背景や、もともと明るい設定のとき）は、明るい色を薄く重ねて、最低でもそれだけ明るくする。
-   * 黒で暗くするのと明るい色を重ねるのを、1 枚の板（色と濃さ）にまとめて出す
+   * 背景の明るさ。ふだんは明るさの設定のとおり暗くする。
+   * 動画用の画面の GOGO のあいだは、背景の色に掛け算で明るくして（白く重ねない）、背景の平均の明るさを GOGO_GAIN だけ上げる
    */
   private applyDim() {
     const lit = this.renderer.broadcast && this.gogoLit;
     const dark = document.body.classList.contains('at-dark');
-    const layer = (bottom: boolean, luma: number) => {
+    /** 明るさの倍率（1 未満は暗く、1 より上は明るく） */
+    const gain = (bottom: boolean, luma: number) => {
       const b = this.dimOf(bottom);
-      if (!lit) return { o: 1 - b, c: '#000' };
-      const b2 = Math.min(1, Math.max(b * GOGO_BRIGHT, b + 0.25));
-      const shown = luma * b2;
-      const a = Math.min(GOGO_LIFT_MAX, Math.max(0, (luma * b + GOGO_MIN_GAIN - shown) / Math.max(0.01, 1 - shown)));
-      const o = 1 - b2 * (1 - a);
-      const v = o > 0 ? Math.round((255 * a) / o) : 0;
-      return { o, c: `rgb(${v},${v},${v})` };
-    };
-    const paint = (el: HTMLElement | null, l: { o: number; c: string }) => {
-      if (!el) return;
-      el.style.opacity = String(l.o);
-      el.style.background = l.c;
+      return lit ? b + GOGO_GAIN / luma : b;
     };
     const vm = this.videoMode;
-    paint(this.vdim, layer(vm === 'both' || vm === 'bottom', BG_LUMA.media));
-    paint(this.bgDim, layer(false, BG_LUMA.media));
-    const at = layer(false, dark ? BG_LUMA.dark : BG_LUMA.light);
-    // アトリエの背景も同じ明るさにする（プレイ中は canvas、動画用の画面では後ろに敷いた背景の上の膜）
-    const b = this.dimOf(false);
-    this.renderer.bgBright = lit ? Math.min(1, Math.max(b * GOGO_BRIGHT, b + 0.25)) : b;
-    this.root.style.setProperty('--at-dim', String(at.o));
-    this.root.style.setProperty('--at-dimc', at.c);
+    const vx = gain(vm === 'both' || vm === 'bottom', BG_LUMA.media);
+    // 動画は黒い板で暗くするだけ（動画にフィルターを掛けると iPhone で重い）。ぼかした動画は描くときに明るさを掛ける
+    if (this.vdim) this.vdim.style.opacity = String(1 - Math.min(1, vx));
+    const bx = gain(false, BG_LUMA.media);
+    if (this.blurGain !== bx) { this.blurGain = bx; this.blurKey = ''; }
+    // 曲の背景の画像（動かない絵なので、明るくするのは filter で）
+    const ix = bx;
+    if (this.bgDim) this.bgDim.style.opacity = String(1 - Math.min(1, ix));
+    if (this.bgCv) this.bgCv.style.filter = this.renderer.broadcast && ix > 1.001 ? `brightness(${ix.toFixed(3)})` : '';
+    const ax = gain(false, dark ? BG_LUMA.dark : BG_LUMA.light);
+    // アトリエの背景も同じ明るさにする（プレイ中は canvas、動画用の画面では後ろに敷いた背景の filter）
+    this.renderer.bgBright = Math.min(1, ax);
+    this.root.style.setProperty('--at-bri', ax.toFixed(3));
+    this.root.style.setProperty('--at-blur', this.settings.bcBlur !== false ? `${BLUR}px` : '0px');
   }
+
+  /** ぼかした動画の明るさ（GOGO で 1 を超えることがある） */
+  private blurGain = 1;
 
   /** 動画用の画面: GOGO に入った・抜けたら、背景の明るさを変える */
   private watchGogo(course: Course, now: number) {
@@ -1122,7 +1127,7 @@ export class PlayMode {
   private paintBlur() {
     const box = this.vblur;
     const v = this.video;
-    if (!box || !v || this.videoMode !== 'both' || v.readyState < 2 || !v.videoWidth) return;
+    if (!box || !v || (this.videoMode !== 'both' && !this.bcBlurVideo) || v.readyState < 2 || !v.videoWidth) return;
     if (!this.vblurSize) this.vblurSize = { w: box.clientWidth, h: box.clientHeight };
     const W = this.vblurSize.w;
     const H = this.vblurSize.h;
@@ -1137,7 +1142,7 @@ export class PlayMode {
       }
       const gw = Math.max(8, Math.round(W));
       const gh = Math.max(8, Math.round(H));
-      const bright = this.dimOf(false);
+      const bright = this.blurGain;
       const gkey = `${this.vFrame ? this.vFrame.media : v.currentTime}|${gw}x${gh}|${bright}|gl`;
       if (gkey === this.blurKey) return;
       this.blurKey = gkey;
@@ -1155,7 +1160,7 @@ export class PlayMode {
     if (!c) return;
     const w = Math.max(8, Math.round(W / BLUR_Q));
     const h = Math.max(8, Math.round(H / BLUR_Q));
-    const dim = 1 - this.dimOf(false);
+    const dim = Math.max(0, 1 - this.blurGain);
     // 動画のコマ（コマが出た通知が無い端末では再生位置）が変わったときだけ描く
     const key = `${this.vFrame ? this.vFrame.media : v.currentTime}|${w}x${h}|${dim}`;
     if (key === this.blurKey) return;
