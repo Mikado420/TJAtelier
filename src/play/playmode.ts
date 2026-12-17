@@ -61,6 +61,12 @@ const BLUR_Q = 2;
 const BLUR_PAD = BLUR * 3;
 /** 動画用の画面の GOGO のあいだ、背景の明るさ（明るさの設定）を何倍にするか */
 const GOGO_BRIGHT = 1.5;
+/** 動画用の画面の GOGO で、背景の明るさを最低でもこれだけ上げる（0〜1。白を 1 とした明るさ） */
+const GOGO_MIN_GAIN = 0.16;
+/** そのぶん足りないときに重ねる明るい色の、いちばん濃いとき */
+const GOGO_LIFT_MAX = 0.35;
+/** 背景の絵のだいたいの明るさ（アトリエのライト／ダーク。曲の背景の画像・動画は分からないので真ん中） */
+const BG_LUMA = { light: 0.86, dark: 0.12, media: 0.5 };
 
 export interface PlaySettings {
   speed: number;
@@ -154,6 +160,8 @@ export class PlayMode {
   bestScore: () => number | null = () => null;
   /** ポーズの画面を出したとき（設定の欄を作る） */
   onPauseOpen: () => void = () => {};
+  /** ポーズの画面を閉じたとき */
+  onPauseClose: () => void = () => {};
   /** いちばん最後に始めたときの引数（「やりなおす」で同じ所から） */
   private lastArgs: Parameters<PlayMode['start']> | null = null;
 
@@ -656,28 +664,12 @@ export class PlayMode {
     return changed;
   }
 
-  /** ポーズ画面の「プレイ / オート」の表示 */
-  /** ポーズの画面の「プレイ / オート」を今の設定に合わせる（設定の欄を描き直したとき） */
-  refreshPauseMode() {
-    this.paintPauseMode();
-  }
-
-  private paintPauseMode() {
-    const on = !!this.settings.auto;
-    this.root.querySelectorAll<HTMLButtonElement>('[data-autobtn]').forEach((b) => {
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-      b.textContent = `オート ${on ? 'ON' : 'OFF'}`;
-    });
-  }
-
   /** ポーズ画面で、プレイ（自分で叩く）とオートを切り替える。続けたところから切り替わる */
   setAuto(auto: boolean) {
     if (!!this.settings.auto === auto) return;
     this.settings.auto = auto;
     this.onSettingsChange();
     if (this.applyInputMode()) this.renderer.resize();
-    this.paintPauseMode();
   }
 
   /** 前に始めた所から、もう一度始める */
@@ -1058,16 +1050,39 @@ export class PlayMode {
     this.placeVideo();
   }
 
-  /** 背景の動画・画像を暗くする板の濃さ（動画用の画面の GOGO のあいだは、明るさの設定の 1.5 倍の明るさにする） */
+  /**
+   * 背景の動画・画像を暗くする板（動画用の画面の GOGO のあいだは明るくする）。
+   * GOGO では明るさの設定の 1.5 倍にするが、それでも明るさが GOGO_MIN_GAIN だけ上がらないとき
+   * （ダークの暗い背景や、もともと明るい設定のとき）は、明るい色を薄く重ねて、最低でもそれだけ明るくする。
+   * 黒で暗くするのと明るい色を重ねるのを、1 枚の板（色と濃さ）にまとめて出す
+   */
   private applyDim() {
     const lit = this.renderer.broadcast && this.gogoLit;
-    const dim = (bottom: boolean) => 1 - Math.min(1, this.dimOf(bottom) * (lit ? GOGO_BRIGHT : 1));
+    const dark = document.body.classList.contains('at-dark');
+    const layer = (bottom: boolean, luma: number) => {
+      const b = this.dimOf(bottom);
+      if (!lit) return { o: 1 - b, c: '#000' };
+      const b2 = Math.min(1, Math.max(b * GOGO_BRIGHT, b + 0.25));
+      const shown = luma * b2;
+      const a = Math.min(GOGO_LIFT_MAX, Math.max(0, (luma * b + GOGO_MIN_GAIN - shown) / Math.max(0.01, 1 - shown)));
+      const o = 1 - b2 * (1 - a);
+      const v = o > 0 ? Math.round((255 * a) / o) : 0;
+      return { o, c: `rgb(${v},${v},${v})` };
+    };
+    const paint = (el: HTMLElement | null, l: { o: number; c: string }) => {
+      if (!el) return;
+      el.style.opacity = String(l.o);
+      el.style.background = l.c;
+    };
     const vm = this.videoMode;
-    if (this.vdim) this.vdim.style.opacity = String(dim(vm === 'both' || vm === 'bottom'));
-    if (this.bgDim) this.bgDim.style.opacity = String(dim(false));
-    // アトリエの背景も同じ明るさにする（プレイ中は canvas、動画用の画面では後ろに敷いた背景の上の黒い膜）
-    this.renderer.bgBright = 1 - dim(false);
-    this.root.style.setProperty('--at-dim', String(dim(false)));
+    paint(this.vdim, layer(vm === 'both' || vm === 'bottom', BG_LUMA.media));
+    paint(this.bgDim, layer(false, BG_LUMA.media));
+    const at = layer(false, dark ? BG_LUMA.dark : BG_LUMA.light);
+    // アトリエの背景も同じ明るさにする（プレイ中は canvas、動画用の画面では後ろに敷いた背景の上の膜）
+    const b = this.dimOf(false);
+    this.renderer.bgBright = lit ? Math.min(1, Math.max(b * GOGO_BRIGHT, b + 0.25)) : b;
+    this.root.style.setProperty('--at-dim', String(at.o));
+    this.root.style.setProperty('--at-dimc', at.c);
   }
 
   /** 動画用の画面: GOGO に入った・抜けたら、背景の明るさを変える */
@@ -1297,7 +1312,6 @@ export class PlayMode {
     this.nativeOn = false;
     postNative({ type: 'hitgeo', on: false });
     this.onPauseOpen();
-    this.paintPauseMode();
     this.root.querySelector('#pauseMenu')?.classList.remove('hidden');
   }
 
@@ -1327,7 +1341,7 @@ export class PlayMode {
     const wasOpen = !this.root.querySelector('#pauseMenu')?.classList.contains('hidden');
     this.paused = false;
     this.root.querySelector('#pauseMenu')?.classList.add('hidden');
-    this.root.querySelector('#pauseMenu')?.classList.remove('set-open');
+    if (wasOpen) this.onPauseClose();
     // 続けるときは、またアプリが指を受け取る
     if (wasOpen && this.active) postNative({ type: 'play', active: true });
   }

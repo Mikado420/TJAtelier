@@ -1037,11 +1037,12 @@ function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
     c.stroke();
   }
   const clear = gauge >= CLEAR_LINE;
-  bake(c, `gaugeText|${clear ? 1 : 0}`, 0, 0, [1050, 118, 1272, 202], (g) => {
+  bake(c, `gaugeText|${clear ? 1 : 0}`, 0, 0, [1034, 118, 1272, 202], (g) => {
     g.save();
-    g.shadowColor = '#000';
+    g.shadowColor = 'rgba(10,13,15,0.55)';
+    g.shadowBlur = 3;
     g.shadowOffsetY = 1;
-    text(g, 'クリア', 1089, 156, 15, clear ? '#3a2a00' : '#e8c15a');
+    text(g, 'CLEAR', 1046, 157, 15, '#fff', 'left', ['#0a0d0f', 4]);
     g.restore();
     text(g, '魂', 1224, 165, 58, clear ? '#8fe7ff' : '#4aaac4', 'center', ['#000', 2]);
   });

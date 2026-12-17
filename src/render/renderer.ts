@@ -2224,7 +2224,7 @@ export class Renderer {
       c.font = `800 26px ${FONT}`;
       c.textAlign = 'left';
       c.textBaseline = 'middle';
-      outlinedText(c, 'クリア', G.clearX + 7, G.clearTop + 18, clearOn ? '#ffe25a' : '#b9a46a', '#0b1015', 5);
+      outlinedText(c, 'CLEAR', G.clearX + 7, G.clearTop + 18, '#fff', '#0b1015', 5);
       if (clearOn) {
         const g = c.createRadialGradient(FLOWER.x, FLOWER.y, 0, FLOWER.x, FLOWER.y, 70);
         g.addColorStop(0, 'rgba(255,210,31,0.22)');

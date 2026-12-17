@@ -1295,15 +1295,11 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 .st-row:has(.st-sw) > span { flex: 1; }
 .st-range input[type=range] { flex: 1; min-width: 0; }
 .st-range output { flex: none; min-width: 44px; text-align: right; font-family: var(--fd); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-hi); }
-/* スイッチ */
-.st-row:has(.st-auto) > span { flex: 1; }
-.st-auto { flex: none; height: 36px; padding: 0 18px; border: 0; background: var(--btn); color: #fff; font: 800 14px var(--fd); white-space: nowrap; cursor: pointer; }
-.st-auto.on { background: var(--accent); }
-.pause-menu .st-auto { border-radius: 0; height: 36px; padding: 0 18px; font-size: 14px; }
-.st-sw { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 26px; margin: 0; border-radius: 13px; background: var(--btn); position: relative; cursor: pointer; transition: background 0.15s; }
-.st-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #c9cdd2; transition: transform 0.15s, background 0.15s; }
+/* ON／OFF のボタン（チェックボックスをボタンの形にする） */
+.st-sw { appearance: none; -webkit-appearance: none; flex: none; display: grid; place-items: center; width: 110px; height: 32px; margin: 0; border-radius: 0; background: var(--btn); cursor: pointer; }
+.st-sw::after { content: 'OFF'; font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, 0.75); }
 .st-sw:checked { background: var(--accent); }
-.st-sw:checked::after { transform: translateX(20px); background: #fff; }
+.st-sw:checked::after { content: 'ON'; color: #fff; }
 
 .st-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .sheet .st-btns button, .sheet .st-link { flex: 1; min-width: 120px; height: 38px; padding: 0 10px; display: grid; place-items: center; font-size: 13px; font-weight: 800; border-radius: 0; background: var(--btn); color: #fff; text-decoration: none; --sk: calc(38px * var(--tan)); clip-path: none; }
@@ -1364,10 +1360,6 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 }
 .pause-menu .pm-main button.primary { background: var(--accent); }
 .pause-menu .pm-main #pauseBack { margin-top: auto; background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); clip-path: none; }
-.pm-set { min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 10px 14px; }
-.pause-menu .pm-set .st-row { min-height: 36px; }
-.pause-menu .pm-set .st-seg button { padding: 0 4px; font-size: 12px; border-radius: 0; }
-.pause-menu .pm-set .st-seg button.on { background: var(--accent); color: #fff; }
 .st-num i { width: 22px; }
 .pause-menu .panel.pm { height: calc(100% - 24px); grid-template-rows: minmax(0, 1fr); }
 .pm-main { min-height: 0; overflow-y: auto; }
@@ -1495,14 +1487,6 @@ html:has(body.tja-open), body.tja-open { background: var(--deep); }
 }
 .pm-main { position: sticky; top: 0; align-self: start; min-height: 0; overflow: visible; padding: 16px; gap: 8px; }
 .pause-menu .pm-main #pauseBack { margin-top: 12px; }
-.pm-set { overflow: visible; padding: 8px 22px 24px; }
-.pm-set h3 { margin: 18px 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; color: var(--accent-hi); }
-.pm-set h3:first-child { margin-top: 8px; }
-.pause-menu .pm-set .st-row { min-height: 54px; gap: 14px; font-size: 15px; padding: 4px 0; }
-.pause-menu .pm-set .st-row > span { min-width: 104px; }
-.pause-menu .pm-set .st-seg button { height: 38px; font-size: 13px; }
-.pause-menu .pm-set input[type=range] { height: 32px; }
-.pause-menu .pm-set .st-num input { height: 36px; width: 72px; font-size: 15px; }
 @media (max-width: 640px) {
   .pause-menu .panel.pm { grid-template-columns: 1fr; }
   .pm-main { position: static; }
@@ -2355,7 +2339,7 @@ body.playing .br-ctl { display: none; }
 .bc-stats { left: 50px; top: 336px; width: 1347px; height: 104px; display: flex; gap: 14px; }
 .bc-stats .bc-cell { flex: 1; padding: 14px 0 0 40px; }
 .bc-tlp { display: none; }
-.pm-open, .pm-close { display: none; }
+.pm-open { display: none; }
 .bc-tl { left: 50px; top: 456px; width: 1347px; height: 92px; }
 .play .bc-tl canvas { left: 0; top: 0; right: auto; bottom: auto; width: 1347px; height: 92px; pointer-events: none; }
 .bc-on { position: absolute; left: 0; top: 0; width: 1347px; height: 92px; overflow: hidden; will-change: transform; }
@@ -2413,18 +2397,12 @@ button, input, select, textarea { font-family: inherit; }
 @media (max-width: 700px) { .sheet-body .st-nav button { padding: 0 10px; gap: 8px; font-size: 15px; } }
 
 /* ポーズの画面: 操作のボタンの下に、設定のタブ（プレイ・表示・音量） */
-.pm-tabs { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.15); }
-.pause-menu .pm-main .pm-tabs button { display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--btn); box-shadow: none; margin: 0; }
-.pause-menu .pm-main .pm-tabs button.on { background: var(--accent); }
-.pm-tabs svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 /* 縦が狭い画面（スマホの横向き）: 操作のボタンを低くし、タブは 3 つ横に並べる */
 @media (max-height: 520px) {
   .pm-main { padding: 10px 12px; gap: 5px; }
   .pause-menu .pm-main h2 { font-size: 16px; margin-bottom: 2px; }
   .pause-menu .pm-main button { height: 38px; }
   .pause-menu .pm-main #pauseBack { margin-top: 8px; }
-  .pm-tabs { flex-direction: row; margin-top: 8px; padding-top: 8px; }
-  .pause-menu .pm-main .pm-tabs button { flex: 1; min-width: 0; height: 50px; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; font-size: 12px; }
 }
 .play .play-bgimg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .play .play-bgimg.hidden { display: none; }
@@ -2494,24 +2472,12 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
 @keyframes pm-it { from { transform: translateX(-60px); opacity: 0; } }
 .pause-menu .pm-main button.primary { background: var(--accent); color: #fff; }
 .pause-menu .pm-main button:not(.primary):hover, .pause-menu .pm-main button:focus-visible { color: #fff; padding-left: 36px; }
-.pm-side { display: flex; flex-direction: column; min-height: 0; margin: 16px 16px 16px 24px; background: var(--deep); animation: pm-side 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both; }
-@keyframes pm-side { from { transform: translateX(40px); opacity: 0; } }
-.pause-menu .pm-tabs { flex: none; display: flex; flex-direction: row; gap: 0; margin: 0; padding: 0; border: 0; }
-.pause-menu .pm-tabs button { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 6px; margin: 0; font-size: 14px; font-weight: 800; background: transparent; color: var(--sub); box-shadow: none; border-radius: 0; }
-.pause-menu .pm-tabs button.on { background: var(--accent); color: #fff; }
-.pause-menu .pm-tabs svg { width: 18px; height: 18px; }
-.play .pause-menu .pm-set { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 18px 18px; }
-@media (max-height: 520px) {
-  .pause-menu .pm-tabs button { height: 38px; font-size: 13px; }
-  .pause-menu .pm-set .st-row { min-height: 44px; }
-}
 @media (max-width: 640px) {
   .pause-menu .panel.pm { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .pm-main { padding: 8px 0; }
-  .pm-side { margin: 8px 12px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .play .pause-menu, .pause-menu .pm-main button, .pm-side { animation: none !important; }
+  .play .pause-menu, .pause-menu .pm-main button { animation: none !important; }
 }
 
 /* ---------- リザルト（案1）: 点数を数え上げ、王冠が落ちて衝撃の輪、判定は横から順に、最後にボタン ---------- */
@@ -2862,4 +2828,3 @@ body.at .cst { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rg
 /* スライダーの −／＋ */
 .st-step { flex: none; width: 34px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; color: var(--accent-hi); background: var(--deep); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 .st-range { gap: 6px; }
-.pause-menu .pm-set .st-step { width: 38px; height: 36px; }

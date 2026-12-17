@@ -257,11 +257,10 @@ body.at #homeDiff .dfb-hs b { font-weight: 400; font-size: 16px; min-width: 2.8e
 body.at #homeDiff .dfb-row2 button { --k: 6px; height: clamp(28px, 8.4vh, 36px); padding: 0 10px; display: flex; align-items: center; gap: 6px; font-size: 12px; }
 body.at #homeDiff .dfb-mods svg { width: 18px; height: 18px; }
 body.at #homeDiff .dfb-mods.on { --fl: var(--ac-accent); color: #fff; }
-body.at #homeDiff .dfb-sw i { position: relative; width: 32px; height: 17px; border-radius: 9px; background: rgba(10, 13, 15, 0.2); transition: background 0.15s; }
-body.at.at-dark #homeDiff .dfb-sw i { background: rgba(255, 255, 255, 0.2); }
-body.at #homeDiff .dfb-sw i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: left 0.15s; }
-body.at #homeDiff .dfb-sw.on i { background: #1f97bd; }
-body.at #homeDiff .dfb-sw.on i::after { left: 17px; }
+body.at #homeDiff .dfb-sw i { font-style: normal; }
+body.at #homeDiff .dfb-sw i::after { content: 'OFF'; }
+body.at #homeDiff .dfb-sw.on i::after { content: 'ON'; }
+body.at #homeDiff .dfb-row2 .dfb-sw.on { --fl: var(--ac-accent); color: #fff; }
 body.at #homeDiff .dfb-go { --k: 10px; --fl: var(--ac-accent); flex: 0 0 clamp(104px, 30%, 240px); align-self: stretch; min-height: 48px; color: #fff; font-size: clamp(18px, 6vh, 26px); }
 body.at #homeDiff .dfb-go:disabled { --fl: var(--ac-row2); color: var(--ac-sub); }
 
@@ -272,8 +271,9 @@ body.at #homeDiff .dfb-pop {
   opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.15s, transform 0.15s;
 }
 body.at #homeDiff.mods .dfb-pop { opacity: 1; transform: none; pointer-events: auto; }
-body.at #homeDiff .dfb-pop .dfb-sw { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0; background: none; border: 0; font-size: 14px; }
-body.at #homeDiff .dfb-pop .dfb-sw i { background: rgba(255, 255, 255, 0.2); }
+body.at #homeDiff .dfb-pop .dfb-sw { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0; background: none; border: 0; clip-path: none; font-size: 14px; color: #fff; }
+body.at #homeDiff .dfb-pop .dfb-sw::before { display: none; }
+body.at #homeDiff .dfb-pop .dfb-sw i { display: grid; place-items: center; width: 64px; height: 26px; font-size: 12px; background: rgba(255, 255, 255, 0.14); --k: 5px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
 body.at #homeDiff .dfb-pop .dfb-sw.on i { background: #1f97bd; }
 body.at #homeDiff .dfb-rnd { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 body.at #homeDiff .dfb-rnd small { font-size: 14px; margin-right: 8px; }
@@ -346,7 +346,7 @@ body.at #result .res-gauge::after { display: none; }
 body.at #result .res-gauge i { left: calc(4 * var(--u)); top: calc(5 * var(--u)); bottom: calc(5 * var(--u)); max-width: calc(100% - calc(8 * var(--u))); background: linear-gradient(90deg, #f2442b 0 var(--cl, 80%), #ffc21a var(--cl, 80%)) !important; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(calc(492 * var(--u)) / 50 - calc(2 * var(--u))), transparent 0 calc(calc(492 * var(--u)) / 50)); mask: repeating-linear-gradient(90deg, #000 0 calc(calc(492 * var(--u)) / 50 - calc(2 * var(--u))), transparent 0 calc(calc(492 * var(--u)) / 50)); }
 body.at #result .res-gauge i.full { background: linear-gradient(90deg, #f2442b 0 var(--cl, 80%), #ffc21a var(--cl, 80%)) !important; }
 body.at #result .res-gauge em { top: calc(-16 * var(--u)); bottom: auto; width: 0; background: none; margin-left: calc(2 * var(--u)); }
-body.at #result .res-gauge em::after { content: 'CLEAR'; position: absolute; right: 0; bottom: 0; font-style: normal; font-size: calc(11 * var(--u)); line-height: 1; color: #ffc21a; }
+body.at #result .res-gauge em::after { content: 'CLEAR'; position: absolute; right: 0; bottom: 0; font-style: normal; font-size: calc(11 * var(--u)); line-height: 1; color: #fff; -webkit-text-stroke: calc(3 * var(--u)) #0a0d0f; paint-order: stroke fill; }
 body.at #result .res-gauge u { display: none; }
 body.at #result .res-soul { display: grid; place-items: center; position: absolute; left: calc(528 * var(--u)); top: calc(12 * var(--u)); width: calc(46 * var(--u)); height: calc(46 * var(--u)); background: linear-gradient(#ff7a2a, #d8341c); box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--at-edge); clip-path: polygon(calc(8 * var(--u)) 0, calc(100% - calc(8 * var(--u))) 0, 100% calc(8 * var(--u)), 100% calc(100% - calc(8 * var(--u))), calc(100% - calc(8 * var(--u))) 100%, calc(8 * var(--u)) 100%, 0 calc(100% - calc(8 * var(--u))), 0 calc(8 * var(--u))); font-size: calc(26 * var(--u)); -webkit-text-stroke: calc(3 * var(--u)) #0b2a33; paint-order: stroke fill; }
 /* スコア */
@@ -470,8 +470,8 @@ body.at .at-top { --np: 0.56px; }
 
 /* ---------- 動画用の画面（play/broadcast.ts）: アトリエの背景に、黒いすりガラスの角切りの板（ライトでも黒）。波形とシークは板なしで元のまま ---------- */
 body.at #play:has(.bc:not(.hidden)) { background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
-/* 設定の「動画の明るさ」で暗くする（GOGO のあいだは明るく。--at-dim は playmode の applyDim） */
-body.at #play:has(.bc:not(.hidden))::before { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--at-dim, 0); transition: opacity 0.12s linear; pointer-events: none; }
+/* 設定の「動画の明るさ」で暗くする（GOGO のあいだは明るく、最低でも決まった分は明るくなる。--at-dim・--at-dimc は playmode の applyDim） */
+body.at #play:has(.bc:not(.hidden))::before { content: ''; position: absolute; inset: 0; background: var(--at-dimc, #000); opacity: var(--at-dim, 0); transition: opacity 0.12s linear; pointer-events: none; }
 body.at .play .bc { font-family: var(--at-font); }
 body.at .play .bc * { font-weight: 400 !important; }
 body.at .bc-art-none, body.at .bc-art-none + .bc-shade { display: none; }
@@ -526,17 +526,7 @@ body.at #pauseMenu #pauseBack { margin: 0 !important; background: none; box-shad
 body.at #pauseBack { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-6 6 6 6M3 12h18'/%3E%3C/svg%3E"); }
 body.at #pauseMenu .pm-open { display: flex; align-items: center; gap: 6px; position: absolute; right: calc(24px + var(--safe-r)); top: calc(20px + var(--safe-t)); height: 38px; padding: 0 16px 0 40px; font-size: 14px; color: #fff; background: rgba(8, 11, 13, 0.84); border: 0; --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
 body.at #pauseMenu .pm-open::after { content: ''; position: absolute; left: 14px; top: 10px; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/%3E%3C/svg%3E") center / contain no-repeat; }
-body.at #pauseMenu .pm-side { display: none; }
-body.at #pauseMenu.set-open .pm-main, body.at #pauseMenu.set-open .pm-open { display: none; }
-body.at #pauseMenu.set-open .pm-side { display: flex; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(600px, calc(100% - 40px)); max-height: calc(100% - 32px); margin: 0; padding: 12px 18px 14px; background: var(--ac-solid); color: var(--ac-ink); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); --k: 12px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); animation: none; }
-body.at #pauseMenu .pm-close { display: grid; place-items: center; position: absolute; right: 12px; top: 10px; width: 36px; height: 36px; padding: 0; font-size: 20px; color: var(--ac-ink); background: var(--ac-btn); border: 0; --k: 7px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); z-index: 2; }
-body.at #pauseMenu .pm-tabs { gap: 4px; margin: 0 46px 6px 0; }
-body.at #pauseMenu .pm-tabs button { height: 34px; font-size: 13px; font-weight: 400; color: var(--ac-ink); background: var(--ac-btn); --k: 6px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
-body.at #pauseMenu .pm-tabs button.on { background: var(--ac-accent); color: #fff; }
-body.at #pauseMenu .pm-tabs button, body.at #pauseMenu button.pm-close { --fl: var(--ac-btn); --st: transparent; }
-body.at #pauseMenu .pm-tabs button.on { --fl: var(--ac-accent); color: #fff !important; }
 body.at #pauseMenu button.pm-open { --fl: rgba(8, 11, 13, 0.84); --st: rgba(255, 255, 255, 0.2); color: #fff !important; }
-body.at #pauseMenu .pm-set { padding: 0; overflow-y: auto; }
 
 /* ---------- 設定（案2）: テック背景に、左の分類と右の項目の板（ライトは白・ダークは黒）。選んだ所は水色 ---------- */
 body.at #sheet.settings { background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
@@ -553,24 +543,26 @@ body.at #sheet.settings .sheet-body .st-nav button.on { color: #fff; --in: var(-
 body.at #sheet.settings .sheet-body .st-nav button::before { inset: 0; }
 body.at #sheet.settings .st-card { background: var(--ac-solid); color: var(--ac-ink); padding: 8px 18px 14px; border: 0; box-shadow: none; --k: 12px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 body.at #sheet.settings .st-card::before, body.at #sheet.settings .st-card::after { display: none; }
-body.at #sheet.settings .st-row, body.at #pauseMenu .pm-set .st-row { color: var(--ac-ink); font-weight: 400; border-bottom-color: var(--ac-line); }
-body.at #sheet.settings .st-row > span, body.at #pauseMenu .pm-set .st-row > span { color: var(--ac-ink); }
-body.at #sheet.settings .st-h, body.at #pauseMenu .pm-set .st-h { color: var(--ac-lbl); font-weight: 400; }
+body.at #sheet.settings .st-row { color: var(--ac-ink); font-weight: 400; border-bottom-color: var(--ac-line); }
+body.at #sheet.settings .st-row > span { color: var(--ac-ink); }
+body.at #sheet.settings .st-h { color: var(--ac-lbl); font-weight: 400; }
 body.at #sheet.settings .sheet-body .st-card button { font-weight: 400; color: var(--ac-ink); --in: var(--ac-btn); background: transparent; }
 body.at #sheet.settings .sheet-body .st-card button::before { inset: 0; }
 body.at #sheet.settings .sheet-body .st-card button.on, body.at #sheet.settings .sheet-body .st-card button.primary { color: #fff; --in: var(--ac-accent); }
-body.at #pauseMenu .pm-set button { font-weight: 400; color: var(--ac-ink) !important; --fl: var(--ac-btn); --st: transparent; background: var(--ac-btn); }
-body.at #pauseMenu .pm-set button.on { color: #fff !important; --fl: var(--ac-accent); background: var(--ac-accent); }
-body.at #sheet.settings .st-num input, body.at #pauseMenu .pm-set .st-num input { color: var(--ac-ink); -webkit-text-fill-color: var(--ac-ink); background: var(--ac-btn); border-color: var(--ac-line); font-weight: 400; }
-body.at #sheet.settings .st-range output, body.at #pauseMenu .pm-set .st-range output { color: var(--ac-lbl); font-weight: 400; }
-body.at #sheet.settings input[type=range], body.at #pauseMenu .pm-set input[type=range] { accent-color: #1f97bd; }
-body.at #sheet.settings .st-sw, body.at #pauseMenu .pm-set .st-sw { background: var(--ac-btn); }
-body.at #sheet.settings .st-sw:checked, body.at #pauseMenu .pm-set .st-sw:checked { background: #1f97bd; }
+body.at #sheet.settings .st-num input { color: var(--ac-ink); -webkit-text-fill-color: var(--ac-ink); background: var(--ac-btn); border-color: var(--ac-line); font-weight: 400; }
+body.at #sheet.settings .st-range output { color: var(--ac-lbl); font-weight: 400; }
+body.at #sheet.settings input[type=range] { accent-color: #1f97bd; }
+body.at #sheet.settings .st-sw { background: var(--ac-btn); --k: 6px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at #sheet.settings .st-sw::after { font-weight: 400; color: var(--ac-ink); }
+body.at #sheet.settings .st-sw:checked { background: var(--ac-accent); }
+body.at #sheet.settings .st-sw:checked::after { color: #fff; }
+/* プレイの上に開いた設定（ポーズの「設定」） */
+body.sheet-on-play #sheet { z-index: 40; }
 body.at #sheet.settings .st-ver{ color: var(--ac-sub); }
 body.at #sheet.settings .st-ver b { color: var(--ac-ink); }
-body.at #sheet.settings .st-step, body.at #pauseMenu .pm-set .st-step { color: #1f97bd; background: var(--ac-btn); border: 0; border-radius: 4px; }
-body.at.at-dark #sheet.settings .st-step, body.at.at-dark #pauseMenu .pm-set .st-step { color: #8fe7ff; }
-body.at #sheet.settings .st-step:active, body.at #pauseMenu .pm-set .st-step:active { background: linear-gradient(#45c3e6,#1f97bd); color: #fff; }
+body.at #sheet.settings .st-step { color: #1f97bd; background: var(--ac-btn); border: 0; border-radius: 4px; }
+body.at.at-dark #sheet.settings .st-step { color: #8fe7ff; }
+body.at #sheet.settings .st-step:active { background: linear-gradient(#45c3e6,#1f97bd); color: #fff; }
 
 /* ---------- エディタとシート（右の列と下の道具を青い帯に） ---------- */
 body.at #app { --bg: #0a1316; --panel: #0e1a1d; --btn: #0f262c; --accent: #2aadd0; --accent-hi: #8fe7ff; }
@@ -606,4 +598,4 @@ body.at #menuPanel { background: #0d1c20; border-left: calc(3px * var(--at-ew)) 
 body.at #menuPanel button { --k: 6px; position: relative; isolation: isolate; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: var(--at-edge); border: 0; border-radius: 0; box-shadow: none; }
 body.at #menuPanel button::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: 5px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: #0f262c; }
 body.at #menuPanel button.primary::before, body.at #menuPanel button.on::before { background: linear-gradient(#2fb3d6, #1d97b8); }
-body.at #sheet.settings .st-num i, body.at #pauseMenu .pm-set .st-num i { color: var(--ac-sub); }
+body.at #sheet.settings .st-num i { color: var(--ac-sub); }

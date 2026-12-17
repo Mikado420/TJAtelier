@@ -1902,6 +1902,10 @@ function setTjaPortrait(on: boolean) {
 }
 
 function closeSheet() {
+  if (sheetOnPlay) {
+    sheetOnPlay = false;
+    document.body.classList.remove('sheet-on-play');
+  }
   settingsShownTab = null;
   stopTempoPreview();
   stopArrPlay();
@@ -1995,7 +1999,7 @@ function renderSheet() {
     $('sheetTitle').textContent = '設定';
     const t = settingsTab;
     const pane =
-      t === 'play' ? `<h4 class="st-h">叩き方</h4>${stSwitch('auto', 'オート', settings.auto)}${hitRow()}
+      t === 'play' ? `<h4 class="st-h">叩き方</h4>${sheetOnPlay && play.isOnline ? '' : stSwitch('auto', 'オート', settings.auto)}${hitRow()}
           <h4 class="st-h">譜面</h4>${chartRows()}
           ${!isNativeHost() && IS_IOS ? `<div class="st-btns"><a class="st-link" href="${EXPO_LINK}">Expo Go で開く</a></div>` : ''}`
       : t === 'prof' ? profileRows()
@@ -2228,13 +2232,7 @@ const stRange = (key: string, label: string, min: number, max: number, step: num
   `<label class="st-num"><input type="${key === 'speed' ? 'text' : 'number'}" inputmode="decimal" step="any" data-set="${key}" data-scale="${scale}" value="${numText(key, v * scale)}"><i>${unit}</i></label></div>`;
 /** 数字の欄に出す文字（ハイスピードは難易度選択と同じ「×1.0」） */
 const numText = (key: string, x: number) => (key === 'speed' ? `×${x.toFixed(1)}` : String(Number(x.toFixed(3))));
-/** オートの切り替え（設定・ポーズ・難易度選択で同じ形のボタン） */
-const autoBtn = (on: boolean) => `<button class="st-auto ${on ? 'on' : ''}" data-autobtn aria-pressed="${on}">オート ${on ? 'ON' : 'OFF'}</button>`;
 const HIT_MODES = [['on', 'オン'], ['playOff', 'プレイだけオフ'], ['off', 'オフ']] as const;
-/** プレイの設定（叩き方に関わるもの） */
-function playRows() {
-  return hitRow() + chartRows();
-}
 /** 打音の欄 */
 function hitRow() {
   return `
@@ -2435,6 +2433,8 @@ type SettingsTab = 'prof' | 'play' | 'look' | 'scr' | 'vol' | 'data';
 let settingsTab: SettingsTab = 'play';
 /** 設定の画面で最後に出したタブ（閉じたら null） */
 let settingsShownTab: SettingsTab | null = null;
+/** 設定の画面をポーズの上に開いているか */
+let sheetOnPlay = false;
 const SETTINGS_TABS: [SettingsTab, string, string][] = [
   ['prof', 'プロフィール', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7'],
   ['play', 'プレイ', 'M7 4v16l13-8z'],
@@ -2449,13 +2449,6 @@ $('sheetBody').addEventListener('click', (e) => {
   if (tb) {
     settingsTab = tb.dataset.sttab as SettingsTab;
     renderSheet();
-    return;
-  }
-  const ab = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-autobtn]');
-  if (ab) {
-    settings.auto = !settings.auto;
-    saveSettings();
-    ab.outerHTML = autoBtn(settings.auto);
     return;
   }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-hitmode]');
@@ -3210,48 +3203,29 @@ play.onPauseOpen = () => {
   // オンライン対戦: 曲は止まらない。やりなおし・オートは無く、「やめる」で部屋に戻る
   $('pauseBack').textContent = play.isOnline ? 'やめる' : playFromHome ? '曲えらびへ' : 'エディタへ';
   $('pauseMenu').querySelector('h2')!.textContent = play.isOnline ? 'メニュー' : 'ポーズ';
-  renderPauseSettings();
 };
-/** ポーズの画面の設定（左の列のタブで、プレイ・表示・音量を切り替える） */
-let pauseTab: 'play' | 'look' | 'scr' | 'vol' = 'play';
-function renderPauseSettings() {
-  $('pauseTabs').innerHTML = SETTINGS_TABS.filter(([k]) => k === 'play' || k === 'look' || k === 'scr' || k === 'vol')
-    .map(([k, l, d]) => `<button data-ptab="${k}" class="${k === pauseTab ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${l}</span></button>`).join('');
-  $('pauseSettings').innerHTML =
-    pauseTab === 'play' ? `${play.isOnline ? '' : `<div class="st-row"><span>オート</span>${autoBtn(!!settings.auto)}</div>`}${playRows()}`
-    : pauseTab === 'look' ? lookRows()
-    : pauseTab === 'scr' ? screenRows()
-    : volumeRows();
-  play.refreshPauseMode();
-}
-// アトリエのポーズ: 「設定」で設定の板を開き、× で閉じる
-$('pauseSetOpen').addEventListener('click', () => $('pauseMenu').classList.add('set-open'));
-$('pauseSetClose').addEventListener('click', () => $('pauseMenu').classList.remove('set-open'));
-$('pauseTabs').addEventListener('click', (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ptab]');
-  if (!b) return;
-  pauseTab = b.dataset.ptab as typeof pauseTab;
-  renderPauseSettings();
+// ポーズの「設定」: ふつうの設定の画面をプレイの上に開く。変えたら今のプレイにすぐ反映
+let pauseAuto = false;
+$('pauseSetOpen').addEventListener('click', () => {
+  pauseAuto = !!settings.auto;
+  sheetOnPlay = true;
+  document.body.classList.add('sheet-on-play');
+  openSheet('settings');
 });
-$('pauseSettings').addEventListener('click', (e) => {
-  const t = e.target as HTMLElement;
-  if (t.closest('[data-autobtn]')) { play.setAuto(!settings.auto); return; }
-  const hm = t.closest<HTMLButtonElement>('[data-hitmode]');
-  if (hm) onHitModeClick(hm);
-  const vm = t.closest<HTMLButtonElement>('[data-vmode]');
-  if (vm) onVideoModeClick(vm);
-  const vf = t.closest<HTMLButtonElement>('[data-vframe]');
-  if (vf) onVideoFrameClick(vf);
-  const fc = t.closest<HTMLButtonElement>('[data-fpscap]');
-  if (fc) onFpsCapClick(fc);
-  const sk = t.closest<HTMLButtonElement>('[data-skin]');
-  if (sk) onSkinClick(sk);
-});
-const onPauseSetting = (e: Event, commit: boolean) => {
-  if (onSettingInput(e.target as HTMLInputElement, commit)) play.applySettings();
+const syncPauseSheet = () => {
+  if (!sheetOnPlay) return;
+  const a = !!settings.auto;
+  if (a !== pauseAuto) {
+    settings.auto = pauseAuto;
+    pauseAuto = a;
+    play.setAuto(a);
+  }
+  play.applySettings();
 };
-$('pauseSettings').addEventListener('input', (e) => onPauseSetting(e, false));
-$('pauseSettings').addEventListener('change', (e) => onPauseSetting(e, true));
+$('sheetBody').addEventListener('input', syncPauseSheet);
+$('sheetBody').addEventListener('change', syncPauseSheet);
+$('sheetBody').addEventListener('click', syncPauseSheet);
+play.onPauseClose = () => { if (sheetOnPlay) closeSheet(); };
 
 // スライダーの −／＋（1 目盛りずつ。長押しで続けて動かす）
 {
