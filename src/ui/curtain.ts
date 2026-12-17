@@ -1,6 +1,7 @@
 /**
- * 曲を始めるときの幕（案3）: 画面が暗くなり、ジャケットが中央へ寄って、右に曲の情報。
- * プレイが始まるときは上下からシャッターが閉じて、開くとプレイ画面が見える
+ * 曲を始めるときの幕（案 A ひし形）: 暗いテック背景に、ひし形の輪が 2 つ広がり、左に角切りのジャケット、右に難易度・曲名・数字。
+ * 下の水色の線が、曲名を見せている間に伸びる。
+ * プレイが始まるときは、水色のひし形が広がって画面を覆い、真ん中のひし形の穴が広がってプレイ画面が見える（起動のロゴと同じ動き）
  */
 import { esc } from './esc';
 
@@ -34,7 +35,8 @@ export async function closeCurtain(info: CurtainInfo) {
   const c = document.createElement('div');
   c.className = 'curtain';
   const cs = info.course;
-  c.innerHTML = `<i class="cu-dim"></i><i class="cu-line t"></i><i class="cu-line b"></i>
+  c.style.setProperty('--cu-bg', `url("${new URL('skins/atelier/bg-dark.webp', document.baseURI).href}")`);
+  c.innerHTML = `<div class="cu-scene"><i class="cu-dim"></i><i class="cu-ring"></i><i class="cu-ring r2"></i>
     <div class="cu-jk">${info.jacket ? `<img src="${esc(info.jacket)}" alt="">` : JACKET_NONE}</div>
     <div class="cu-info">
       ${cs ? `<span class="cu-course" style="--cc:${esc(cs.color)}">${esc(cs.label)} ★${cs.level}</span>` : ''}
@@ -42,7 +44,7 @@ export async function closeCurtain(info: CurtainInfo) {
       ${info.sub ? `<span class="cu-sub">${esc(info.sub)}</span>` : ''}
       ${info.stats?.length ? `<span class="cu-stats">${info.stats.map(([k, v]) => `<span>${esc(k)}<b>${esc(v)}</b></span>`).join('')}</span>` : ''}
     </div>
-    <i class="cu-sh t"></i><i class="cu-sh b"></i>`;
+    <i class="cu-bar"></i></div><i class="cu-cover"></i><i class="cu-hole"></i>`;
   (document.getElementById('root') ?? document.body).appendChild(c);
   el = c;
   void c.offsetWidth;
@@ -66,6 +68,6 @@ export async function openCurtain() {
   if (!c) return;
   el = null;
   c.classList.add('out');
-  await wait(700);
+  await wait(1000);
   c.remove();
 }
