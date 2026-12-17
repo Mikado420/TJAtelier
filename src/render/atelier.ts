@@ -168,7 +168,7 @@ function loadFonts() {
   try {
     // 字が読み込めたら、それまでの字で作ったまとめた絵を作り直す
     document.fonts.addEventListener('loadingdone', () => dropAtelierCaches());
-    const ff = new FontFace('Atelier ACS', `url(${new URL('fonts/ACSFONT00000001.otf', document.baseURI).href})`, { unicodeRange: 'U+30-39,U+41-5A,U+61-7A' });
+    const ff = new FontFace('Atelier ACS', `url(${new URL('fonts/ACSFONT00000001.otf', document.baseURI).href})`, { unicodeRange: 'U+2B,U+2D-3A,U+41-5A,U+61-7A' });
     document.fonts.add(ff);
     void ff.load().then(() => dropAtelierCaches(), () => {});
     void document.fonts.load(`20px 'Makinas 4 Flat'`).then(() => dropAtelierCaches(), () => {});
@@ -347,6 +347,9 @@ function balloonNote(c: CanvasRenderingContext2D, x: number, y: number) {
 
 // ---------- 演奏オプションの印 ----------
 
+/** 印の中の白い形・字の黒い縁の太さ（線の太さ。外に見えるのはこの半分）。どの印もこの太さにそろえる */
+const MOD_EDGE = 2;
+
 function modIcon(c: CanvasRenderingContext2D, kind: string, x: number, y: number, S: number, lab = '') {
   const cols: Record<string, [string, string]> = {
     speed: ['#ffd23a', '#e0a000'], doron: ['#4aa8ff', '#1d5fb8'], kima: ['#a46cf0', '#6a3cc0'], deta: ['#a46cf0', '#6a3cc0'], auto: ['#e6f1f4', '#9fbcc4'],
@@ -371,18 +374,18 @@ function modIcon(c: CanvasRenderingContext2D, kind: string, x: number, y: number
     c.lineTo(x + 7.92 * s, cy - 4.32 * s);
     c.lineTo(x + 7.92 * s, cy + 4.32 * s);
     c.closePath();
-    c.lineWidth = 1.68 * s;
+    c.lineWidth = MOD_EDGE * s;
     c.strokeStyle = '#000';
     c.stroke();
     c.fillStyle = '#fff';
     c.fill();
-    text(c, lab, x + S - 3.6 * s, cy, 9.12 * s, '#fff', 'right', ['#000', 2 * s]);
+    text(c, lab, x + S - 3 * s, cy, 9.12 * s, '#fff', 'right', ['#000', MOD_EDGE * s], S - 12.4 * s);
   } else if (kind === 'doron') {
     const pts = [[12, 3.8], [14, 10], [20.2, 12], [14, 14], [12, 20.2], [10, 14], [3.8, 12], [10, 10]];
     c.beginPath();
     pts.forEach(([px, py], k) => (k ? c.lineTo(x + px * s, y + py * s) : c.moveTo(x + px * s, y + py * s)));
     c.closePath();
-    c.lineWidth = 2 * s;
+    c.lineWidth = MOD_EDGE * s;
     c.strokeStyle = '#000';
     c.stroke();
     c.fillStyle = '#fff';
@@ -419,7 +422,7 @@ function modIcon(c: CanvasRenderingContext2D, kind: string, x: number, y: number
     c.fillStyle = '#000';
     c.fill();
   } else if (kind === 'auto') text(c, 'オート', cx, cy, 6.48 * s, '#0c1518', 'center', ['#0c1518', 0.7 * s]);
-  else text(c, kind === 'kima' ? '？' : '？？', cx, cy, (kind === 'kima' ? 12 : 9) * s, '#fff', 'center', ['#000', 2 * s]);
+  else text(c, kind === 'kima' ? '？' : '？？', cx, cy, (kind === 'kima' ? 12 : 9) * s, '#fff', 'center', ['#000', MOD_EDGE * s]);
 }
 function modList(m: PlayMods | null | undefined) {
   const list: [string, string][] = [];
