@@ -352,7 +352,7 @@ const MOD_EDGE = 2;
 
 function modIcon(c: CanvasRenderingContext2D, kind: string, x: number, y: number, S: number, lab = '') {
   const cols: Record<string, [string, string]> = {
-    speed: ['#ffd23a', '#e0a000'], doron: ['#4aa8ff', '#1d5fb8'], kima: ['#a46cf0', '#6a3cc0'], deta: ['#a46cf0', '#6a3cc0'], auto: ['#e6f1f4', '#9fbcc4'],
+    speed: ['#ffd23a', '#e0a000'], doron: ['#4aa8ff', '#1d5fb8'], kima: ['#a46cf0', '#6a3cc0'], deta: ['#e05ad8', '#8a2aa0'], auto: ['#e6f1f4', '#9fbcc4'],
   };
   const E = edge();
   oct(c, x, y, S, S, S * 0.22);
@@ -422,7 +422,43 @@ function modIcon(c: CanvasRenderingContext2D, kind: string, x: number, y: number
     c.fillStyle = '#000';
     c.fill();
   } else if (kind === 'auto') text(c, 'オート', cx, cy, 6.48 * s, '#0c1518', 'center', ['#0c1518', 0.7 * s]);
-  else text(c, kind === 'kima' ? '？' : '？？', cx, cy, (kind === 'kima' ? 12 : 9) * s, '#fff', 'center', ['#000', MOD_EDGE * s]);
+  else if (kind === 'kima') modDie(c, x, y, s, 12, 12, 12.5, -0.2, DIE_5);
+  else {
+    modDie(c, x, y, s, 9, 9.5, 9.5, -0.35, DIE_3);
+    modDie(c, x, y, s, 15, 14.5, 9.5, 0.25, DIE_4);
+  }
+}
+/** サイコロの目の位置（面の大きさを 1 とした中心からの位置） */
+const DIE_3: [number, number][] = [[-0.26, -0.26], [0, 0], [0.26, 0.26]];
+const DIE_4: [number, number][] = [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]];
+const DIE_5: [number, number][] = [[-0.26, -0.26], [0.26, -0.26], [0, 0], [-0.26, 0.26], [0.26, 0.26]];
+/** ランダムの印のサイコロ（白い面に黒い縁と目）。(cx, cy) は 24 を 1 辺とした位置、sz は面の大きさ */
+function modDie(c: CanvasRenderingContext2D, x: number, y: number, s: number, cx: number, cy: number, sz: number, rot: number, pips: [number, number][]) {
+  const h = (sz / 2) * s;
+  const r = sz * 0.22 * s;
+  c.save();
+  c.translate(x + cx * s, y + cy * s);
+  c.rotate(rot);
+  c.beginPath();
+  c.moveTo(-h + r, -h);
+  c.arcTo(h, -h, h, h, r);
+  c.arcTo(h, h, -h, h, r);
+  c.arcTo(-h, h, -h, -h, r);
+  c.arcTo(-h, -h, h, -h, r);
+  c.closePath();
+  c.lineJoin = 'round';
+  c.lineWidth = MOD_EDGE * s;
+  c.strokeStyle = '#000';
+  c.stroke();
+  c.fillStyle = '#fff';
+  c.fill();
+  c.fillStyle = '#000';
+  for (const [px, py] of pips) {
+    c.beginPath();
+    c.arc(px * sz * s, py * sz * s, sz * 0.1 * s, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
 }
 function modList(m: PlayMods | null | undefined) {
   const list: [string, string][] = [];
