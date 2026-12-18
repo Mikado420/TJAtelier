@@ -38,7 +38,7 @@
         <canvas id="editor"></canvas>
         <!-- プレビュー（プレイ画面のレーンの帯をそのまま縮小） -->
         <div id="edPreview" class="ed-preview" aria-hidden="true"><canvas id="edPreviewCv"></canvas></div>
-        <div id="edTopSw" class="ed-topsw"><button data-top="pv">見本</button><button data-top="wave">波形</button></div>
+        <div id="edTopSw" class="ed-topsw"><button id="edTopBtn" aria-label="見本と波形"><svg class="ic-pv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ic-wave" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h1.5M7 8.5v7M10.5 5v14M14 8v8M17.5 10v4M21 12h-1"/></svg></button></div>
         <div id="tools" class="tools">
           <!-- ノーツ 6 つ（ドン・カッ・大ドン・大カッは別のボタン。連打はもう一度タップすると連打⇔大連打 が切り替わる） -->
           <div class="note-tools">

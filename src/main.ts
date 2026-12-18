@@ -540,7 +540,7 @@ function pvSync() {
   topSw.classList.toggle('hidden', r.h < 8);
   topSw.style.left = `${r.x + r.w}px`;
   topSw.style.top = `${r.y}px`;
-  topSw.querySelectorAll<HTMLButtonElement>('[data-top]').forEach((b) => b.classList.toggle('on', b.dataset.top === settings.edTop));
+  topSw.classList.toggle('wave', wave);
   view.invalidate();
   pvRenderer.resize();
   pvResized = true;
@@ -605,13 +605,13 @@ function pvFrame(force: boolean) {
   pvRenderer.draw(pv!.game, pv!.course, drawAt, { title: ed.chart.title, course: ed.course.name, level: ed.course.level });
 }
 ed.onChange(() => { pvDirty = true; pvEditAt = performance.now(); });
-topSw.querySelectorAll<HTMLButtonElement>('[data-top]').forEach((b) => b.addEventListener('click', () => {
-  settings.edTop = b.dataset.top === 'wave' ? 'wave' : 'pv';
+$('edTopBtn').addEventListener('click', () => {
+  settings.edTop = settings.edTop === 'wave' ? 'pv' : 'wave';
   saveSettings();
   pvRect = '';
   pvSync();
   if (settings.edTop === 'pv') pvResized = true;
-}));
+});
 
 function loop(ts?: number) {
   // 1 コマで失敗しても止めない（次のコマを必ず予約する）
