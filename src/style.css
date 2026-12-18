@@ -1873,8 +1873,8 @@ body.at-dark .cu-dim { background: linear-gradient(rgba(6, 9, 11, 0.55), rgba(6,
 /* 起動のロゴ: ひし形が重なって現れ、はじけて光り、黒い帯にロゴ。消えるときは水色のひし形が覆い、ひし形の穴から下の画面へ */
 .spl-base { position: absolute; inset: 0; overflow: hidden; background-color: #e3e9ec; background-image: repeating-linear-gradient(0deg, rgba(28, 44, 52, 0.07) 0 1px, transparent 1px calc(20 * var(--u))), repeating-linear-gradient(90deg, rgba(28, 44, 52, 0.07) 0 1px, transparent 1px calc(20 * var(--u))); }
 body.at-dark .spl-base { background-color: #0c1316; --ink: #ffffff; }
-.spl-bg { position: absolute; inset: 0; background: url(skins/atelier/bg-light.webp) center / cover; opacity: 0; animation: splOn 0s 0.95s forwards; }
-body.at-dark .spl-bg { background-image: url(skins/atelier/bg-dark.webp); }
+/* 背景の絵は applyAtelierBg が入れる --at-bg（ライト／ダーク）を使う。CSS に相対の url を書くと、公開版では assets/ からの道になって絵が出ない */
+.spl-bg { position: absolute; inset: 0; background: var(--at-bg) center / cover; opacity: 0; animation: splOn 0s 0.95s forwards; }
 @keyframes splOn { to { opacity: 1; } }
 .spl-dm { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); transform: translate(-50%, -50%) rotate(45deg) scale(0); }
 .spl-dm.d1 { --s: 150; border: calc(3 * var(--u)) solid var(--ink); animation: splDm 0.55s 0.1s cubic-bezier(0.2, 1.4, 0.4, 1) forwards, splBurst 0.35s 0.85s ease-in forwards; }
