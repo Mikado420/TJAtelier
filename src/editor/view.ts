@@ -1207,6 +1207,8 @@ export class EditorView {
       // GOGO はレーンの色で分かるので、イベントとしては出さない
       if (e.kind === 'gogo' || TJA_ONLY.has(e.kind) || !this.evShow[e.kind]) continue;
       if (e.kind === 'measure' && preTicks.has(e.tick)) continue;
+      // JPOS は下の帯に出さない
+      if (L.evInHead && e.kind === 'jpos') continue;
       // BPM・拍子・小節線・グラデの外の SCROLL は、下の帯で出す
       if (this.stack && (e.kind === 'bpm' || e.kind === 'measure' || (e.kind === 'scroll' && !grads.some((x) => e.tick >= x.start && e.tick < x.end && !(e.pin && e.tick !== x.start) && !inGradHole(x, e.tick))))) continue;
       if (e.kind === 'barline' && (preOff.has(e.tick) || (e.on && preTicks.has(e.tick)))) continue;
