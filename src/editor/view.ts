@@ -74,6 +74,20 @@ const C = {
   event: '#c27dff',
 };
 
+/** 下のタイムライン（頭の行・帯）と左の列の色。ライトは見本とレーン以外を中くらいの灰にする */
+const TL_DARK = {
+  base: 'rgba(20,23,26,0.95)', head: 'rgba(10,12,14,0.55)', band: 'rgba(0,0,0,0.22)', row: 'rgba(255,255,255,0.03)',
+  grid: 'rgba(255,255,255,0.05)', beat: 'rgba(255,255,255,0.14)', bar: 'rgba(255,255,255,0.62)',
+  text: '#f4f4f4', sub: '#9a9aa2', ro: 'rgba(10,12,14,0.95)', play: '#93cde2', segText: '#fff', tick: '#fff',
+  meter: '', off: '#8a949a', col: 'rgba(29,32,35,0.94)', colInk: '#fff',
+};
+const TL_LIGHT: typeof TL_DARK = {
+  base: '#cfd7dc', head: '#c1cbd1', band: 'rgba(0,0,0,0)', row: '#c8d0d5',
+  grid: 'rgba(16,23,27,0.07)', beat: 'rgba(16,23,27,0.16)', bar: 'rgba(16,23,27,0.5)',
+  text: '#10171b', sub: '#4e6068', ro: '#c1cbd1', play: '#1f97bd', segText: '#10171b', tick: '#fff',
+  meter: '#8a6800', off: '#6b7b83', col: '#c4cdd2', colInk: '#10171b',
+};
+
 /** 拍の中の位置の細かさ別の点の色（Malody 風） */
 const DOT_COLORS: Record<number, string> = {
   1: '#d8d8dc',
@@ -953,6 +967,7 @@ export class EditorView {
 
     // 背景は透明（後ろの六角形の模様を見せる。CSS の .stage）
     ctx.clearRect(0, 0, this.w, this.h);
+    this.light = typeof document !== 'undefined' && document.body.classList.contains('at') && !document.body.classList.contains('at-dark');
 
     // 波形（上のタイムライン、またはこれまでのレーンの上の波形）
     if (this.stack) {
@@ -1481,11 +1496,12 @@ export class EditorView {
     const waveBot = notesTop - 2;
 
     // 台
-    ctx.fillStyle = 'rgba(20,23,26,0.95)';
+    const T = this.tc;
+    ctx.fillStyle = T.base;
     ctx.fillRect(x0, top, x1 - x0, bot - top);
-    ctx.fillStyle = 'rgba(10,12,14,0.55)';
+    ctx.fillStyle = T.head;
     ctx.fillRect(x0, top, x1 - x0, headH);
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillStyle = T.band;
     ctx.fillRect(x0, waveTop, x1 - x0, waveBot - waveTop);
     ctx.fillStyle = 'rgba(34,49,58,0.55)';
     ctx.fillRect(x0, notesTop, x1 - x0, noteH);
@@ -1541,7 +1557,7 @@ export class EditorView {
       if (m.start + m.length < leftTick) continue;
       if (m.start > rightTick) break;
       if (stepPx >= 5) {
-        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.fillStyle = T.grid;
         const count = Math.min(512, Math.ceil(m.length / step - 1e-6));
         for (let k = 1; k < count; k++) {
           const rel = Math.round(k * step);
@@ -1549,15 +1565,15 @@ export class EditorView {
           ctx.fillRect(xt(m.start + rel) - 0.5, top + headH, 1, bot - top - headH);
         }
       }
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fillStyle = T.beat;
       for (let rel = TPB; rel < m.length; rel += TPB) ctx.fillRect(xt(m.start + rel) - lw / 2, top + headH * 0.62, lw, bot - top - headH * 0.62);
       const x = xt(m.start);
-      ctx.fillStyle = 'rgba(255,255,255,0.62)';
+      ctx.fillStyle = T.bar;
       ctx.fillRect(x - lw / 2, top, lw * 1.4, bot - top);
       if (x < labelEnd) continue;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = C.text;
+      ctx.fillStyle = T.text;
       ctx.font = font(800, Math.max(12, 26 * s));
       const label = String(m.index + 1);
       ctx.fillText(label, x + 5 * s + 2, top + headH / 2 + 1);
@@ -1617,8 +1633,8 @@ export class EditorView {
     const px = L.playX;
     ctx.save();
     ctx.shadowColor = 'rgba(30,136,255,0.9)';
-    ctx.shadowBlur = 6 * s;
-    ctx.fillStyle = '#93cde2';
+    ctx.shadowBlur = this.light ? 0 : 6 * s;
+    ctx.fillStyle = T.play;
     ctx.fillRect(px - Math.max(1, 1.5 * s), top, Math.max(2, 3 * s), bot - top);
     ctx.beginPath();
     ctx.moveTo(px - 9 * s - 3, top);
@@ -1637,21 +1653,27 @@ export class EditorView {
     {
       const { bar, bpmV, meter, f0, f1, f2, bx, lx, vx, mx, rx } = ro;
       const cy = top + headH / 2 + 1;
-      ctx.fillStyle = 'rgba(10,12,14,0.95)';
+      ctx.fillStyle = T.ro;
       ctx.fillRect(bx - 6, top + 2, rx - bx + 10, headH - 4);
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
       ctx.font = f0;
-      ctx.fillStyle = C.text;
+      ctx.fillStyle = T.text;
       ctx.fillText(bar, bx, cy);
       ctx.font = f2;
-      ctx.fillStyle = C.sub;
+      ctx.fillStyle = T.sub;
       ctx.fillText('BPM', lx, cy);
       ctx.font = f1;
-      ctx.fillStyle = C.text;
+      ctx.fillStyle = T.text;
       ctx.fillText(bpmV, vx, cy);
       ctx.fillText(meter, mx, cy);
     }
+  }
+
+  /** ライト（見本とレーン以外を明るくする） */
+  private light = false;
+  private get tc() {
+    return this.light ? TL_LIGHT : TL_DARK;
   }
 
   /** その他の命令の帯（上端・下端） */
@@ -1666,6 +1688,8 @@ export class EditorView {
   private drawBands(top: number, bot: number, x0: number, x1: number, leftTick: number, rightTick: number, xt: (tick: number) => number) {
     const { ctx, ed } = this;
     const s = this.L.s;
+    const T = this.tc;
+    const meterC = T.meter || EVENT_COLOR.measure;
     this.bandHits = [];
     const H = bot - top;
     if (H < 12) return;
@@ -1679,7 +1703,7 @@ export class EditorView {
     const hB = Math.min(hs[0], hs[1]);
     const rows = { bpm: [ys[0], ys[0] + hs[0]], scroll: [ys[1], ys[1] + hs[1]], meter: [ys[2], ys[2] + hs[2]], other: [ys[3], ys[3] + hs[3]] };
     this.otherRow = rows.other as [number, number];
-    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    ctx.fillStyle = T.row;
     ctx.fillRect(x0, rows.other[0], x1 - x0, rows.other[1] - rows.other[0]);
     const evs = ed.course.events;
     const fpx = Math.max(10, Math.min(hB - 6, 24 * s));
@@ -1690,7 +1714,7 @@ export class EditorView {
     ctx.textAlign = 'left';
     const band = (kind: 'bpm' | 'scroll', y1: number, y2: number, lo: number, hi: number, first: number, text: (e: Extract<EEvent, { kind: 'bpm' | 'scroll' }>) => string, val: (e: Extract<EEvent, { kind: 'bpm' | 'scroll' }>) => number) => {
       const list = evs.filter((e) => e.kind === kind) as Extract<EEvent, { kind: 'bpm' | 'scroll' }>[];
-      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      ctx.fillStyle = T.row;
       ctx.fillRect(x0, y1, x1 - x0, y2 - y1);
       // 画面の左より前の最後の値から始める
       let i0 = 0;
@@ -1705,14 +1729,14 @@ export class EditorView {
         const xb = Math.min(x1, i + 1 < segs.length ? xt(segs[i + 1].a) : x1);
         if (xb <= xa) continue;
         const k = Math.max(0, Math.min(1, Math.log(Math.max(1e-3, sg.v) / lo) / Math.log(hi / lo)));
-        ctx.globalAlpha = 0.18 + 0.55 * k;
+        ctx.globalAlpha = (this.light ? 0.3 : 0.18) + 0.55 * k;
         ctx.fillStyle = color;
         ctx.fillRect(xa, y1, xb - xa, y2 - y1);
         ctx.globalAlpha = 1;
         if (sg.e) {
           const xm = xt(sg.a);
           if (xm >= x0 && xm <= x1) {
-            ctx.fillStyle = '#fff';
+            ctx.fillStyle = T.tick;
             ctx.fillRect(xm - mark / 2, y1, mark, y2 - y1);
           }
           this.bandHits.push({ y1, y2, x1: xa, x2: xb, events: [sg.e] });
@@ -1721,7 +1745,7 @@ export class EditorView {
         const t = xa <= x0 + 1 ? `${kind === 'bpm' ? 'BPM' : 'HS'} ${sg.t}` : sg.t;
         const tw = ctx.measureText(t).width;
         if (xb - xa >= tw + 10 * s + 4) {
-          ctx.fillStyle = '#fff';
+          ctx.fillStyle = T.segText;
           ctx.fillText(t, xa + 6 * s + 2, (y1 + y2) / 2 + 1);
         }
       }
@@ -1730,7 +1754,7 @@ export class EditorView {
     band('scroll', rows.scroll[0], rows.scroll[1], 0.25, 4, 1, (e) => scrollText(e.value, (e as Extract<EEvent, { kind: 'scroll' }>).im, 2), (e) => Math.abs(e.value) || 0.25);
     // 拍子と小節線（変わる所の印と字）
     const [my1, my2] = rows.meter;
-    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    ctx.fillStyle = T.row;
     ctx.fillRect(x0, my1, x1 - x0, my2 - my1);
     ctx.font = `700 ${Math.round(Math.max(9, Math.min(my2 - my1 - 4, 20 * s)))}px ${this.ff}`;
     {
@@ -1740,7 +1764,7 @@ export class EditorView {
       const t = `拍子 ${m0.num}/${m0.den}`;
       const room = (first ? xt(first.tick) : x1) - x0;
       if (room >= ctx.measureText(t).width + 10 * s + 4) {
-        ctx.fillStyle = EVENT_COLOR.measure;
+        ctx.fillStyle = meterC;
         ctx.fillText(t, x0 + 6 * s + 2, (my1 + my2) / 2 + 1);
       }
     }
@@ -1759,7 +1783,7 @@ export class EditorView {
       if (x < x0 || x > x1) continue;
       const t = list.map((e) => (e.kind === 'measure' ? `${e.num}/${e.den}` : e.on ? '線ON' : '線OFF')).join(' ');
       const off = list.every((e) => e.kind === 'barline' && !e.on);
-      ctx.fillStyle = off ? '#8a949a' : EVENT_COLOR.measure;
+      ctx.fillStyle = off ? T.off : meterC;
       ctx.fillRect(x - mark / 2, my1, mark, my2 - my1);
       ctx.fillText(t, x + 5 * s + 2, (my1 + my2) / 2 + 1);
       const w = ctx.measureText(t).width + 10 * s + 4;
@@ -2287,7 +2311,7 @@ export class EditorView {
     // 動かない部分は、変わったときだけ描き直して貼る（再生中に密度のグラフを毎フレーム描き直さない）
     this.drawDensityBars(L);
     const dpr = this.canvas.width / Math.max(1, this.w);
-    const key = `${this.densKey}|${this.densMax}|${this.canvas.width}x${this.canvas.height}|${L.colW}|${L.colLine1}|${L.laneY}|${L.evY}|${L.cy}|${L.play.x}|${L.play.y}|${L.play.r}|${this.graph.top}|${this.graph.bottom}|${this.playing ? 1 : 0}`;
+    const key = `${this.light ? 'L' : 'D'}|${this.densKey}|${this.densMax}|${this.canvas.width}x${this.canvas.height}|${L.colW}|${L.colLine1}|${L.laneY}|${L.evY}|${L.cy}|${L.play.x}|${L.play.y}|${L.play.r}|${this.graph.top}|${this.graph.bottom}|${this.playing ? 1 : 0}`;
     let cc = this.colCache;
     if (!cc || cc.key !== key) {
       const c = cc?.c ?? document.createElement('canvas');
@@ -2321,7 +2345,7 @@ export class EditorView {
     const len = this.songLength();
     const now = this.ed.timing.tickToTime(this.pos);
     const y = g.bottom - Math.min(1, Math.max(0, now / len)) * (g.bottom - g.top);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = this.tc.colInk;
     ctx.fillRect(L.colLine1, y - Math.max(1, 1.5 * s), R.densW * s, Math.max(2, 3 * s));
     this.drawColumnTime(L);
   }
@@ -2330,7 +2354,7 @@ export class EditorView {
   private paintColumnBase(L: Lay) {
     const ctx = this.ctx;
     const s = L.s;
-    ctx.fillStyle = C.col;
+    ctx.fillStyle = this.tc.col;
     ctx.fillRect(0, 0, L.colW, this.h);
     ctx.fillStyle = C.colLine;
     const lw = Math.max(1, 2 * s);
@@ -2341,7 +2365,7 @@ export class EditorView {
     this.paintDensityBars(L);
 
     // 再生位置の線（左端から再生ボタンまで）
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = this.tc.colInk;
     ctx.fillRect(0, L.cy - lw / 2, L.play.x, lw);
     ctx.fillStyle = C.play;
     ctx.fillRect(0, L.cy - 6 * s, 12 * s, 12 * s);
@@ -2389,7 +2413,7 @@ export class EditorView {
     // 曲の頭より前（1 小節ぶん）にいるときは、音源の頭より前ならマイナスの時刻になる
     const time = this.ed.timing.tickToTime(this.pos);
     ctx.font = `700 ${Math.round(34 * s)}px ${this.ff}`;
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = this.tc.colInk;
     ctx.textBaseline = 'middle';
     const vtext = (text: string, x: number, y: number, align: CanvasTextAlign) => {
       ctx.save();
