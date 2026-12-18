@@ -47,7 +47,7 @@ export class CollabLobby {
   constructor(private h: LobbyHost) {
     this.el = document.createElement('div');
     this.el.id = 'clobby';
-    this.el.className = 'sheet cpanel clobby hidden';
+    this.el.className = 'clobby hidden';
     (document.getElementById('root') ?? document.body).appendChild(this.el);
     this.el.addEventListener('click', (e) => void this.onClick(e));
     this.el.addEventListener('input', (e) => {
@@ -133,19 +133,27 @@ export class CollabLobby {
     this.renderLists();
   }
 
+  /**
+   * 一覧は画面いっぱいのページ（左に「さがす」と部屋を作る・一覧を更新、右に部屋の行）。
+   * 部屋に入る・部屋を作るは、そのページの上に出す窓
+   */
   private render() {
     const v = this.view;
-    const title = v.k === 'create' ? '部屋を作る' : v.k === 'join' ? '部屋に入る' : 'オンライン作業';
-    this.el.innerHTML = `<div class="sheet-panel"><div class="sheet-head"><div class="sheet-title">${v.k !== 'list' ? '<button data-cl="back" class="icon cp-back" aria-label="戻る">‹</button>' : ''}<h2>${title}</h2></div><div class="cl-hbtns">${v.k === 'list' ? '<button data-cl="reload" class="icon" aria-label="更新">↻</button>' : ''}<button data-cl="close" class="icon" aria-label="閉じる">×</button></div></div><div class="sheet-body">${this.body()}</div></div>`;
-    if (v.k === 'list') this.renderLists();
+    this.el.className = 'clobby';
+    const page = `<header class="cl-head"><button data-cl="close" class="cl-back" aria-label="戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><h2>合作</h2></header>
+      <div class="cl-main"><aside class="cl-side">
+        <label class="cl-fld"><span>さがす</span><input id="clQuery" type="search" value="${esc(this.query)}" autocomplete="off"></label>
+        <button data-cl="create" class="cl-b primary">部屋を作る</button>
+        <button data-cl="reload" class="cl-b">一覧を更新</button>
+      </aside><section id="clLists" class="cl-lists"></section></div>`;
+    const win = v.k === 'list' ? '' : `<div class="cl-modal"><div class="cl-mbox"><div class="cl-mhead"><button data-cl="back" class="cl-back" aria-label="戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><h3>${v.k === 'create' ? '部屋を作る' : '部屋に入る'}</h3></div>${this.body()}</div></div>`;
+    this.el.innerHTML = page + win;
+    this.renderLists();
   }
 
   private body(): string {
     const v = this.view;
-    if (v.k === 'list') {
-      return `<div class="cl-top"><input id="clQuery" type="search" placeholder="" value="${esc(this.query)}" autocomplete="off"><button data-cl="create" class="cl-new">＋ 部屋を作る</button></div>
-        <div id="clLists"></div>`;
-    }
+    if (v.k === 'list') return '';
     if (v.k === 'join') {
       const r = v.room;
       return `${this.row(r, false)}
@@ -188,12 +196,12 @@ export class CollabLobby {
     const pub = this.pub.filter((r) => this.match(r));
     const gone = this.gone.map((id) => joinedList().find((p) => p.id === id)).filter((p) => !!p);
     box.innerHTML = `
-      ${this.found.length ? `<h3>部屋番号で見つかった部屋</h3><div class="list">${this.found.map((r) => this.row(r)).join('')}</div>` : ''}
-      <h3>自分の部屋</h3>
+      ${this.found.length ? `<h3 class="cl-sec">部屋番号で見つかった部屋</h3><div class="list">${this.found.map((r) => this.row(r)).join('')}</div>` : ''}
+      <h3 class="cl-sec">自分の部屋</h3>
       <div class="list">${mine.map((r) => this.row(r)).join('') || `<p class="note">${this.loading ? '読み込み中…' : 'まだありません'}</p>`}
         ${gone.map((p) => `<div class="item"><div class="grow">${esc(p!.title)}<div class="pos">${p!.id} ・ 見つかりません</div></div><button data-cl="forget" data-id="${p!.id}">一覧から外す</button></div>`).join('')}
       </div>
-      <h3>公開の部屋</h3>
+      <h3 class="cl-sec">公開の部屋</h3>
       <div class="list">${pub.map((r) => this.row(r)).join('') || `<p class="note">${this.loading ? '読み込み中…' : this.query ? '見つかりません' : 'いまは公開の部屋がありません'}</p>`}</div>`;
   }
 

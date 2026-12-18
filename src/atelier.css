@@ -26,6 +26,8 @@ body.at {
   --ac-base: #e3e9ec;
   /* 決定・選んでいる所（水色） */
   --ac-accent: linear-gradient(#45c3e6, #1f97bd);
+  /* 窓（入力の窓・メニュー・対戦や合作の窓）の中 */
+  --ac-win: #f2f6f7;
 }
 body.at.at-dark {
   --ac-card: rgba(8, 11, 13, 0.58);
@@ -37,6 +39,7 @@ body.at.at-dark {
   --ac-row1: #16212c;
   --ac-row2: #101820;
   --ac-base: #0c1316;
+  --ac-win: #10171b;
 }
 /* 角切りの枠（形H）: 外側を縁の色（--st）で塗り、::before で中（--fl）を塗る（斜めの辺にも縁が付く） */
 body.at .at-sq, body.at .at-card, body.at .at-btns button,
@@ -501,12 +504,26 @@ body.at #home .hr.hfb:not(.hfb-add) .hfb-ic { stroke: var(--ft, #fff); }
 /* ダークでは帯の縁を黒にする */
 body.at.at-dark #home .hr.hfb:not(.hfb-add) { --st: #000 !important; }
 body.at #home .hr.hfb .hfb-more { font-family: var(--at-font); --k: 7px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
-/* 「…」のメニュー: 黒いすりガラスの角切りの板 */
-body.at .home-pop { padding: 6px; border: 0; box-shadow: none; background: rgba(8, 11, 13, 0.88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); --k: 12px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); font-family: var(--at-font); }
-body.at .home-pop button { margin-bottom: 4px; background: rgba(255, 255, 255, 0.06); color: #fff; font-family: var(--at-font); font-weight: 400; --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
-body.at .home-pop button:last-child { margin-bottom: 0; }
-body.at .home-pop button:active { background: #1f97bd; }
-body.at .home-pop button.bad { color: #ff8a8a; font-weight: 400; text-decoration: none; }
+/* 「…」のメニュー（案 A）: 白い窓（ダークは黒い窓）。行はアイコン付きで、間に細い線。消すは赤 */
+body.at .home-pop { padding: 6px; border: 0; box-shadow: inset 0 0 0 1px var(--ac-edge); background: var(--ac-win); --k: 10px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.18)); }
+body.at .home-pop button { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; background: none; color: var(--ac-ink); font-family: var(--at-font); font-weight: 400; font-size: 13px; border-top: 1px solid rgba(128, 128, 128, 0.22); }
+body.at .home-pop button:first-child { border-top: 0; }
+body.at .home-pop button svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ac-icon); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body.at .home-pop button:active { background: rgba(69, 195, 230, 0.22); }
+body.at .home-pop button.bad { color: #e0423a; font-weight: 400; text-decoration: none; }
+body.at.at-dark .home-pop button.bad { color: #ff7a72; }
+body.at .home-pop button.bad svg { stroke: currentColor; }
+body.at .home-pop .pop-f { display: block; line-height: 38px; }
+/* 入力の窓（案 A）: 白い窓（ダークは黒い窓） */
+body.at .home-ask { background: rgba(6, 9, 11, 0.45); }
+body.at .ha-box { --k: 12px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: var(--ac-win); box-shadow: inset 0 0 0 1px var(--ac-edge); gap: 12px; padding: 16px; }
+body.at .ha-box h3 { font-family: var(--at-font); font-weight: 400; color: var(--ac-ink); }
+body.at .home .ha-in { --k: 5px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); height: 40px; font-family: var(--at-font); font-weight: 400; font-size: 15px; color: var(--ac-ink); -webkit-text-fill-color: var(--ac-ink); background: rgba(255, 255, 255, 0.9); border: 0; box-shadow: inset 0 0 0 1px rgba(10, 13, 15, 0.18), inset 0 -2px 0 #2aadd0; }
+body.at.at-dark .home .ha-in { background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), inset 0 -2px 0 #2aadd0; }
+body.at .home .ha-in::placeholder { color: var(--ac-sub); -webkit-text-fill-color: var(--ac-sub); }
+body.at .home .ha-btns button { --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); height: 34px; min-width: 100px; font-family: var(--at-font); font-weight: 400; font-size: 13px; color: var(--ac-ink); background: var(--ac-card); box-shadow: inset 0 0 0 1px var(--ac-edge); }
+body.at .home .ha-btns .ha-ok { color: #fff; background: var(--ac-accent); box-shadow: none; }
+body.at .ha-err { color: #e0423a; }
 
 /* ---------- ポーズ（案4）: 大きな 4 つのタイルだけ。設定は右上の「設定」から開く板（ライトは白・ダークは黒） ---------- */
 body.at { --ac-solid: rgba(255, 255, 255, 0.88); --ac-btn: rgba(10, 13, 15, 0.07); --ac-line: rgba(10, 13, 15, 0.1); --ac-lbl: #1f97bd; }
@@ -598,3 +615,128 @@ body.at #menuPanel button { --k: 6px; position: relative; isolation: isolate; cl
 body.at #menuPanel button::before { content: ''; position: absolute; inset: calc(2px * var(--at-ew)); z-index: -1; --k: 5px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: #0f262c; }
 body.at #menuPanel button.primary::before, body.at #menuPanel button.on::before { background: linear-gradient(#2fb3d6, #1d97b8); }
 body.at #sheet.settings .st-num i { color: var(--ac-sub); }
+
+/* ---------- 対戦（オンライン）: 案 A 一覧。曲えらびと同じ板・ボタン（白い板。ダークは黒い板）、部屋は横長の行 ---------- */
+body.at .ol {
+  --sub: var(--ac-sub); --accent: #1f97bd; --accent-hi: var(--ac-icon); --inp: var(--ac-card); --panel: var(--ac-panel); --deep: rgba(128, 128, 128, 0.16);
+  --btn: var(--ac-card); --line: rgba(128, 128, 128, 0.25); --accent-tint: rgba(69, 195, 230, 0.22); --fld: rgba(255, 255, 255, 0.9); --fld-e: rgba(10, 13, 15, 0.18);
+  background: var(--ac-base) var(--at-bg) center / cover no-repeat; color: var(--ac-ink); font-family: var(--at-font);
+}
+body.at.at-dark .ol { --fld: rgba(0, 0, 0, 0.45); --fld-e: rgba(255, 255, 255, 0.25); }
+body.at .ol :is(.ol-btn, .ol-side, .ol-roomcard, .ol-mbox, .ol-field input, .ol-nowbox, .ol-pi, .ol-mini, .ol-seg button, .ol-q, .ol-prog, .olr-box, .olr-b, .olr-slot, .olr-say input, .ol-hist) {
+  --k: 8px; border-radius: 0; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
+}
+body.at .ol-head { height: 54px; background: none; }
+body.at .ol-back { width: 34px; height: 34px; border-radius: 50%; background: var(--ac-card); box-shadow: inset 0 0 0 1px var(--ac-edge); }
+body.at .ol-back svg { stroke: var(--ac-ink); stroke-width: 2; }
+body.at .ol-title { font-family: var(--at-font); font-weight: 400; font-size: 18px; }
+/* ボタン: 白い板（ダークは黒い板）。決定は水色 */
+body.at .ol :is(.ol-btn, .ol-mini, .olr-b, .ol-seg button) { background: var(--ac-card); color: var(--ac-ink); box-shadow: inset 0 0 0 1px var(--ac-edge); font-family: var(--at-font); font-weight: 400; -webkit-text-stroke: 0; border: 0; }
+body.at .ol :is(.ol-btn.primary, .ol-mini:not(.ghost), .ol-seg button.on) { background: var(--ac-accent); color: #fff; box-shadow: none; }
+body.at .ol .olr-b.red { background: #e0423a; color: #fff; box-shadow: none; }
+/* 板 */
+body.at .ol :is(.ol-side, .ol-mbox, .olr-box) { background: var(--ac-panel); color: var(--ac-ink); box-shadow: inset 0 0 0 1px var(--ac-edge); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+body.at .ol :is(.ol-mbox) { --k: 12px; background: var(--ac-win); }
+body.at .ol .ol-modal { background: rgba(6, 9, 11, 0.45); }
+body.at .ol :is(.ol-mbox h3, .olr-pl h3, .olr-h, .olr-pmenu h3) { font-family: var(--at-font); font-weight: 400; color: var(--ac-ink); -webkit-text-stroke: 0; }
+/* 入力欄 */
+body.at .ol :is(.ol-field input, .olr-say input) { height: 34px; border: 0; background: var(--fld); color: var(--ac-ink); box-shadow: inset 0 0 0 1px var(--fld-e); font-family: var(--at-font); font-size: 14px; --k: 5px; }
+body.at .ol :is(.ol-field input, .olr-say input):focus { outline: 0; box-shadow: inset 0 0 0 1px var(--fld-e), inset 0 -2px 0 #2aadd0; }
+body.at .ol .ol-field { color: var(--ac-sub); font-size: 11px; }
+/* ロビー: 左に名前と部屋を作る、右に部屋の行 */
+body.at .ol-lobby { grid-template-columns: 200px 1fr; gap: 12px; padding: 0 12px 12px; }
+body.at .ol-side { --k: 10px; padding: 14px; gap: 9px; }
+body.at .ol-side .ol-btn { height: 34px; font-size: 13px; }
+body.at .ol-side .ol-btn.primary { margin-top: 6px; }
+body.at .ol-rooms { padding: 0; display: flex; flex-direction: column; gap: 7px; }
+body.at .ol-roomcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center; min-height: 46px; padding: 6px 14px; background: var(--ac-card); border: 0; box-shadow: inset 0 0 0 1px var(--ac-edge); color: var(--ac-ink); }
+body.at .ol-roomcard:active { background: var(--accent-tint); }
+body.at .ol-rt { grid-area: 1 / 1; font-size: 14px; font-weight: 400; }
+body.at .ol-rs { grid-area: 2 / 1; font-size: 11px; color: var(--ac-sub); }
+body.at .ol-rm { grid-area: 1 / 2 / 3 / 3; gap: 12px; color: var(--ac-sub); font-size: 11px; }
+body.at .ol-rm span { flex: none; max-width: 110px; }
+body.at .ol-rm b { font-family: var(--at-font); font-weight: 400; font-size: 18px; color: var(--ac-ink); }
+body.at .ol-rm em { --k: 3px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); background: #1f97bd; font-weight: 400; font-size: 10px; padding: 2px 7px; }
+body.at .ol-rm em.play { background: #6f7f86; }
+body.at .ol-empty { color: var(--ac-sub); }
+/* 部屋の中・結果: 同じ板と色にそろえる */
+body.at .olr { font-family: var(--at-font); }
+body.at .olr-slot { background: var(--ac-card); border: 0; box-shadow: inset 0 0 0 1px var(--ac-edge); }
+body.at .olr-slot.me { background: var(--ac-card); box-shadow: inset 0 0 0 1px var(--ac-edge), inset 3px 0 0 #e0423a; }
+body.at .olr-slot.empty { color: var(--ac-sub); }
+body.at :is(.olr-st) { color: var(--ac-sub); }
+body.at .olr-st.ok { color: #1f97bd; }
+body.at .olr-check input { background: var(--fld); border: 1px solid var(--fld-e); border-radius: 0; }
+body.at .olr-check input:checked { background: var(--ac-accent); }
+body.at .olr-tag { -webkit-text-stroke: 0; border: 0; border-radius: 0; font-size: 11px; }
+body.at .ol :is(.ol-nowbox, .ol-pi, .ol-q) { background: var(--ac-card); box-shadow: inset 0 0 0 1px var(--ac-edge); }
+body.at .ol .ol-nowbox:not(.empty) { box-shadow: inset 0 0 0 1px var(--ac-edge), inset 3px 0 0 #2aadd0; }
+body.at .ol .ol-prog { background: var(--deep); }
+body.at .ol .ol-res td { background: var(--ac-card); border-bottom-color: transparent; }
+body.at .ol .ol-res td.sc { color: #1f97bd; }
+body.at.at-dark .ol .ol-res td.sc { color: #8fe7ff; }
+body.at .ol .ol-log p b { color: #1f97bd; }
+body.at.at-dark .ol .ol-log p b { color: #8fe7ff; }
+body.at .ol.in-room { --k: initial; background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
+body.at .ol.in-room .ol-head { height: 54px; background: none; border: 0; }
+body.at .ol.in-room .ol-title { font-family: var(--at-font); font-size: 18px; color: var(--ac-ink); -webkit-text-stroke: 0; }
+body.at .ol.in-room .ol-sub .olr-b { height: 30px; font-size: 12px; }
+/* 部屋の中の「曲をえらぶ」「送信」などの決定は水色（消す・退出させるは赤のまま） */
+body.at .ol :is(.olr-side, .olr-say, .olr-exit) .olr-b.red { background: var(--ac-accent); }
+
+/* ---------- 合作の部屋の一覧: 案 A。対戦のロビーと同じ一覧の画面（左にさがす・部屋を作る・一覧を更新、右に部屋の行）。入る・作るは上に出す窓 ---------- */
+.clobby {
+  position: absolute; inset: 0; z-index: 14; display: flex; flex-direction: column; font-family: var(--at-font); color: var(--ac-ink);
+  background: var(--ac-base) var(--at-bg) center / cover no-repeat; padding: 0 var(--safe-r) 0 var(--safe-l);
+  --fld: rgba(255, 255, 255, 0.9); --fld-e: rgba(10, 13, 15, 0.18);
+}
+body.at-dark .clobby { --fld: rgba(0, 0, 0, 0.45); --fld-e: rgba(255, 255, 255, 0.25); }
+.clobby :is(.cl-side, .cl-b, .cl-room, .cl-mbox, input, select, .cl-mbox .btns button, .item) {
+  --k: 8px; border-radius: 0; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
+}
+.cl-head { flex: none; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 12px; }
+.cl-head h2, .cl-mhead h3 { margin: 0; font-weight: 400; font-size: 18px; }
+.cl-mhead h3 { font-size: 16px; }
+.cl-back { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--ac-card); box-shadow: inset 0 0 0 1px var(--ac-edge); border: 0; }
+.cl-back svg { width: 18px; height: 18px; fill: none; stroke: var(--ac-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cl-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 0 12px 12px; }
+.cl-side { --k: 10px; display: flex; flex-direction: column; gap: 9px; padding: 14px; background: var(--ac-panel); box-shadow: inset 0 0 0 1px var(--ac-edge); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.cl-fld, .clobby .field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--ac-sub); }
+.clobby :is(input[type=search], input[type=text], select) { --k: 5px; height: 34px; padding: 0 10px; border: 0; background: var(--fld); color: var(--ac-ink); box-shadow: inset 0 0 0 1px var(--fld-e); font: 14px var(--at-font); }
+.clobby :is(input, select):focus { outline: 0; box-shadow: inset 0 0 0 1px var(--fld-e), inset 0 -2px 0 #2aadd0; }
+.clobby :is(.cl-b, .cl-mbox .btns button, .item button) { height: 34px; padding: 0 14px; border: 0; background: var(--ac-card); color: var(--ac-ink); box-shadow: inset 0 0 0 1px var(--ac-edge); font: 13px var(--at-font); }
+.clobby :is(.cl-b.primary, .cl-mbox .btns button) { background: var(--ac-accent); color: #fff; box-shadow: none; }
+.cl-side .cl-b.primary { margin-top: 6px; }
+.cl-lists { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.cl-lists .list { display: flex; flex-direction: column; gap: 6px; }
+.cl-sec { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12px; font-weight: 400; }
+.cl-sec::before { content: ''; width: 3px; height: 13px; background: #2aadd0; }
+.clobby .item { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--ac-card); box-shadow: inset 0 0 0 1px var(--ac-edge); }
+.clobby .item .grow { flex: 1; min-width: 0; }
+.clobby .item b { font-weight: 400; font-size: 14px; }
+.clobby .item .pos { font-size: 11px; color: var(--ac-sub); }
+.clobby .note { margin: 0; padding: 8px 4px; font-size: 12px; color: var(--ac-sub); }
+.clobby .cl-tag { background: rgba(128, 128, 128, 0.18); color: var(--ac-sub); }
+.cl-modal { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 10px; background: rgba(6, 9, 11, 0.45); }
+.cl-mbox { --k: 12px; width: min(440px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--ac-win); box-shadow: inset 0 0 0 1px var(--ac-edge); }
+.cl-mhead { display: flex; align-items: center; gap: 10px; }
+.cl-mbox .btns { display: flex; justify-content: flex-end; gap: 8px; }
+.cl-mbox .btns button { min-width: 100px; }
+.cl-mbox .cp-ck2 { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--ac-ink); }
+.cl-mbox .cp-ck2 span { color: var(--ac-ink) !important; }
+.cl-mbox .field { flex-direction: column; align-items: stretch; gap: 4px; }
+.cl-mbox .field > span { width: auto; font-size: 11px; font-weight: 400; color: var(--ac-sub); }
+.clobby .cl-mbox .field :is(input[type='text'], select) { flex: none; border: 0; border-left: 0; background: var(--fld); color: var(--ac-ink); padding: 0 10px; font-size: 14px; }
+.cl-mbox .cp-ck2 input { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin: 0; display: grid; place-items: center; background: var(--fld); box-shadow: inset 0 0 0 1px var(--fld-e); --k: 4px; }
+.cl-mbox .cp-ck2 input:checked { background: var(--ac-accent); box-shadow: none; }
+.cl-mbox .cp-ck2 input:checked::after { content: '✓'; color: #fff; font-size: 14px; }
+.cl-mbox .field.cp-ck2 { flex-direction: row; align-items: center; gap: 8px; }
+
+/* ---------- お知らせ（案 A）: 小さな白い板（ダークは黒い板）。左に水色の小さなひし形 ---------- */
+body.at .toast {
+  display: flex; align-items: center; gap: 10px; padding: 0 18px 0 14px; height: 40px; white-space: nowrap;
+  font-family: var(--at-font); font-weight: 400; font-size: 13px; color: var(--ac-ink); background: var(--ac-win); border: 0; border-radius: 0;
+  --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
+  box-shadow: inset 0 0 0 1px var(--ac-edge);
+}
+body.at .toast::before { content: ''; flex: none; width: 8px; height: 8px; background: #2aadd0; transform: rotate(45deg); }

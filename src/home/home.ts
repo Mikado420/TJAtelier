@@ -156,7 +156,19 @@ const ICON = {
   folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2h10v10H3z"/></svg>',
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>',
   more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
+  users: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M18 7l-1 13H7L6 7"/></svg>',
 };
+/** 「…」メニューの行のアイコン（行の名前から決める） */
+function popIcon(label: string, danger?: boolean) {
+  if (danger) return ICON.trash;
+  if (label === 'オンライン対戦') return ICON.globe;
+  if (label.includes('部屋') || label === 'オンライン作業') return ICON.users;
+  if (label === '名前を変える') return ICON_EDIT;
+  if (label.includes('フォルダ') || label.endsWith('から外す')) return ICON.folder;
+  return '';
+}
 
 export class Home {
   private readonly el: HTMLElement;
@@ -1234,7 +1246,7 @@ export class Home {
     pop.innerHTML = items
       .map(([l, , danger, f], i) => f
         ? `<button data-i="${i}" class="pop-f" style="--dp:${f.depth}"><span class="pop-ck">${f.on ? '✓' : ''}</span><i class="pop-fc" style="--fc:${f.color}"></i>${esc(l)}</button>`
-        : `<button data-i="${i}" class="${danger ? 'bad' : ''}">${esc(l)}</button>`)
+        : `<button data-i="${i}" class="${danger ? 'bad' : ''}">${popIcon(l, danger)}${esc(l)}</button>`)
       .join('');
     this.el.appendChild(pop);
     const r = anchor.getBoundingClientRect();
