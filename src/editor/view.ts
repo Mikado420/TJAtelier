@@ -106,6 +106,20 @@ export function eventShort(e: EEvent): string {
   }
 }
 
+/** 下の「その他」の帯の札に出す値だけの文字（種類は札の色で見分ける） */
+export function eventValue(e: EEvent): string {
+  switch (e.kind) {
+    case 'bpm': return String(Number(e.value.toFixed(3)));
+    case 'scroll': return scrollText(e.value, e.im, 3);
+    case 'measure': return `${e.num}/${e.den}`;
+    case 'gogo':
+    case 'barline': return e.on ? 'ON' : 'OFF';
+    case 'delay': return `${e.value}s`;
+    case 'jpos': return `${e.dir ? '→' : '←'}${Number(e.dist.toFixed(1))}`;
+    default: return eventShort(e);
+  }
+}
+
 /** 種類ごとの色（ツールのアイコンと同じ） */
 export const EVENT_COLOR: Record<EEvent['kind'], string> = {
   scroll: '#c792ea',
@@ -1175,7 +1189,7 @@ export class EditorView {
     ctx.textAlign = 'left';
     const grads = course.grads ?? [];
     /** その tick の命令を出す段の、命令の欄の上端（上下にスクロールする配置では、#DELAY の段ごとにその段の下） */
-    const evRowY = (tick: number) => (L.evInHead ? L.evTop - 2 * s : this.stack ? this.rowGeom(ln.rowOf(tick)).y + L.laneH + 6 * s : L.evTop);
+    const evRowY = (tick: number) => (L.evInHead ? this.otherRow[0] - 2 * s : this.stack ? this.rowGeom(ln.rowOf(tick)).y + L.laneH + 6 * s : L.evTop);
     const evItems: EventItem[] = [];
     // 分岐を直前で決めるためのとても短い小節（#MEASURE 1/9999）と、その後で元の拍子に戻す #MEASURE は、分岐の印にまとめる
     // （短い小節の線を隠す #BARLINEOFF と、分岐の小節で戻す #BARLINEON も。分岐の黄色の線を隠す #BARLINEOFF は出す）
@@ -1194,11 +1208,11 @@ export class EditorView {
       if (e.kind === 'gogo' || TJA_ONLY.has(e.kind) || !this.evShow[e.kind]) continue;
       if (e.kind === 'measure' && preTicks.has(e.tick)) continue;
       // BPM・拍子・小節線・グラデの外の SCROLL は、下の帯で出す
-      if (this.stack && (e.kind === 'bpm' || e.kind === 'measure' || e.kind === 'barline' || (e.kind === 'scroll' && !grads.some((x) => e.tick >= x.start && e.tick < x.end && !(e.pin && e.tick !== x.start) && !inGradHole(x, e.tick))))) continue;
+      if (this.stack && (e.kind === 'bpm' || e.kind === 'measure' || (e.kind === 'scroll' && !grads.some((x) => e.tick >= x.start && e.tick < x.end && !(e.pin && e.tick !== x.start) && !inGradHole(x, e.tick))))) continue;
       if (e.kind === 'barline' && (preOff.has(e.tick) || (e.on && preTicks.has(e.tick)))) continue;
       if (e.tick > rightTick) continue;
       const x = xt(e.tick);
-      if (x >= L.colW && x <= this.w) {
+      if (x >= L.colW && x <= this.w && !L.evInHead) {
         // 三角の印はすべてに出す（その命令がある段の下）
         const ey = evRowY(e.tick);
         ctx.fillStyle = EVENT_COLOR[e.kind];
@@ -1224,7 +1238,7 @@ export class EditorView {
     this.branches.forEach((br, i) => {
       if (br.a > rightTick) return;
       const x = xt(br.a);
-      if (x >= L.colW && x <= this.w) {
+      if (x >= L.colW && x <= this.w && !L.evInHead) {
         const ey = evRowY(br.a);
         ctx.fillStyle = BRANCH_COLOR[this.branchNo];
         ctx.beginPath();
@@ -1237,10 +1251,16 @@ export class EditorView {
       evItems.push({ tick: br.a, events: [], branch: i });
     });
     evItems.sort((a, b) => a.tick - b.tick);
-    const label = (it: EventItem) => (it.branch !== undefined ? this.branches[it.branch]?.label ?? '' : it.grad ? `×${it.grad.from}→${it.grad.to}` : eventShort(it.events[0]));
+    const label = (it: EventItem) => {
+      const e = it.events[0];
+      if (L.evInHead) return it.branch !== undefined ? this.branches[it.branch]?.label ?? '' : it.grad ? `${it.grad.from}→${it.grad.to}` : eventValue(e);
+      return it.branch !== undefined ? this.branches[it.branch]?.label ?? '' : it.grad ? `×${it.grad.from}→${it.grad.to}` : eventShort(e);
+    };
     const color = (it: EventItem) => (it.branch !== undefined ? BRANCH_COLOR[Math.max(1, this.branchNo)] : EVENT_COLOR[it.events[0].kind]);
     const pad = 7 * s;
-    const boxH = 30 * s;
+    const head = L.evInHead;
+    const boxH = head ? this.otherRow[1] - this.otherRow[0] : 30 * s;
+    if (head) ctx.font = `700 ${Math.round(Math.max(9, Math.min(boxH - 4, 20 * s)))}px ${this.ff}`;
     this.evBoxes = [];
     let cur: { x1: number; x2: number; y1: number; y2: number; items: EventItem[] } | null = null;
     const flush = () => {
@@ -1250,14 +1270,22 @@ export class EditorView {
       const t = label(first);
       const tw = ctx.measureText(t).width;
       const more = cur.items.length - 1;
-      ctx.fillStyle = 'rgba(30,30,36,0.92)';
-      ctx.fillRect(cur.x1, y0, cur.x2 - cur.x1, boxH);
-      ctx.fillStyle = color(first);
-      ctx.fillRect(cur.x1, y0, Math.max(2, 3 * s), boxH);
-      ctx.fillText(t, cur.x1 + pad, y0 + boxH / 2);
+      if (head) {
+        // 種類の色で塗った札（字は値だけ）
+        ctx.fillStyle = color(first);
+        ctx.fillRect(cur.x1 - 2 * s, y0 + 1, cur.x2 - cur.x1 + 2 * s, boxH - 2);
+        ctx.fillStyle = '#10171b';
+        ctx.fillText(t, cur.x1 + pad - 2 * s, y0 + boxH / 2 + 1);
+      } else {
+        ctx.fillStyle = 'rgba(30,30,36,0.92)';
+        ctx.fillRect(cur.x1, y0, cur.x2 - cur.x1, boxH);
+        ctx.fillStyle = color(first);
+        ctx.fillRect(cur.x1, y0, Math.max(2, 3 * s), boxH);
+        ctx.fillText(t, cur.x1 + pad, y0 + boxH / 2);
+      }
       if (more > 0) {
         const bx = cur.x1 + pad + tw + 6 * s;
-        ctx.fillStyle = '#4a4a55';
+        ctx.fillStyle = head ? 'rgba(16,23,27,0.55)' : '#4a4a55';
         ctx.fillRect(bx, y0 + 4 * s, cur.x2 - bx - 4 * s, boxH - 8 * s);
         ctx.fillStyle = '#fff';
         ctx.fillText(`+${more}`, bx + 5 * s, y0 + boxH / 2);
@@ -1610,6 +1638,8 @@ export class EditorView {
     }
   }
 
+  /** その他の命令の帯（上端・下端） */
+  private otherRow: [number, number] = [0, 0];
   /** タップで帯の区間を選ぶための、今の帯の区間（x と、その区間を始めた命令） */
   private bandHits: { y1: number; y2: number; x1: number; x2: number; events: EEvent[] }[] = [];
 
@@ -1624,9 +1654,17 @@ export class EditorView {
     const H = bot - top;
     if (H < 12) return;
     const gap = Math.max(1, 2 * s);
-    const hB = Math.floor((H - gap * 2) * 0.36);
-    const hM = Math.max(6, H - gap * 2 - hB * 2);
-    const rows = { bpm: [top, top + hB], scroll: [top + hB + gap, top + hB * 2 + gap], meter: [top + hB * 2 + gap * 2, top + hB * 2 + gap * 2 + hM] };
+    // 上から BPM・HS・拍子・その他の命令
+    const inner = H - gap * 3;
+    const hs = [0, 0, 0].map(() => Math.floor(inner / 4));
+    hs.push(inner - hs[0] * 3);
+    const ys: number[] = [top];
+    for (let i = 0; i < 4; i++) ys.push(ys[i] + hs[i] + gap);
+    const hB = Math.min(hs[0], hs[1]);
+    const rows = { bpm: [ys[0], ys[0] + hs[0]], scroll: [ys[1], ys[1] + hs[1]], meter: [ys[2], ys[2] + hs[2]], other: [ys[3], ys[3] + hs[3]] };
+    this.otherRow = rows.other as [number, number];
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    ctx.fillRect(x0, rows.other[0], x1 - x0, rows.other[1] - rows.other[0]);
     const evs = ed.course.events;
     const fpx = Math.max(10, Math.min(hB - 6, 24 * s));
     const font = `700 ${Math.round(fpx)}px ${this.ff}`;
@@ -1682,7 +1720,7 @@ export class EditorView {
     {
       // 左端: 今の拍子
       const m0 = ed.measureOf(Math.max(0, leftTick));
-      const first = evs.find((e) => (e.kind === 'measure' || e.kind === 'barline') && e.tick >= leftTick && e.tick <= rightTick);
+      const first = evs.find((e) => e.kind === 'measure' && e.num / e.den > 1 / 1000 && e.tick >= leftTick && e.tick <= rightTick);
       const t = `拍子 ${m0.num}/${m0.den}`;
       const room = (first ? xt(first.tick) : x1) - x0;
       if (room >= ctx.measureText(t).width + 10 * s + 4) {
@@ -1693,9 +1731,9 @@ export class EditorView {
     // 同じ所の拍子と小節線は 1 つの字にまとめる
     const at = new Map<number, Extract<EEvent, { kind: 'measure' | 'barline' }>[]>();
     for (const e of evs) {
-      if (e.kind !== 'measure' && e.kind !== 'barline') continue;
+      if (e.kind !== 'measure') continue;
       if (e.tick < leftTick || e.tick > rightTick) continue;
-      if (e.kind === 'measure' && e.num / e.den <= 1 / 1000) continue;
+      if (e.num / e.den <= 1 / 1000) continue;
       const l = at.get(e.tick);
       if (l) l.push(e);
       else at.set(e.tick, [e]);
