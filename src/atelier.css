@@ -740,3 +740,58 @@ body.at .toast {
   box-shadow: inset 0 0 0 1px var(--ac-edge);
 }
 body.at .toast::before { content: ''; flex: none; width: 8px; height: 8px; background: #2aadd0; transform: rotate(45deg); }
+
+/* ---------- エディタの右の列（黒の列の左に水色の線。ボタンは縁なしの少し明るい面取りの札。上は移動と設定、下は編集中によく押す物） ---------- */
+body.at .side { background: #000; border-left: 2px solid #45c3e6; gap: 5px; padding: 6px 0 calc(6px + var(--safe-b)); justify-content: flex-start; }
+body.at .side > button { flex: none; width: calc(100% - 10px); height: 42px; min-height: 0; padding: 0; position: relative; isolation: isolate; background: #1c2529; border-radius: 0; --k: 7px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at .side > button::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #1c2529; --k: 7px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at .side > button:active::before { background: #2a383e; }
+body.at .side > button:is(.on, .open)::before { background: linear-gradient(#45c3e6, #1f97bd); }
+body.at .side > button:disabled { opacity: 0.4; }
+body.at .side svg { stroke: #fff; filter: none; width: 22px; height: 22px; }
+body.at .side > .ratebtn b, body.at .side > .ratebtn.on b { color: #fff; }
+body.at .side > .ratebtn::before { content: ''; }
+body.at .side > .ratebtn { flex-direction: column; }
+body.at .side > .ratebtn > b::before { content: '速度'; display: block; font-size: 9px; font-weight: 700; color: rgba(255, 255, 255, 0.75); text-align: center; }
+body.at .side-gap { flex: 1; }
+
+/* ---------- エディタの下のツール（外の帯は水色、音符・命令・間隔の 3 つのまとまりは濃い水色の面取りの枠。ボタンもそれぞれ角を斜めに削る。選んでいる物は白） ---------- */
+body.at .tools::before { background: linear-gradient(#45c3e6, #1f97bd); }
+body.at :is(.note-tools, .cmd-tools, .grid-step) { background: #0f5466; padding: 3px; gap: 3px; --k: 8px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at .tool, body.at .tool.active, body.at .grid-step button { background: transparent; --k: 6px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at .tool::before, body.at .tool.active::before { inset: 0; --k: 6px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at .tool { --in: #0f1d21; }
+body.at .tool.active { --in: #f4fdff; }
+body.at .grid-step button { background: #0f1d21; }
+body.at .tool.active .tool-lb { color: #0a1316; }
+body.at .tool.cmd.active:is(.scroll, .bpm, .measure, .select) svg { stroke: #0a1316; }
+body.at .tool.bpm.active svg circle { fill: #0a1316; }
+body.at .tool.measure.active svg text { fill: #0a1316; }
+
+/* ---------- エディタの右の列と下のツール: ライト（列は白、ボタンは少し暗い灰、絵と字は黒。選んでいる物は黒で塗る） ---------- */
+body.at:not(.at-dark) .side { background: #f2f6f7; }
+body.at:not(.at-dark) .side > button, body.at:not(.at-dark) .side > button::before { background: #dde6ea; }
+body.at:not(.at-dark) .side > button:active::before { background: #c9d6dc; }
+body.at:not(.at-dark) .side > button:is(.on, .open)::before { background: linear-gradient(#45c3e6, #1f97bd); }
+body.at:not(.at-dark) .side svg { stroke: #0a0d0f; }
+body.at:not(.at-dark) .side > button:is(.on, .open) svg { stroke: #fff; }
+body.at:not(.at-dark) .side > .ratebtn b { color: #0a0d0f; }
+body.at:not(.at-dark) .side > .ratebtn > b::before { color: #4e6068; }
+body.at:not(.at-dark) :is(.note-tools, .cmd-tools, .grid-step) { background: #17839f; }
+body.at:not(.at-dark) .tool { --in: #f7fafb; }
+body.at:not(.at-dark) .grid-step button { background: #f7fafb; }
+body.at:not(.at-dark) .tool.active { --in: #10171b; }
+body.at:not(.at-dark) .tool-lb, body.at:not(.at-dark) .grid-step #divMid b { color: #0a0d0f; }
+body.at:not(.at-dark) .grid-step svg { stroke: #0a0d0f; }
+body.at:not(.at-dark) .tool.active .tool-lb { color: #fff; }
+/* 白い地では命令の絵を濃い色に（色の種類は同じ） */
+body.at:not(.at-dark) .tool.scroll svg { stroke: #6f52e0; }
+body.at:not(.at-dark) .tool.bpm svg { stroke: #1f97bd; }
+body.at:not(.at-dark) .tool.bpm svg circle { fill: #1f97bd; }
+body.at:not(.at-dark) .tool.measure svg text { fill: #b88a00; }
+body.at:not(.at-dark) .tool.select svg { stroke: #1f97bd; }
+body.at:not(.at-dark) .tool.cmd.active:is(.scroll, .bpm, .measure, .select) svg { stroke: #fff; }
+body.at:not(.at-dark) .tool.bpm.active svg circle { fill: #fff; }
+body.at:not(.at-dark) .tool.measure.active svg text { fill: #fff; }
+body.at:not(.at-dark) .side #rateLabel { color: #0a0d0f; }
+body.at:not(.at-dark) .grid-step #divMid { background: #f7fafb; }
