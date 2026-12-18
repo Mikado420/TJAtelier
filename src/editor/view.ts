@@ -79,13 +79,13 @@ const TL_DARK = {
   base: 'rgba(20,23,26,0.95)', head: 'rgba(10,12,14,0.55)', band: 'rgba(0,0,0,0.22)', row: 'rgba(255,255,255,0.03)',
   grid: 'rgba(255,255,255,0.05)', beat: 'rgba(255,255,255,0.14)', bar: 'rgba(255,255,255,0.62)',
   text: '#f4f4f4', sub: '#9a9aa2', ro: 'rgba(10,12,14,0.95)', play: '#93cde2', segText: '#fff', tick: '#fff',
-  meter: '', off: '#8a949a', col: 'rgba(29,32,35,0.94)', colInk: '#fff',
+  col: 'rgba(29,32,35,0.94)', colInk: '#fff',
 };
 const TL_LIGHT: typeof TL_DARK = {
   base: '#f2f5f6', head: '#e4e9ec', band: 'rgba(0,0,0,0)', row: '#e6ebee',
   grid: 'rgba(16,23,27,0.07)', beat: 'rgba(16,23,27,0.16)', bar: 'rgba(16,23,27,0.5)',
   text: '#10171b', sub: '#4e6068', ro: '#e4e9ec', play: '#1f97bd', segText: '#10171b', tick: '#fff',
-  meter: '#8a6800', off: '#6b7b83', col: '#e4e9ec', colInk: '#10171b',
+  col: '#e4e9ec', colInk: '#10171b',
 };
 
 /** 拍の中の位置の細かさ別の点の色（Malody 風） */
@@ -1696,7 +1696,6 @@ export class EditorView {
     const { ctx, ed } = this;
     const s = this.L.s;
     const T = this.tc;
-    const meterC = T.meter || EVENT_COLOR.measure;
     this.bandHits = [];
     const H = bot - top;
     if (H < 12) return;
@@ -1828,6 +1827,21 @@ export class EditorView {
     ctx.fillStyle = T.row;
     ctx.fillRect(x0, my1, x1 - x0, my2 - my1);
     ctx.font = `700 ${Math.round(Math.max(9, Math.min(my2 - my1 - 4, 20 * s)))}px ${this.ff}`;
+    // 拍子の帯も BPM・HS と同じく、帯を種類の色で塗り、変わる所に白い印、字は区間の中（ダークは白・ライトは黒）
+    ctx.globalAlpha = this.light ? 0.7 : 0.45;
+    ctx.fillStyle = EVENT_COLOR.measure;
+    ctx.fillRect(x0, my1, x1 - x0, my2 - my1);
+    ctx.globalAlpha = 1;
+    const meterText = (t: string, x: number) => {
+      ctx.save();
+      ctx.fillStyle = T.segText;
+      if (!this.light) {
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = 2 * s + 1;
+      }
+      ctx.fillText(t, x, (my1 + my2) / 2 + 1);
+      ctx.restore();
+    };
     {
       // 左端: 今の拍子
       const m0 = ed.measureOf(Math.max(0, leftTick));
@@ -1835,8 +1849,7 @@ export class EditorView {
       const t = `拍子 ${m0.num}/${m0.den}`;
       const room = (first ? xt(first.tick) : x1) - x0;
       if (room >= ctx.measureText(t).width + 10 * s + 4) {
-        ctx.fillStyle = meterC;
-        ctx.fillText(t, x0 + 6 * s + 2, (my1 + my2) / 2 + 1);
+        meterText(t, x0 + 6 * s + 2);
       }
     }
     // 同じ所の拍子と小節線は 1 つの字にまとめる
@@ -1853,10 +1866,9 @@ export class EditorView {
       const x = xt(tick);
       if (x < x0 || x > x1) continue;
       const t = list.map((e) => (e.kind === 'measure' ? `${e.num}/${e.den}` : e.on ? '線ON' : '線OFF')).join(' ');
-      const off = list.every((e) => e.kind === 'barline' && !e.on);
-      ctx.fillStyle = off ? T.off : meterC;
+      ctx.fillStyle = T.tick;
       ctx.fillRect(x - mark / 2, my1, mark, my2 - my1);
-      ctx.fillText(t, x + 5 * s + 2, (my1 + my2) / 2 + 1);
+      meterText(t, x + 5 * s + 2);
       const w = ctx.measureText(t).width + 10 * s + 4;
       this.bandHits.push({ y1: my1, y2: my2, x1: x - 8, x2: x + w, events: list });
     }
