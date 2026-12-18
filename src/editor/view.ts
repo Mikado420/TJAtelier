@@ -122,12 +122,12 @@ export function eventValue(e: EEvent): string {
 
 /** 種類ごとの色（ツールのアイコンと同じ） */
 export const EVENT_COLOR: Record<EEvent['kind'], string> = {
-  scroll: '#c792ea',
-  bpm: '#5cc8f0',
-  measure: '#ffd21f',
+  scroll: '#a58ff8',
+  bpm: '#5ecceb',
+  measure: '#f6d666',
   gogo: '#ff8a3a',
-  barline: '#a8a8b0',
-  delay: '#8fd18f',
+  barline: '#7fd897',
+  delay: '#ec8fe2',
   jpos: '#ff9ec7',
   lyric: '#7fd6f5',
   section: '#f0b64a',
@@ -1273,9 +1273,23 @@ export class EditorView {
       const tw = ctx.measureText(t).width;
       const more = cur.items.length - 1;
       if (head) {
-        // 種類の色で塗った札（字は値だけ）
-        ctx.fillStyle = color(first);
-        ctx.fillRect(cur.x1 - 2 * s, y0 + 1, cur.x2 - cur.x1 + 2 * s, boxH - 2);
+        // 種類の色で塗った札（字は値だけ）。グラデは HS の色を暗→明に流し、分岐は普通・玄人・達人の 3 色の縞
+        const bx = cur.x1 - 2 * s;
+        const bw = cur.x2 - cur.x1 + 2 * s;
+        if (first.grad) {
+          const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+          g.addColorStop(0, '#4f4677');
+          g.addColorStop(1, EVENT_COLOR.scroll);
+          ctx.fillStyle = g;
+        } else if (first.branch !== undefined) {
+          const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+          const c = BRANCH_COLOR;
+          g.addColorStop(0, c[0]); g.addColorStop(1 / 3, c[0]); g.addColorStop(1 / 3, c[1]);
+          g.addColorStop(2 / 3, c[1]); g.addColorStop(2 / 3, c[2]); g.addColorStop(1, c[2]);
+          ctx.fillStyle = g;
+        } else ctx.fillStyle = color(first);
+        ctx.fillRect(bx, y0 + 1, bw, boxH - 2);
+        ctx.fillStyle = first.grad ? '#fff' : '#10171b';
         ctx.fillStyle = '#10171b';
         ctx.fillText(t, cur.x1 + pad - 2 * s, y0 + boxH / 2 + 1);
       } else {
@@ -1398,7 +1412,7 @@ export class EditorView {
       const x = xt(ed.pendingLong);
       const g = geomOf(ed.pendingLong);
       ctx.setLineDash([8 * s, 8 * s]);
-      ctx.strokeStyle = ed.tool === 'gogo' ? '#ff6e28' : ed.tool === 'scroll' ? '#c792ea' : ed.tool === 'select' ? '#7cc4ff' : '#fbbf14';
+      ctx.strokeStyle = ed.tool === 'gogo' ? '#ff6e28' : ed.tool === 'scroll' ? EVENT_COLOR.scroll : ed.tool === 'select' ? '#7cc4ff' : '#fbbf14';
       ctx.lineWidth = Math.max(2, 5 * s);
       ctx.beginPath();
       if (ed.tool === 'gogo' || ed.tool === 'scroll' || ed.tool === 'select') {
@@ -1422,7 +1436,7 @@ export class EditorView {
       const L = { ...this.L, laneY: g.y, laneH: g.h, cy: g.cy, r: g.r, bigR: g.bigR };
       ctx.globalAlpha = 0.4;
       if (ed.tool === 'gogo' || ed.tool === 'scroll' || ed.tool === 'bpm' || ed.tool === 'measure' || ed.tool === 'select') {
-        ctx.fillStyle = { gogo: '#ff6e28', scroll: '#c792ea', bpm: '#5cc8f0', measure: '#e0a400', select: '#7cc4ff' }[ed.tool];
+        ctx.fillStyle = { gogo: '#ff6e28', scroll: EVENT_COLOR.scroll, bpm: EVENT_COLOR.bpm, measure: EVENT_COLOR.measure, select: '#7cc4ff' }[ed.tool];
         ctx.fillRect(x - Math.max(1, 2 * s), L.laneY, Math.max(2, 4 * s), L.laneH);
       } else {
         const big = ed.tool === 'bigDon' || ed.tool === 'bigKa' || ed.tool === 'bigRoll';
@@ -1726,7 +1740,7 @@ export class EditorView {
       const t = `拍子 ${m0.num}/${m0.den}`;
       const room = (first ? xt(first.tick) : x1) - x0;
       if (room >= ctx.measureText(t).width + 10 * s + 4) {
-        ctx.fillStyle = '#e8eef1';
+        ctx.fillStyle = EVENT_COLOR.measure;
         ctx.fillText(t, x0 + 6 * s + 2, (my1 + my2) / 2 + 1);
       }
     }
@@ -1745,9 +1759,8 @@ export class EditorView {
       if (x < x0 || x > x1) continue;
       const t = list.map((e) => (e.kind === 'measure' ? `${e.num}/${e.den}` : e.on ? '線ON' : '線OFF')).join(' ');
       const off = list.every((e) => e.kind === 'barline' && !e.on);
-      ctx.fillStyle = off ? '#8a949a' : '#fff';
+      ctx.fillStyle = off ? '#8a949a' : EVENT_COLOR.measure;
       ctx.fillRect(x - mark / 2, my1, mark, my2 - my1);
-      ctx.fillStyle = off ? '#8a949a' : '#e8eef1';
       ctx.fillText(t, x + 5 * s + 2, (my1 + my2) / 2 + 1);
       const w = ctx.measureText(t).width + 10 * s + 4;
       this.bandHits.push({ y1: my1, y2: my2, x1: x - 8, x2: x + w, events: list });

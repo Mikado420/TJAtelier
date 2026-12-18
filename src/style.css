@@ -123,9 +123,9 @@ button.icon { min-width: 40px; height: 40px; padding: 0 10px; font-size: 18px; }
 }
 .tool svg { width: 72%; height: 72%; max-width: calc(80px * var(--es, 0.45)); min-width: 26px; }
 .tool.cmd svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.tool.scroll svg { stroke: #c792ea; }
-.tool.bpm svg { stroke: #5cc8f0; }
-.tool.measure svg { stroke: #ffd21f; }
+.tool.scroll svg { stroke: #a58ff8; }
+.tool.bpm svg { stroke: #5ecceb; }
+.tool.measure svg { stroke: #f6d666; }
 .tool.select svg { stroke: #93cde2; }
 /* 選択ツールの操作（ツールの列の上の右端。小節・BPM の表示を隠さないように） */
 .sel-bar {
@@ -147,7 +147,7 @@ button.icon { min-width: 40px; height: 40px; padding: 0 10px; font-size: 18px; }
 .sel-bar button { padding: 7px 9px; font-size: 13px; white-space: nowrap; }
 .sel-bar button:disabled { opacity: 0.35; }
 .sel-bar button.on { background: var(--accent); color: var(--accent-ink); }
-.tool.measure svg text { fill: #ffd21f; stroke: none; font: 900 17px var(--ff); }
+.tool.measure svg text { fill: #f6d666; stroke: none; font: 900 17px var(--ff); }
 /* 命令（ゴーゴー・SCROLL・BPM・拍子）の下の短い名前 */
 .tool:has(.tool-lb) { gap: calc(4px * var(--es, 0.45)); }
 .tool:has(.tool-lb) svg { width: 58%; height: 58%; }
