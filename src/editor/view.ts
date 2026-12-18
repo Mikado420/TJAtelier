@@ -836,6 +836,9 @@ export class EditorView {
       // ほかのレーンの名前をタップ → そのレーンへ
       const g = this.ghostBoxes.find((b) => x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2);
       if (g) return this.onGhostTap(g.id);
+      // 帯の区間をタップ → その区間を始めた命令
+      const bh = this.bandHits.find((b) => x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2);
+      if (bh) return this.onEventTap([{ tick: bh.events[0].tick, events: bh.events }]);
       // タイムラインをタップ → その位置へ移動
       if (x < L.tlX) return;
       this.onUserScroll();
@@ -933,6 +936,7 @@ export class EditorView {
       ctx.fillStyle = C.tlBg;
       ctx.fillRect(L.colW, L.laneY, this.w - L.colW, L.tlTop - L.laneY);
       this.drawTimeline(L);
+      if (this.topWave) this.drawTopWave(L);
     } else {
       ctx.fillStyle = 'rgba(29,32,35,0.9)';
       ctx.fillRect(L.waveX, L.waveY, this.w - L.waveX, L.waveH);
@@ -1179,6 +1183,8 @@ export class EditorView {
       // GOGO はレーンの色で分かるので、イベントとしては出さない
       if (e.kind === 'gogo' || TJA_ONLY.has(e.kind) || !this.evShow[e.kind]) continue;
       if (e.kind === 'measure' && preTicks.has(e.tick)) continue;
+      // BPM・拍子・小節線・グラデの外の SCROLL は、下の帯で出す
+      if (this.stack && (e.kind === 'bpm' || e.kind === 'measure' || e.kind === 'barline' || (e.kind === 'scroll' && !grads.some((x) => e.tick >= x.start && e.tick < x.end && !(e.pin && e.tick !== x.start) && !inGradHole(x, e.tick))))) continue;
       if (e.kind === 'barline' && (preOff.has(e.tick) || (e.on && preTicks.has(e.tick)))) continue;
       if (e.tick > rightTick) continue;
       const x = xt(e.tick);
@@ -1435,13 +1441,7 @@ export class EditorView {
     ctx.rect(x0, top, x1 - x0, bot - top);
     ctx.clip();
 
-    // ゴーゴー区間・選んでいる範囲
-    ctx.fillStyle = 'rgba(255,110,40,0.14)';
-    for (const [a, b] of ed.gogoRanges()) {
-      const xa = Math.max(x0, xt(a));
-      const xb = Math.min(x1, xt(b));
-      if (xb > xa) ctx.fillRect(xa, waveTop, xb - xa, bot - waveTop);
-    }
+    // 選んでいる範囲（GOGO はレーンの色で出す）
     if (ed.sel) {
       const xa = Math.max(x0, xt(ed.sel.start));
       const xb = Math.min(x1, xt(ed.sel.end));
@@ -1510,33 +1510,8 @@ export class EditorView {
       labelEnd = x + 5 * s + 2 + ctx.measureText(label).width + 6 * s;
     }
 
-    // 波形
-    const wv = this.wave;
-    const mid = (waveTop + waveBot) / 2;
-    const half = (waveBot - waveTop) / 2 - 1;
-    ctx.fillStyle = 'rgba(255,255,255,0.07)';
-    ctx.fillRect(x0, mid, x1 - x0, 1);
-    if (wv && half > 1) {
-      const bw = 2;
-      const binTicks = (bw / tz) * TPB;
-      const k0 = Math.floor(this.dOfTl(x0) / binTicks);
-      const k1 = Math.ceil(this.dOfTl(x1) / binTicks);
-      ctx.fillStyle = C.wave;
-      let prevT = ln.timeOfDisp(k0 * binTicks);
-      for (let k = k0; k < k1; k++) {
-        const nextT = ln.timeOfDisp((k + 1) * binTicks);
-        let i0 = Math.floor(Math.min(prevT, nextT) * wv.rate);
-        let i1 = Math.ceil(Math.max(prevT, nextT) * wv.rate);
-        prevT = nextT;
-        if (i1 < 0 || i0 >= wv.peaks.length) continue;
-        i0 = Math.max(0, i0);
-        i1 = Math.min(wv.peaks.length - 1, Math.max(i1, i0));
-        let peak = 0;
-        for (let i = i0; i <= i1; i++) if (wv.peaks[i] > peak) peak = wv.peaks[i];
-        const hh = Math.max(0.5, peak * half);
-        ctx.fillRect(xd(k * binTicks), mid - hh, bw - 0.6, hh * 2);
-      }
-    }
+    // BPM・HS・拍子と小節線の帯（波形は上の見本と切り替えて出す）
+    this.drawBands(waveTop, waveBot, x0, x1, leftTick, rightTick, xt);
     ctx.restore();
 
     // 合作: ほかのレーン（波形の所に重ねる）
@@ -1624,6 +1599,167 @@ export class EditorView {
       ctx.fillText(meter, mx, cy);
     }
   }
+
+  /** タップで帯の区間を選ぶための、今の帯の区間（x と、その区間を始めた命令） */
+  private bandHits: { y1: number; y2: number; x1: number; x2: number; events: EEvent[] }[] = [];
+
+  /**
+   * タイムラインの帯（BPM・HS・拍子と小節線）。値が変わる所に白い縦の印、区間は種類の色で、値が大きいほど濃く。
+   * 区間の幅に入るときだけ、区間の中に値の字を出す
+   */
+  private drawBands(top: number, bot: number, x0: number, x1: number, leftTick: number, rightTick: number, xt: (tick: number) => number) {
+    const { ctx, ed } = this;
+    const s = this.L.s;
+    this.bandHits = [];
+    const H = bot - top;
+    if (H < 12) return;
+    const gap = Math.max(1, 2 * s);
+    const hB = Math.floor((H - gap * 2) * 0.36);
+    const hM = Math.max(6, H - gap * 2 - hB * 2);
+    const rows = { bpm: [top, top + hB], scroll: [top + hB + gap, top + hB * 2 + gap], meter: [top + hB * 2 + gap * 2, top + hB * 2 + gap * 2 + hM] };
+    const evs = ed.course.events;
+    const fpx = Math.max(10, Math.min(hB - 6, 24 * s));
+    const font = `700 ${Math.round(fpx)}px ${this.ff}`;
+    const mark = Math.max(1.5, 3 * s);
+    ctx.font = font;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    const band = (kind: 'bpm' | 'scroll', y1: number, y2: number, lo: number, hi: number, first: number, text: (e: Extract<EEvent, { kind: 'bpm' | 'scroll' }>) => string, val: (e: Extract<EEvent, { kind: 'bpm' | 'scroll' }>) => number) => {
+      const list = evs.filter((e) => e.kind === kind) as Extract<EEvent, { kind: 'bpm' | 'scroll' }>[];
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      ctx.fillRect(x0, y1, x1 - x0, y2 - y1);
+      // 画面の左より前の最後の値から始める
+      let i0 = 0;
+      while (i0 + 1 < list.length && list[i0 + 1].tick <= leftTick) i0++;
+      const segs: { a: number; v: number; t: string; e: (typeof list)[number] | null }[] = [];
+      if (!list.length || list[0].tick > leftTick) segs.push({ a: -Infinity, v: first, t: kind === 'bpm' ? String(Number(first.toFixed(3))) : '1', e: null });
+      for (let i = list[0] && list[0].tick <= leftTick ? i0 : 0; i < list.length && list[i].tick <= rightTick; i++) segs.push({ a: list[i].tick, v: val(list[i]), t: text(list[i]), e: list[i] });
+      const color = EVENT_COLOR[kind];
+      for (let i = 0; i < segs.length; i++) {
+        const sg = segs[i];
+        const xa = Math.max(x0, sg.a === -Infinity ? x0 : xt(sg.a));
+        const xb = Math.min(x1, i + 1 < segs.length ? xt(segs[i + 1].a) : x1);
+        if (xb <= xa) continue;
+        const k = Math.max(0, Math.min(1, Math.log(Math.max(1e-3, sg.v) / lo) / Math.log(hi / lo)));
+        ctx.globalAlpha = 0.18 + 0.55 * k;
+        ctx.fillStyle = color;
+        ctx.fillRect(xa, y1, xb - xa, y2 - y1);
+        ctx.globalAlpha = 1;
+        if (sg.e) {
+          const xm = xt(sg.a);
+          if (xm >= x0 && xm <= x1) {
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(xm - mark / 2, y1, mark, y2 - y1);
+          }
+          this.bandHits.push({ y1, y2, x1: xa, x2: xb, events: [sg.e] });
+        }
+        // 左端の区間には種類の名前も出す
+        const t = xa <= x0 + 1 ? `${kind === 'bpm' ? 'BPM' : 'HS'} ${sg.t}` : sg.t;
+        const tw = ctx.measureText(t).width;
+        if (xb - xa >= tw + 10 * s + 4) {
+          ctx.fillStyle = '#fff';
+          ctx.fillText(t, xa + 6 * s + 2, (y1 + y2) / 2 + 1);
+        }
+      }
+    };
+    band('bpm', rows.bpm[0], rows.bpm[1], 60, 480, ed.timing.bpmAt(Math.max(0, leftTick)), (e) => String(Number(e.value.toFixed(3))), (e) => e.value);
+    band('scroll', rows.scroll[0], rows.scroll[1], 0.25, 4, 1, (e) => scrollText(e.value, (e as Extract<EEvent, { kind: 'scroll' }>).im, 2), (e) => Math.abs(e.value) || 0.25);
+    // 拍子と小節線（変わる所の印と字）
+    const [my1, my2] = rows.meter;
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    ctx.fillRect(x0, my1, x1 - x0, my2 - my1);
+    ctx.font = `700 ${Math.round(Math.max(9, Math.min(my2 - my1 - 4, 20 * s)))}px ${this.ff}`;
+    {
+      // 左端: 今の拍子
+      const m0 = ed.measureOf(Math.max(0, leftTick));
+      const first = evs.find((e) => (e.kind === 'measure' || e.kind === 'barline') && e.tick >= leftTick && e.tick <= rightTick);
+      const t = `拍子 ${m0.num}/${m0.den}`;
+      const room = (first ? xt(first.tick) : x1) - x0;
+      if (room >= ctx.measureText(t).width + 10 * s + 4) {
+        ctx.fillStyle = '#e8eef1';
+        ctx.fillText(t, x0 + 6 * s + 2, (my1 + my2) / 2 + 1);
+      }
+    }
+    // 同じ所の拍子と小節線は 1 つの字にまとめる
+    const at = new Map<number, Extract<EEvent, { kind: 'measure' | 'barline' }>[]>();
+    for (const e of evs) {
+      if (e.kind !== 'measure' && e.kind !== 'barline') continue;
+      if (e.tick < leftTick || e.tick > rightTick) continue;
+      if (e.kind === 'measure' && e.num / e.den <= 1 / 1000) continue;
+      const l = at.get(e.tick);
+      if (l) l.push(e);
+      else at.set(e.tick, [e]);
+    }
+    for (const [tick, list] of at) {
+      const x = xt(tick);
+      if (x < x0 || x > x1) continue;
+      const t = list.map((e) => (e.kind === 'measure' ? `${e.num}/${e.den}` : e.on ? '線ON' : '線OFF')).join(' ');
+      const off = list.every((e) => e.kind === 'barline' && !e.on);
+      ctx.fillStyle = off ? '#8a949a' : '#fff';
+      ctx.fillRect(x - mark / 2, my1, mark, my2 - my1);
+      ctx.fillStyle = off ? '#8a949a' : '#e8eef1';
+      ctx.fillText(t, x + 5 * s + 2, (my1 + my2) / 2 + 1);
+      const w = ctx.measureText(t).width + 10 * s + 4;
+      this.bandHits.push({ y1: my1, y2: my2, x1: x - 8, x2: x + w, events: list });
+    }
+  }
+
+  /** 上の場所に出す波形（見本と切り替え）。レーンと同じ縮尺 */
+  private drawTopWave(L: Lay) {
+    const { ctx } = this;
+    const r = L.pv;
+    if (r.h < 8) return;
+    const x0 = Math.max(r.x, L.colW);
+    const x1 = r.x + r.w;
+    ctx.fillStyle = C.tlBg;
+    ctx.fillRect(x0, r.y, x1 - x0, r.h);
+    const wv = this.wave;
+    const ln = this.lanes;
+    const mid = r.y + r.h / 2;
+    const half = r.h / 2 - 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.fillRect(x0, mid, x1 - x0, 1);
+    // 拍の線（レーンの位置とそろえる）
+    const dpos = this.dpos;
+    const xd = (d: number) => this.xOfD(d, dpos);
+    const [lt, rt] = ln.tickRange(this.dOf(x0), this.dOf(x1));
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    for (const m of this.ed.measuresUntil(Math.max(0, rt))) {
+      if (m.start + m.length < lt) continue;
+      if (m.start > rt) break;
+      for (let rel = 0; rel < m.length; rel += TPB) {
+        const x = xd(ln.disp(m.start + rel));
+        if (x >= x0 && x <= x1) ctx.fillRect(x - 0.5, r.y, rel === 0 ? 2 : 1, r.h);
+      }
+    }
+    if (wv && half > 1) {
+      const bw = 2;
+      const binTicks = (bw / this.zoom) * TPB;
+      const k0 = Math.floor(this.dOf(x0) / binTicks);
+      const k1 = Math.ceil(this.dOf(x1) / binTicks);
+      ctx.fillStyle = C.wave;
+      let prevT = ln.timeOfDisp(k0 * binTicks);
+      for (let k = k0; k < k1; k++) {
+        const nextT = ln.timeOfDisp((k + 1) * binTicks);
+        let i0 = Math.floor(Math.min(prevT, nextT) * wv.rate);
+        let i1 = Math.ceil(Math.max(prevT, nextT) * wv.rate);
+        prevT = nextT;
+        if (i1 < 0 || i0 >= wv.peaks.length) continue;
+        i0 = Math.max(0, i0);
+        i1 = Math.min(wv.peaks.length - 1, Math.max(i1, i0));
+        let peak = 0;
+        for (let i = i0; i <= i1; i++) if (wv.peaks[i] > peak) peak = wv.peaks[i];
+        const hh = Math.max(0.5, peak * half);
+        ctx.fillRect(xd(k * binTicks), mid - hh, bw - 0.6, hh * 2);
+      }
+    }
+    // 今の位置
+    ctx.fillStyle = '#93cde2';
+    ctx.fillRect(L.playX - 1, r.y, 2, r.h);
+  }
+
+  /** 上の場所に、見本の代わりに波形を出す */
+  topWave = false;
 
   /** 秒 → x（今の表示で） */
   private xOfTime(t: number) {

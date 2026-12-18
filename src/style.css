@@ -2640,6 +2640,10 @@ canvas.grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-inde
 .ed-preview { position: absolute; z-index: 1; pointer-events: none; overflow: hidden; }
 .ed-preview.hidden { display: none; }
 .ed-preview canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ed-topsw { position: absolute; z-index: 2; display: flex; transform: translateX(-100%); padding: 4px; gap: 0; }
+.ed-topsw.hidden { display: none; }
+.ed-topsw button { height: 26px; min-width: 44px; padding: 0 8px; font-size: 12px; font-weight: 800; color: var(--sub); background: rgba(20, 23, 26, 0.88); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); border-radius: 0; clip-path: none; }
+.ed-topsw button.on { color: #10171b; background: #93cde2; box-shadow: none; }
 /* 波形（レーンの下）の中: 拡大・縮小と分岐の切り替えは横に並べて、波形の段の縦の真ん中に */
 .stage.stack .zoom-ctl { flex-direction: row-reverse; --zh: max(24px, min(34px, calc(var(--tl-h) - 8px))); top: calc(var(--ev-top) + (var(--tl-h) - var(--zh)) / 2); }
 .stage.stack .zoom-ctl #zoomReset { width: 52px; }

@@ -128,6 +128,8 @@ const settings = {
   branch: 'auto' as 'auto' | 'N' | 'E' | 'M',
   /** エディタ: 譜面分岐のほかの分岐も下に並べる */
   brStack: false,
+  /** エディタ: 上の場所に出すもの（見本・波形） */
+  edTop: 'pv' as 'pv' | 'wave',
   /** 背景の動画の明るさ（0.1〜1） */
   videoDim: 0.5,
   /** 下に出す動画（下・全面+下）の明るさ */
@@ -522,16 +524,24 @@ let pvActiveUntil = 0;
 let pvResized = true;
 // Renderer も同じ canvas を見張って作り直す。こちらはその後に呼ばれるので、描き直しの合図だけ出す
 new ResizeObserver(() => { pvResized = true; }).observe($('edPreviewCv'));
+const topSw = $('edTopSw');
 function pvSync() {
   const r = view.L.pv;
-  const key = `${r.x}|${r.y}|${r.w}|${r.h}`;
+  const wave = settings.edTop === 'wave';
+  const key = `${r.x}|${r.y}|${r.w}|${r.h}|${wave}`;
   if (key === pvRect) return;
   pvRect = key;
+  view.topWave = wave;
   pvBox.style.left = `${r.x}px`;
   pvBox.style.top = `${r.y}px`;
   pvBox.style.width = `${r.w}px`;
   pvBox.style.height = `${r.h}px`;
-  pvBox.classList.toggle('hidden', r.h < 8);
+  pvBox.classList.toggle('hidden', r.h < 8 || wave);
+  topSw.classList.toggle('hidden', r.h < 8);
+  topSw.style.left = `${r.x + r.w}px`;
+  topSw.style.top = `${r.y}px`;
+  topSw.querySelectorAll<HTMLButtonElement>('[data-top]').forEach((b) => b.classList.toggle('on', b.dataset.top === settings.edTop));
+  view.invalidate();
   pvRenderer.resize();
   pvResized = true;
 }
@@ -595,6 +605,13 @@ function pvFrame(force: boolean) {
   pvRenderer.draw(pv!.game, pv!.course, drawAt, { title: ed.chart.title, course: ed.course.name, level: ed.course.level });
 }
 ed.onChange(() => { pvDirty = true; pvEditAt = performance.now(); });
+topSw.querySelectorAll<HTMLButtonElement>('[data-top]').forEach((b) => b.addEventListener('click', () => {
+  settings.edTop = b.dataset.top === 'wave' ? 'wave' : 'pv';
+  saveSettings();
+  pvRect = '';
+  pvSync();
+  if (settings.edTop === 'pv') pvResized = true;
+}));
 
 function loop(ts?: number) {
   // 1 コマで失敗しても止めない（次のコマを必ず予約する）
