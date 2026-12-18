@@ -795,5 +795,5 @@ body.at:not(.at-dark) .tool.bpm.active svg circle { fill: #fff; }
 body.at:not(.at-dark) .tool.measure.active svg text { fill: #fff; }
 body.at:not(.at-dark) .side #rateLabel { color: #0a0d0f; }
 body.at:not(.at-dark) .grid-step #divMid { background: #f7fafb; }
-/* ライトのエディタ: 見本とレーン以外の地（下のツールの周り）も帯と同じ中くらいの灰 */
-body.at:not(.at-dark) .stage { background: #cfd7dc; }
+/* ライトのエディタ: 見本とレーン以外の地（下のツールの周り）も帯のまわりと同じ白 */
+body.at:not(.at-dark) .stage { background: #f2f5f6; }

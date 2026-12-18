@@ -82,10 +82,10 @@ const TL_DARK = {
   meter: '', off: '#8a949a', col: 'rgba(29,32,35,0.94)', colInk: '#fff',
 };
 const TL_LIGHT: typeof TL_DARK = {
-  base: '#cfd7dc', head: '#c1cbd1', band: 'rgba(0,0,0,0)', row: '#c8d0d5',
+  base: '#f2f5f6', head: '#e4e9ec', band: 'rgba(0,0,0,0)', row: '#e6ebee',
   grid: 'rgba(16,23,27,0.07)', beat: 'rgba(16,23,27,0.16)', bar: 'rgba(16,23,27,0.5)',
-  text: '#10171b', sub: '#4e6068', ro: '#c1cbd1', play: '#1f97bd', segText: '#10171b', tick: '#fff',
-  meter: '#8a6800', off: '#6b7b83', col: '#c4cdd2', colInk: '#10171b',
+  text: '#10171b', sub: '#4e6068', ro: '#e4e9ec', play: '#1f97bd', segText: '#fff', tick: '#fff',
+  meter: '#8a6800', off: '#6b7b83', col: '#e4e9ec', colInk: '#10171b',
 };
 
 /** 拍の中の位置の細かさ別の点の色（Malody 風） */
@@ -1304,9 +1304,13 @@ export class EditorView {
           ctx.fillStyle = g;
         } else ctx.fillStyle = color(first);
         ctx.fillRect(bx, y0 + 1, bw, boxH - 2);
-        ctx.fillStyle = first.grad ? '#fff' : '#10171b';
-        ctx.fillStyle = '#10171b';
+        // 命令の字はダークでもライトでも白（明るい色の札でも読めるよう、うすい影）
+        ctx.save();
+        ctx.fillStyle = '#fff';
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = 2 * s + 1;
         ctx.fillText(t, cur.x1 + pad - 2 * s, y0 + boxH / 2 + 1);
+        ctx.restore();
       } else {
         ctx.fillStyle = 'rgba(30,30,36,0.92)';
         ctx.fillRect(cur.x1, y0, cur.x2 - cur.x1, boxH);
@@ -1729,7 +1733,7 @@ export class EditorView {
         const xb = Math.min(x1, i + 1 < segs.length ? xt(segs[i + 1].a) : x1);
         if (xb <= xa) continue;
         const k = Math.max(0, Math.min(1, Math.log(Math.max(1e-3, sg.v) / lo) / Math.log(hi / lo)));
-        ctx.globalAlpha = (this.light ? 0.3 : 0.18) + 0.55 * k;
+        ctx.globalAlpha = (this.light ? 0.6 : 0.18) + (this.light ? 0.4 : 0.55) * k;
         ctx.fillStyle = color;
         ctx.fillRect(xa, y1, xb - xa, y2 - y1);
         ctx.globalAlpha = 1;
@@ -1745,8 +1749,14 @@ export class EditorView {
         const t = xa <= x0 + 1 ? `${kind === 'bpm' ? 'BPM' : 'HS'} ${sg.t}` : sg.t;
         const tw = ctx.measureText(t).width;
         if (xb - xa >= tw + 10 * s + 4) {
+          ctx.save();
           ctx.fillStyle = T.segText;
+          if (this.light) {
+            ctx.shadowColor = 'rgba(0,0,0,0.55)';
+            ctx.shadowBlur = 2 * s + 1;
+          }
           ctx.fillText(t, xa + 6 * s + 2, (y1 + y2) / 2 + 1);
+          ctx.restore();
         }
       }
     };
