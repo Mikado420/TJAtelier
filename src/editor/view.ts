@@ -438,7 +438,10 @@ export class EditorView {
       const waveBot = this.h - this.toolsH - 2;
       const minWave = Math.max(44, 110 * s);
       const pvW = Math.max(0, this.w - colW);
-      const below = laneH + evH + 14 * s;
+      // 段が 1 つなら、レーンのすぐ下から下の帯（命令の札はタイムラインの頭の行に出す）
+      const one = this.totalRows <= 1;
+      const headH = Math.max(18, 44 * s);
+      const below = one ? laneH : laneH + evH + 14 * s;
       const pvH = Math.max(0, Math.min(pvW * PREVIEW_ASPECT, waveBot - minWave - below - 6 * s));
       const laneY = pvH + 6 * s;
       const tlTop = laneY + below;
@@ -447,7 +450,6 @@ export class EditorView {
       const cy = laneY + laneH / 2;
       // 自分のレーンの命令の段: 自分のレーンの最後の段のすぐ下（スクロールといっしょに動く）
       const ownBottom = laneY + this.rowOffWith(this.lanes.rows - 1, laneH, subGap, lgap) - this.rowOffWith(this.vrow, laneH, subGap, lgap) + laneH;
-      const headH = Math.max(18, 44 * s);
       return {
         sub: this.lanes.rows - 1,
         rows: this.totalRows,
@@ -463,7 +465,9 @@ export class EditorView {
         laneH,
         evY: ownBottom,
         evH,
-        evTop: ownBottom + 6 * s,
+        evTop: one ? tlTop + Math.max(0, (headH - 30 * s) / 2) : ownBottom + 6 * s,
+        /** 命令の札をタイムラインの頭の行に出す */
+        evInHead: one,
         /** 拡大率のボタンの位置（波形の右上） */
         ctlTop: tlTop + headH + 4,
         cy,
@@ -513,6 +517,7 @@ export class EditorView {
       waveH: (R.waveBottom - R.waveTop) * s,
       play: box(R.play),
       pv: { x: 0, y: 0, w: 0, h: 0 },
+      evInHead: false,
     };
   }
 
@@ -583,7 +588,7 @@ export class EditorView {
     const L = this.L;
     const near = Math.round(this.vrow);
     if (y < L.laneY) return y >= L.laneY - L.r * 0.5 ? near : -1;
-    if (y > L.laneY + L.blockH) return y <= L.evTop + L.evH ? near : -1;
+    if (y > L.laneY + L.blockH) return !L.evInHead && y <= L.evTop + L.evH ? near : -1;
     for (let r = 0; r < L.rows; r++) {
       const g = this.rowGeom(r);
       if (y >= g.y && y <= g.y + g.h) return r;
@@ -831,6 +836,11 @@ export class EditorView {
     {
       const c = this.cmpBoxes.find((b) => x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2);
       if (c && this.onGhostCompare) return this.onGhostCompare(c.id);
+    }
+    // 命令の札をタップ → そのイベント（まとめたものは一覧）
+    {
+      const b = this.evBoxes.find((bx) => x >= bx.x1 && x <= bx.x2 && y >= bx.y1 - 4 && y <= bx.y2 + 4);
+      if (b) return this.onEventTap(b.items);
     }
     if (this.stack && y >= L.tlTop && y <= L.tlBottom) {
       // ほかのレーンの名前をタップ → そのレーンへ
@@ -1165,7 +1175,7 @@ export class EditorView {
     ctx.textAlign = 'left';
     const grads = course.grads ?? [];
     /** その tick の命令を出す段の、命令の欄の上端（上下にスクロールする配置では、#DELAY の段ごとにその段の下） */
-    const evRowY = (tick: number) => (this.stack ? this.rowGeom(ln.rowOf(tick)).y + L.laneH + 6 * s : L.evTop);
+    const evRowY = (tick: number) => (L.evInHead ? L.evTop - 2 * s : this.stack ? this.rowGeom(ln.rowOf(tick)).y + L.laneH + 6 * s : L.evTop);
     const evItems: EventItem[] = [];
     // 分岐を直前で決めるためのとても短い小節（#MEASURE 1/9999）と、その後で元の拍子に戻す #MEASURE は、分岐の印にまとめる
     // （短い小節の線を隠す #BARLINEOFF と、分岐の小節で戻す #BARLINEON も。分岐の黄色の線を隠す #BARLINEOFF は出す）
