@@ -1745,7 +1745,7 @@ export class EditorView {
         } else segs.push({ a: e.tick, v: val(e), t: text(e), e });
       }
       const kOf = (v: number) => Math.max(0, Math.min(1, Math.log(Math.max(1e-3, v) / lo) / Math.log(hi / lo)));
-      const aOf = (k: number) => (this.light ? 0.6 : 0.18) + (this.light ? 0.4 : 0.55) * k;
+      const aOf = (k: number) => 0.6 + 0.4 * k;
       const color = EVENT_COLOR[kind];
       for (let i = 0; i < segs.length; i++) {
         const sg = segs[i];
@@ -1828,7 +1828,7 @@ export class EditorView {
     ctx.fillRect(x0, my1, x1 - x0, my2 - my1);
     ctx.font = `700 ${Math.round(Math.max(9, Math.min(my2 - my1 - 4, 20 * s)))}px ${this.ff}`;
     // 拍子の帯も BPM・HS と同じく、帯を種類の色で塗り、変わる所に白い印、字は区間の中（ダークは白・ライトは黒）
-    ctx.globalAlpha = this.light ? 0.7 : 0.45;
+    ctx.globalAlpha = 0.7;
     ctx.fillStyle = EVENT_COLOR.measure;
     ctx.fillRect(x0, my1, x1 - x0, my2 - my1);
     ctx.globalAlpha = 1;
