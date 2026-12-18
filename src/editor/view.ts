@@ -84,7 +84,7 @@ const TL_DARK = {
 const TL_LIGHT: typeof TL_DARK = {
   base: '#f2f5f6', head: '#e4e9ec', band: 'rgba(0,0,0,0)', row: '#e6ebee',
   grid: 'rgba(16,23,27,0.07)', beat: 'rgba(16,23,27,0.16)', bar: 'rgba(16,23,27,0.5)',
-  text: '#10171b', sub: '#4e6068', ro: '#e4e9ec', play: '#1f97bd', segText: '#fff', tick: '#fff',
+  text: '#10171b', sub: '#4e6068', ro: '#e4e9ec', play: '#1f97bd', segText: '#10171b', tick: '#fff',
   meter: '#8a6800', off: '#6b7b83', col: '#e4e9ec', colInk: '#10171b',
 };
 
@@ -876,7 +876,7 @@ export class EditorView {
       if (g) return this.onGhostTap(g.id);
       // 帯の区間をタップ → その区間を始めた命令
       const bh = this.bandHits.find((b) => x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2);
-      if (bh) return this.onEventTap([{ tick: bh.events[0].tick, events: bh.events }]);
+      if (bh) return this.onEventTap([{ tick: bh.events[0].tick, events: bh.events, grad: bh.grad }]);
       // タイムラインをタップ → その位置へ移動
       if (x < L.tlX) return;
       this.onUserScroll();
@@ -1225,6 +1225,7 @@ export class EditorView {
       // JPOS は下の帯に出さない
       if (L.evInHead && e.kind === 'jpos') continue;
       // BPM・拍子・小節線・グラデの外の SCROLL は、下の帯で出す
+      if (L.evInHead && e.kind === 'scroll') continue;
       if (this.stack && (e.kind === 'bpm' || e.kind === 'measure' || (e.kind === 'scroll' && !grads.some((x) => e.tick >= x.start && e.tick < x.end && !(e.pin && e.tick !== x.start) && !inGradHole(x, e.tick))))) continue;
       if (e.kind === 'barline' && (preOff.has(e.tick) || (e.on && preTicks.has(e.tick)))) continue;
       if (e.tick > rightTick) continue;
@@ -1304,11 +1305,13 @@ export class EditorView {
           ctx.fillStyle = g;
         } else ctx.fillStyle = color(first);
         ctx.fillRect(bx, y0 + 1, bw, boxH - 2);
-        // 命令の字はダークでもライトでも白（明るい色の札でも読めるよう、うすい影）
+        // 命令の字はダークは白（明るい色の札でも読めるよう、うすい影）、ライトは黒
         ctx.save();
-        ctx.fillStyle = '#fff';
-        ctx.shadowColor = 'rgba(0,0,0,0.55)';
-        ctx.shadowBlur = 2 * s + 1;
+        ctx.fillStyle = this.tc.segText;
+        if (!this.light) {
+          ctx.shadowColor = 'rgba(0,0,0,0.55)';
+          ctx.shadowBlur = 2 * s + 1;
+        }
         ctx.fillText(t, cur.x1 + pad - 2 * s, y0 + boxH / 2 + 1);
         ctx.restore();
       } else {
@@ -1683,7 +1686,7 @@ export class EditorView {
   /** その他の命令の帯（上端・下端） */
   private otherRow: [number, number] = [0, 0];
   /** タップで帯の区間を選ぶための、今の帯の区間（x と、その区間を始めた命令） */
-  private bandHits: { y1: number; y2: number; x1: number; x2: number; events: EEvent[] }[] = [];
+  private bandHits: { y1: number; y2: number; x1: number; x2: number; events: EEvent[]; grad?: Grad }[] = [];
 
   /**
    * タイムラインの帯（BPM・HS・拍子と小節線）。値が変わる所に白い縦の印、区間は種類の色で、値が大きいほど濃く。
@@ -1723,17 +1726,79 @@ export class EditorView {
       // 画面の左より前の最後の値から始める
       let i0 = 0;
       while (i0 + 1 < list.length && list[i0 + 1].tick <= leftTick) i0++;
-      const segs: { a: number; v: number; t: string; e: (typeof list)[number] | null }[] = [];
+      type Seg = { a: number; v: number; t: string; e: (typeof list)[number] | null; g?: Grad; step?: boolean };
+      const segs: Seg[] = [];
       if (!list.length || list[0].tick > leftTick) segs.push({ a: -Infinity, v: first, t: kind === 'bpm' ? String(Number(first.toFixed(3))) : '1', e: null });
-      for (let i = list[0] && list[0].tick <= leftTick ? i0 : 0; i < list.length && list[i].tick <= rightTick; i++) segs.push({ a: list[i].tick, v: val(list[i]), t: text(list[i]), e: list[i] });
+      // グラデ（HS の帯の中に出す）: 始点の区間がグラデ全体を受け持ち、途中の #SCROLL はその中の段
+      const grads = kind === 'scroll' ? ed.course.grads ?? [] : [];
+      const gradAt = (e: (typeof list)[number]) =>
+        grads.find((g) => e.tick >= g.start && e.tick < g.end && !((e as Extract<EEvent, { kind: 'scroll' }>).pin && e.tick !== g.start) && !inGradHole(g, e.tick));
+      for (let i = list[0] && list[0].tick <= leftTick ? i0 : 0; i < list.length && list[i].tick <= rightTick; i++) {
+        const e = list[i];
+        const g = gradAt(e);
+        if (g && e.tick === g.start) segs.push({ a: e.tick, v: val(e), t: `${Number(g.from.toFixed(3))}→${Number(g.to.toFixed(3))}`, e, g });
+        else if (g) {
+          if (!segs.some((x) => x.g === g)) {
+            const ge = list.find((x) => x.tick === g.start);
+            segs.push({ a: g.start, v: ge ? val(ge) : g.from, t: `${Number(g.from.toFixed(3))}→${Number(g.to.toFixed(3))}`, e: ge ?? e, g });
+          }
+          segs.push({ a: e.tick, v: val(e), t: '', e, g, step: true });
+        } else segs.push({ a: e.tick, v: val(e), t: text(e), e });
+      }
+      const kOf = (v: number) => Math.max(0, Math.min(1, Math.log(Math.max(1e-3, v) / lo) / Math.log(hi / lo)));
+      const aOf = (k: number) => (this.light ? 0.6 : 0.18) + (this.light ? 0.4 : 0.55) * k;
       const color = EVENT_COLOR[kind];
       for (let i = 0; i < segs.length; i++) {
         const sg = segs[i];
+        // グラデの区間: 途中の #SCROLL はまとめて 1 つの区間にし、濃さを開始値から終了値へ流す。途中で値が変わる所は下側だけの短い印
+        if (sg.g) {
+          if (sg.step) {
+            const xm = xt(sg.a);
+            if (xm >= x0 && xm <= x1) {
+              ctx.fillStyle = T.tick;
+              ctx.globalAlpha = 0.75;
+              ctx.fillRect(xm - mark / 4, y2 - (y2 - y1) * 0.3, mark / 2, (y2 - y1) * 0.3);
+              ctx.globalAlpha = 1;
+            }
+            continue;
+          }
+          const g = sg.g;
+          let j = i + 1;
+          while (j < segs.length && segs[j].g === g) j++;
+          const ga = xt(g.start);
+          const gb = xt(g.end);
+          const xa = Math.max(x0, ga);
+          const xb = Math.min(x1, j < segs.length ? xt(segs[j].a) : x1, Math.max(gb, ga));
+          if (xb > xa) {
+            const c0 = aOf(kOf(Math.abs(g.from) || 0.25));
+            const c1 = aOf(kOf(Math.abs(g.to) || 0.25));
+            // 濃さを左から右へ（開始値の濃さ → 終了値の濃さ）
+            const rgb = parseInt(color.slice(1), 16);
+            const rgba = (al: number) => `rgba(${rgb >> 16},${(rgb >> 8) & 255},${rgb & 255},${al})`;
+            const gr = ctx.createLinearGradient(ga, 0, Math.max(gb, ga + 1), 0);
+            gr.addColorStop(0, rgba(c0));
+            gr.addColorStop(1, rgba(c1));
+            ctx.fillStyle = gr;
+            ctx.fillRect(xa, y1, xb - xa, y2 - y1);
+            if (ga >= x0 && ga <= x1) {
+              ctx.fillStyle = T.tick;
+              ctx.fillRect(ga - mark / 2, y1, mark, y2 - y1);
+            }
+            this.bandHits.push({ y1, y2, x1: xa, x2: xb, events: [sg.e!], grad: g });
+            const t = xa <= x0 + 1 ? `HS ${sg.t}` : sg.t;
+            if (xb - xa >= ctx.measureText(t).width + 10 * s + 4) {
+              ctx.save();
+              ctx.fillStyle = T.segText;
+              ctx.fillText(t, xa + 6 * s + 2, (y1 + y2) / 2 + 1);
+              ctx.restore();
+            }
+          }
+          continue;
+        }
         const xa = Math.max(x0, sg.a === -Infinity ? x0 : xt(sg.a));
         const xb = Math.min(x1, i + 1 < segs.length ? xt(segs[i + 1].a) : x1);
         if (xb <= xa) continue;
-        const k = Math.max(0, Math.min(1, Math.log(Math.max(1e-3, sg.v) / lo) / Math.log(hi / lo)));
-        ctx.globalAlpha = (this.light ? 0.6 : 0.18) + (this.light ? 0.4 : 0.55) * k;
+        ctx.globalAlpha = aOf(kOf(sg.v));
         ctx.fillStyle = color;
         ctx.fillRect(xa, y1, xb - xa, y2 - y1);
         ctx.globalAlpha = 1;
@@ -1751,10 +1816,6 @@ export class EditorView {
         if (xb - xa >= tw + 10 * s + 4) {
           ctx.save();
           ctx.fillStyle = T.segText;
-          if (this.light) {
-            ctx.shadowColor = 'rgba(0,0,0,0.55)';
-            ctx.shadowBlur = 2 * s + 1;
-          }
           ctx.fillText(t, xa + 6 * s + 2, (y1 + y2) / 2 + 1);
           ctx.restore();
         }
