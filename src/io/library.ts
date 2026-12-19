@@ -36,6 +36,8 @@ export interface SongEntry {
   bgImage?: string;
   demoStart: number;
   updatedAt: number;
+  /** 最後に遊んだ（または読み込んだ・作った）時刻。「最近遊んだ曲」に出す */
+  playedAt?: number;
 }
 
 export interface SongData {
@@ -114,6 +116,7 @@ export function entryOf(id: string, chart: EChart, prev: Partial<SongEntry> = {}
     ...(prev.video ? { video: prev.video, videoOffset: prev.videoOffset } : {}),
     ...(prev.jacket ? { jacket: prev.jacket, ...(prev.jv ? { jv: prev.jv } : {}) } : {}),
     ...(prev.bgImage ? { bgImage: prev.bgImage } : {}),
+    ...(prev.playedAt ? { playedAt: prev.playedAt } : {}),
     audioName: chart.wave,
     demoStart: chart.demoStart,
     updatedAt: Date.now(),
@@ -234,6 +237,19 @@ export async function saveSongBgImage(id: string, j: JacketFile | null) {
 }
 
 export const loadSongBgImage = (id: string) => dbGet<JacketFile>(kBgImage(id));
+
+/** 「最近遊んだ曲」に出す数 */
+export const RECENT_MAX = 30;
+/** 最近遊んだ曲（新しい順に RECENT_MAX 曲）。まだ遊んだ時刻の無い曲（前の版から入っている曲）は、最後に直した時刻で並べる */
+export function recentSongs(list: SongEntry[]) {
+  const at = (x: SongEntry) => x.playedAt ?? x.updatedAt ?? 0;
+  return [...list].sort((a, b) => at(b) - at(a)).slice(0, RECENT_MAX);
+}
+/** 遊んだ（読み込んだ・作った）ことにする（「最近遊んだ曲」の先頭へ） */
+export async function markPlayed(id: string) {
+  const at = Date.now();
+  await writeIndex((list) => list.map((x) => (x.id === id ? { ...x, playedAt: at } : x)));
+}
 
 /** 動画のずれ（秒）を変える */
 export async function setVideoOffset(id: string, sec: number) {

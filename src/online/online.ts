@@ -13,7 +13,7 @@ import { parseTJA } from '../chart/tja';
 import { writeTJA } from '../chart/tjaWrite';
 import { Game } from '../engine/game';
 import { saveBest, type Crown } from '../home/home';
-import { listFolderColors, listFolders, listSongs, loadSongAudio, loadSongData, loadSongVideo, type SongEntry } from '../io/library';
+import { listSongs, recentSongs, loadSongAudio, loadSongData, loadSongVideo, type SongEntry } from '../io/library';
 import type { PlayMode } from '../play/playmode';
 import type { Opponent } from '../render/renderer';
 import { getCachedAudio, getCachedVideo, putCachedAudio, putCachedVideo } from './cache';
@@ -48,20 +48,10 @@ const courseChip = (name: string, level?: number) => {
 const PICK_LABEL: Record<RoomSettings['pick'], string> = { picker: '選曲担当', host: '部屋主だけ', all: '全員', turn: '全員（順番に）', random: '全員（ランダム）' };
 const NAME_KEY = 'malody-web:onlineName';
 
-/** 曲を選ぶときのフォルダ（「すべて」「未分類」はフォルダ名に使えない値） */
-const ALL = 'all';
-const UNCAT = 'uncat';
-const FOLDER_COLORS = ['#3a7ca5', '#7b4bd0', '#c8337e', '#1fa59a', '#e8603c', '#c9a227', '#5a8f3c', '#b3477a'];
-/** genre.ini の GenreColor で決まったフォルダの色 */
-let customColors: Record<string, string> = {};
-function folderColor(key: string) {
-  if (key === ALL) return '#4d9fbe';
-  if (key === UNCAT) return '#5a6670';
-  if (customColors[key]) return customColors[key];
-  let h = 0;
-  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return FOLDER_COLORS[h % FOLDER_COLORS.length];
-}
+/** 曲を予約する一覧の帯: 最近遊んだ曲・すべて */
+const RECENT = 'recent';
+const ALL = 'all';
+const PICK_COLOR: Record<string, string> = { [RECENT]: '#4d9fbe', [ALL]: '#5a6670' };
 
 type View = 'lobby' | 'room';
 type Modal = '' | 'create' | { join: RoomInfo } | { who: string } | 'settings' | 'standings' | 'pick' | 'results';
@@ -90,7 +80,6 @@ export class OnlineScreen {
   /** 曲を選ぶ一覧 */
   private picking: SongEntry[] | null = null;
   private pickOpen = '';
-  private pickFolders: string[] = [];
   private results: ResultRow[] | null = null;
   private history: HistoryRow[] = [];
   /** 自分がプレイを終えて、ほかの人を待っている */
@@ -456,15 +445,14 @@ export class OnlineScreen {
   /** 曲を予約する一覧（フォルダごと。タップで開く） */
   private pickHtml() {
     const songs = this.picking!;
-    const keys = [ALL, UNCAT, ...[...this.pickFolders].sort((x, y) => x.localeCompare(y, 'ja'))];
-    const inF = (k: string) => (k === ALL ? songs : k === UNCAT ? songs.filter((x) => !x.folders.length) : songs.filter((x) => x.folders.includes(k)));
+    const keys = [RECENT, ALL];
+    const inF = (k: string) => (k === RECENT ? recentSongs(songs) : songs);
     const rows = keys.map((k) => {
       const list = inF(k);
-      if (k !== ALL && !list.length) return '';
       const open = this.pickOpen === k;
-      const name = k === ALL ? 'すべて' : k === UNCAT ? '未分類' : k.replace(/\//g, ' › ');
-      return `<button class="ol-pf${open ? ' open' : ''}" data-pf="${esc(k)}" style="--fc:${folderColor(k)}"><span>${esc(name)}</span><small>${list.length} 曲</small><i aria-hidden="true"></i></button>
-        ${open ? `<div class="ol-pfl" style="--fc:${folderColor(k)}">${list
+      const name = k === RECENT ? '最近遊んだ曲' : 'すべて';
+      return `<button class="ol-pf${open ? ' open' : ''}" data-pf="${esc(k)}" style="--fc:${PICK_COLOR[k]}"><span>${esc(name)}</span><small>${list.length} 曲</small><i aria-hidden="true"></i></button>
+        ${open ? `<div class="ol-pfl" style="--fc:${PICK_COLOR[k]}">${list
           .map((x) => `<div class="ol-pi"><span class="ol-pit">${esc(x.title)}${x.length ? '' : '<small>音源なし</small>'}</span><span class="ol-pic">${[...x.courses].sort((a, b) => COURSE_ORDER.indexOf(a.name) - COURSE_ORDER.indexOf(b.name))
             .map((c) => `<button data-pick="${esc(x.id)}" data-pcourse="${esc(c.name)}">${courseChip(c.name, c.level)}</button>`)
             .join('')}</span></div>`)
@@ -567,10 +555,7 @@ export class OnlineScreen {
     if (b.dataset.pick) { await this.reserve(b.dataset.pick, b.dataset.pcourse!); return; }
     if (a === 'pick') {
       this.picking = (await listSongs()).filter((s) => s.courses.length);
-      const fs = new Set(await listFolders().catch(() => [] as string[]));
-      customColors = await listFolderColors().catch(() => ({}));
-      for (const x of this.picking) for (const f of x.folders) fs.add(f);
-      this.pickFolders = [...fs];
+      this.pickOpen = RECENT;
       this.modal = 'pick';
       this.renderModal();
       return;
