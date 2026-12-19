@@ -2,7 +2,7 @@
 import { atelierBgName } from '../ui/atelierBg';
 import { DAN_FRAME, plateDan, plateStyle, plateTitleColors } from '../ui/atelierPlate';
 import { CLEAR_LINE, type Game } from '../engine/game';
-import { END_FADE, END_FADE_AT, END_KINDS, LANE_X, T_MEASURE, TH, TJX, TW, type PlayFrame, type PlayMods, type SkinNeed } from './frame';
+import { END_FADE, END_FADE_AT, END_KINDS, LANE_X, T_MEASURE, TH, TJX, TW, type OppPanel, type PlayFrame, type PlayMods, type SkinNeed } from './frame';
 import { jposRange, plainScroll, VisibleIndex } from './visible';
 import type { Course, Note } from '../chart/types';
 
@@ -10,6 +10,8 @@ const K = 1.5;
 const LANE_X0 = 333;
 const NOTE_Y = 257;
 const LABEL_Y = 339;
+/** レーンの右端（オンライン対戦の相手の段は縮めて描くので、右へ伸ばす） */
+let LANE_R = 1285;
 const CREAM = '#f4efdd';
 const INK = '#141414';
 const COL = { don: '#f2472a', ka: '#4ec3c6', roll: '#f6b400', balloon: '#f97902', balloonBody: '#f85201' };
@@ -927,6 +929,50 @@ export class AtelierSkin {
   }
 
   /** 1 コマ描く（1920×1080 の座標） */
+  /**
+   * オンライン対戦の相手の段: 自分の段（レーンと左のパネル）と同じ形を、top（1280×720 の座標）から k 倍に縮めて描く。
+   * レーンは画面の右端まで伸ばす（音符の間隔は F.adv で自分と同じにしてある）
+   */
+  drawOpp(c: CanvasRenderingContext2D, F: PlayFrame, o: OppPanel, top: number, k: number) {
+    loadFonts();
+    const jx = TJX + F.jpos * K;
+    const gogo = F.course.gogo.some(([a, b]) => F.now >= a && F.now < b);
+    c.save();
+    c.scale(K, K);
+    c.translate(0, top);
+    c.scale(k, k);
+    c.translate(0, -184);
+    LANE_R = 1285 / k;
+    try {
+      drawLane(c, F, gogo, jx / K, -1e9);
+      drawNotes(this, c, F, jx);
+      // 判定の光（良は黄、可は白）
+      if (o.fx && o.fx.j !== 3) {
+        const i = Math.floor((F.wall - o.fx.t) / 20);
+        if (i >= 0 && i < 15) {
+          c.save();
+          c.translate(jx / K, NOTE_Y);
+          paintHitGlow(c, i, o.fx.big ? 55 : 37, o.fx.j === 1, o.fx.big);
+          c.restore();
+        }
+      }
+      const E = edge();
+      const drum = raster(c, 'drum.svg', 120, 133);
+      const key = `opp|${E.key}|${F.info.course}|${F.info.level}|${F.title}|${F.name}|${F.pno}|${JSON.stringify(F.profile ?? null)}|${drum ? 1 : 0}`;
+      bake(c, key, 0, 0, [-6, 185, 337, 352], (g) => panelBase(g, F, drum));
+      text(c, String(Math.max(0, Math.floor(o.score))), 184, 209, 28, '#fff', 'right');
+      if (F.counts) drawCounts(c, F.counts);
+      if (o.combo >= 10) {
+        const ds = String(o.combo);
+        text(c, ds, 267, 249, ds.length >= 4 ? 40 : 50, '#f4fdff', 'center', ['#0b1417', 7], 112);
+        textBaked(c, 'コンボ', 267, 286, 15, '#fff', 'center', ['#0b1417', 4]);
+      }
+    } finally {
+      LANE_R = 1285;
+      c.restore();
+    }
+  }
+
   draw(c: CanvasRenderingContext2D, F: PlayFrame) {
     const { course, now, wall } = F;
     const gogo = course.gogo.some(([a, b]) => now >= a && now < b);
@@ -1083,15 +1129,15 @@ function drawLane(c: CanvasRenderingContext2D, F: PlayFrame, gogo: boolean, jx: 
   c.save();
   if (F.bgMode === 'full') c.globalAlpha = 0.82;
   c.fillStyle = vgrad(c, 186, 326, '#142327', '#0b1417');
-  c.fillRect(333, 186, 952, 140);
+  c.fillRect(333, 186, (LANE_R - 333), 140);
   const br = F.branch;
   if (br) {
-    if (br.p < 1 && BRANCH_TINT[br.from]) { c.fillStyle = BRANCH_TINT[br.from]; c.globalAlpha *= 1; c.fillRect(333, 186, 952, 140); }
+    if (br.p < 1 && BRANCH_TINT[br.from]) { c.fillStyle = BRANCH_TINT[br.from]; c.globalAlpha *= 1; c.fillRect(333, 186, (LANE_R - 333), 140); }
     if (br.p > 0 && BRANCH_TINT[br.cur]) {
       c.save();
       c.globalAlpha *= br.p;
       c.fillStyle = BRANCH_TINT[br.cur];
-      c.fillRect(333, 186, 952, 140);
+      c.fillRect(333, 186, (LANE_R - 333), 140);
       c.restore();
     }
   }
@@ -1108,7 +1154,7 @@ function drawLane(c: CanvasRenderingContext2D, F: PlayFrame, gogo: boolean, jx: 
     c.save();
     c.globalAlpha = 0.22 * (ms < 100 ? 1 : 1 - (ms - 100) / 100);
     c.fillStyle = col;
-    c.fillRect(333, 186, 952, 140);
+    c.fillRect(333, 186, (LANE_R - 333), 140);
     c.restore();
   };
   flash(COL.don, don);
@@ -1116,20 +1162,20 @@ function drawLane(c: CanvasRenderingContext2D, F: PlayFrame, gogo: boolean, jx: 
   flash('#ffd23a', hit);
   c.save();
   c.beginPath();
-  c.rect(333, 186, 952, 140);
+  c.rect(333, 186, (LANE_R - 333), 140);
   c.clip();
   branchLabel(c, F);
   c.restore();
   c.fillStyle = '#132024';
-  c.fillRect(333, 326, 952, 26);
+  c.fillRect(333, 326, (LANE_R - 333), 26);
   const E = edge();
   c.strokeStyle = E.c;
   if (E.w > 0) {
     c.lineWidth = 6 * E.w;
     c.beginPath();
     c.moveTo(-5, 184 + 3 * E.w); c.lineTo(333, 184 + 3 * E.w);
-    c.moveTo(333, 186 + 3 * E.w); c.lineTo(1285, 186 + 3 * E.w);
-    c.moveTo(-5, 358 - 3 * E.w); c.lineTo(1285, 358 - 3 * E.w);
+    c.moveTo(333, 186 + 3 * E.w); c.lineTo(LANE_R, 186 + 3 * E.w);
+    c.moveTo(-5, 358 - 3 * E.w); c.lineTo(LANE_R, 358 - 3 * E.w);
     c.stroke();
   }
   if (E.w > 0 && E.inner) {
@@ -1139,7 +1185,7 @@ function drawLane(c: CanvasRenderingContext2D, F: PlayFrame, gogo: boolean, jx: 
     c.stroke();
     c.lineWidth = 2 * E.w;
     c.beginPath();
-    c.moveTo(333, 326); c.lineTo(1285, 326);
+    c.moveTo(333, 326); c.lineTo(LANE_R, 326);
     c.stroke();
   }
   if (gogo) gogoJudge(c, F.wall, gogoAt, jx);
@@ -1171,7 +1217,7 @@ function drawNotes(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame, j
   const Y = (t: number, b: number | undefined, n: { bpm: number; scrollY?: number }) => (n.scrollY ? (F.advY(t, b, n) * T_Q) / K : 0);
   c.save();
   c.beginPath();
-  c.rect(LANE_X0, 0, 1280 - LANE_X0, 720);
+  c.rect(LANE_X0, 0, LANE_R - 5 - LANE_X0, 720);
   c.clip();
   const bars = F.course.bars;
   const ew = edge().w;
@@ -1182,7 +1228,7 @@ function drawNotes(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame, j
   for (let j = 0; j < nb; j++) {
     const b = bars[barIdx ? barIdx[j] : j];
     const x = X(b.time, b.beat, b);
-    if (x < LANE_X0 || x > 1280) continue;
+    if (x < LANE_X0 || x > LANE_R - 5) continue;
     const dy = Y(b.time, b.beat, b);
     c.fillStyle = b.branch ? '#ffd400' : 'rgba(255,255,255,0.33)';
     // レーンの上の縁から下の仕切りまで（すき間なし）
@@ -1200,7 +1246,7 @@ function drawNotes(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame, j
     if (s.done && !s.missed && !long) continue;
     let x = X(n.time, n.beat, n);
     const endX = n.endTime !== undefined ? X(n.endTime, n.endBeat, n) : x;
-    if (Math.max(x, endX) < LANE_X0 - 200 || x > 1280 + 140) continue;
+    if (Math.max(x, endX) < LANE_X0 - 200 || x > LANE_R - 5 + 140) continue;
     const y = NOTE_Y + Y(n.time, n.beat, n);
     if (n.type === 'balloon') {
       if (s.done && s.count >= (n.hits ?? 5)) continue;
@@ -1225,7 +1271,7 @@ function drawNotes(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame, j
   c.restore();
   c.save();
   c.beginPath();
-  c.rect(LANE_X0, 326, 1280 - LANE_X0, 28);
+  c.rect(LANE_X0, 326, LANE_R - 5 - LANE_X0, 28);
   c.clip();
   for (const [l, x, y] of labels) textBaked(c, l, x, LABEL_Y + (y - NOTE_Y), 17, '#dfeef2', 'center', undefined, Infinity, 4);
   c.restore();
@@ -1238,9 +1284,21 @@ function drawPanel(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame) {
   const key = `panel|${E.key}|${F.info.course}|${F.info.level}|${JSON.stringify(F.mods ?? null)}|${F.title}|${F.name}|${JSON.stringify(F.profile ?? null)}|${drum ? 1 : 0}`;
   bake(c, key, 0, 0, [-6, 185, 337, 352], (g) => panelBase(g, F, drum));
   text(c, String(Math.max(0, Math.floor(sk.shownScore))), 184, 209, 28, '#fff', 'right');
+  if (F.counts) drawCounts(c, F.counts);
   drumFlash(c, F);
   drawCombo(sk, c, F);
 }
+/** オンライン対戦: 良・可・不可の数（難易度の右） */
+function drawCounts(c: CanvasRenderingContext2D, [good, ok, bad]: [number, number, number]) {
+  const rows: [string, number, string][] = [['良', good, '#ffd23a'], ['可', ok, '#ffffff'], ['不可', bad, '#9db4ff']];
+  rows.forEach(([l, v, col], i) => {
+    const y = 246 + i * 17;
+    text(c, l, 106, y, 14, col, 'left', ['#0b1417', 4]);
+    text(c, String(v), 196, y, 15, '#fff', 'right', ['#0b1417', 4]);
+  });
+}
+/** プレイヤーの番号の色（1P 赤・2P 青・3P 黄・4P 緑 …） */
+const PNO_COL: [string, string][] = [['#f0503c', '#a8221a'], ['#4aa3dc', '#1e5f9a'], ['#f0b93a', '#a8740c'], ['#4cc27a', '#1d7a44'], ['#b07ae0', '#6a3aa8'], ['#f07ab0', '#a83a6e'], ['#7ad0d0', '#2a8a8a'], ['#a0a8b0', '#5a6068']];
 function panelBase(c: CanvasRenderingContext2D, F: PlayFrame, drum: HTMLCanvasElement | null) {
   // 点数（上の縁と左の端にくっつける。右下だけ斜め）
   const cut = (x: number, y: number, w: number, h: number, k: number) => {
@@ -1269,7 +1327,7 @@ function panelBase(c: CanvasRenderingContext2D, F: PlayFrame, drum: HTMLCanvasEl
   dia(3 * E.w);
   c.fillStyle = vgrad(c, 234, 288, c1, c2);
   c.fill();
-  text(c, String(F.info.level), 63, 258, 25, '#fff', 'center', ['#000', 4]);
+  if (F.info.level >= 0) text(c, String(F.info.level), 63, 258, 25, '#fff', 'center', ['#000', 4]);
   text(c, name, 63, 279, 14, '#fff', 'center', ['#000', 4]);
   drawMods(c, F.mods);
   drawPlate(c, F);
@@ -1328,9 +1386,11 @@ function drawPlate(c: CanvasRenderingContext2D, F: PlayFrame) {
   c.beginPath();
   c.moveTo(11, 3); c.lineTo(68, 3); c.lineTo(68, 78); c.lineTo(11, 78); c.lineTo(0, 67); c.lineTo(0, 14);
   c.closePath();
-  c.fillStyle = vgrad(c, 3, 78, '#f0503c', '#a8221a');
+  const pn = F.pno ?? 1;
+  const [p1, p2] = PNO_COL[(pn - 1) % PNO_COL.length];
+  c.fillStyle = vgrad(c, 3, 78, p1, p2);
   c.fill();
-  text(c, '1P', 34, 41, 27, '#fff');
+  text(c, `${pn}P`, 34, 41, 27, '#fff');
   c.restore();
 }
 function drumFlash(c: CanvasRenderingContext2D, F: PlayFrame) {

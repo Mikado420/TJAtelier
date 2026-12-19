@@ -393,7 +393,7 @@ export class Renderer {
   }
   /** 今の画面をスキンで描くか（ひとりで遊ぶふつうの画面。背景の動画があれば、その所の背景は描かない） */
   private get skinOn() {
-    return !!this.skin?.ready && !this.broadcast && !this.preview && !this.spectate && !this.opponents.length;
+    return !!this.skin?.ready && !this.broadcast && !this.preview && !this.spectate;
   }
   /** 動画用の画面で、レーンと左のパネルだけスキンで描くか */
   private get skinLane() {
@@ -1151,7 +1151,9 @@ export class Renderer {
       best: this.prevBest,
       doron: this.doron,
       mods: this.mods,
+      counts: this.opponents.length ? [game.stats.good, game.stats.ok, game.stats.bad] : null,
     });
+      if (!laneOnly && this.opponents.length) this.drawSkinOpps(game, course, now, wall, info);
     } catch (e) {
       // スキンの絵で失敗しても、遊ぶのは止めない（次のコマでまた描く）
       console.error(e);
@@ -1166,6 +1168,72 @@ export class Renderer {
       this.drawPad(wall);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /** オンライン対戦の相手の段に描く、判定を反映した音符の状態（相手ごと） */
+  private skinOpps = new WeakMap<Opponent, { src: Game; game: Game; states: Game['states'] }>();
+  /**
+   * オンライン対戦: 相手の段をアトリエの形（自分の段を縮めたもの）で、自分の段の下に並べる。
+   * 縮めても音符の間隔は自分のレーンと同じ（レーンを横に広げて、見える音符が増えないように）
+   */
+  private drawSkinOpps(game: Game, course: Course, now: number, wall: number, info: PlayInfo) {
+    const sk = this.skin!;
+    const opps = this.opponents;
+    for (const o of opps) this.applyOpp(o, now - this.oppDelay(o, now), wall);
+    const rowH = 174;
+    const gap = 6;
+    const top0 = 364;
+    const k = Math.min(1, (720 - top0) / (opps.length * (rowH + gap)));
+    for (let i = 0; i < opps.length; i++) {
+      const o = opps[i];
+      const tn = now - (o.delay ?? 0);
+      const L = o.lane ?? { game, course };
+      let P = this.skinOpps.get(o);
+      if (!P || P.src !== L.game) {
+        const states = L.game.states.map((st) => ({ ...st }));
+        const pg = Object.create(L.game) as Game;
+        Object.defineProperty(pg, 'states', { value: states });
+        P = { src: L.game, game: pg, states };
+        this.skinOpps.set(o, P);
+      }
+      for (let j = 0; j < P.states.length; j++) {
+        const m = o.marks[j] ?? 0;
+        const ps = P.states[j];
+        ps.done = m > 0;
+        ps.missed = m === 3;
+        ps.count = 0;
+      }
+      const bn = L.course.beatPoints?.length ? beatAt(L.course.beatPoints, tn) : null;
+      const sm = bn !== null ? L.course.scrollMode : undefined;
+      const labels = this.labelsFor(L.game);
+      const oc = o.course ?? info.course;
+      const title = o.status === 'fin' ? '終了' : o.status === 'quit' ? 'やめた' : o.status === 'lost' ? '通信が切れた' : o.tag ?? 'オンライン対戦';
+      const fx = o.fx ? { j: o.fx.j, t: o.fx.t, big: isBig(L.game.states[o.fx.i]?.note.type ?? 'don') } : null;
+      sk.drawOpp(
+        this.ctx,
+        {
+          game: P.game,
+          course: L.course,
+          now: tn,
+          wall,
+          info: { ...info, course: oc, level: oc === info.course ? info.level : -1 },
+          adv: (t, b, n) => (scrollAheadV(sm, t, n.bpm, n.scroll, b, tn, bn) * this.speed) / k,
+          advY: (t, b, n) => (n.scrollY ? (scrollBaseV(sm, t, n.bpm, b, tn, bn) * n.scrollY * this.speed) / k : 0),
+          jpos: jposAt(L.course.jpos, tn),
+          labels: (n) => labels[n.sec === undefined ? L.game.branch : (n.br ?? 0)]?.get(n) ?? labels[0].get(n),
+          fx: { bursts: [], flyers: [], flashes: [], judgeFx: null, rollFx: null, rainbow: null, comboPop: -1e9, gogoStart: -1e9 },
+          name: o.name,
+          title,
+          pno: this.spectate ? i + 1 : i + 2,
+          counts: [o.good, o.ok, o.bad],
+          mods: null,
+          branch: null,
+        },
+        { score: o.score, combo: o.combo, fx },
+        top0 + i * (rowH + gap) * k,
+        k,
+      );
+    }
   }
 
   /** 歌詞（#LYRIC）: 画面の下に、白い文字・水色の縁で。次の #LYRIC まで出し続け、空なら消す */

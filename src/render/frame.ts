@@ -95,6 +95,18 @@ export interface PlayFrame {
   end?: { kind: string; t: number } | null;
   /** 譜面分岐（分岐のある譜面だけ）: 今の分岐・前の分岐・切り替わりの進み（0〜1） */
   branch?: { cur: number; from: number; p: number } | null;
+  /** オンライン対戦: プレイヤーの番号（ネームプレートの 1P / 2P …） */
+  pno?: number;
+  /** オンライン対戦: パネルに出す良・可・不可の数 */
+  counts?: [number, number, number] | null;
+}
+
+/** オンライン対戦の相手の段（自分の段と同じ形を縮めて描く） */
+export interface OppPanel {
+  score: number;
+  combo: number;
+  /** 判定の光（i = 判定 1 良 / 2 可 / 3 不可、t = 時刻 ms） */
+  fx: { j: number; t: number; big: boolean } | null;
 }
 
 /** スキンが自分で演出する終わり方 */
