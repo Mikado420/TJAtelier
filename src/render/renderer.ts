@@ -5,7 +5,7 @@ import { CLEAR_LINE, type Game, type HitKind, type Judge, type JudgeEvent, type 
 import { starSlots, STAR_RED } from '../chart/stars';
 import { drawEndFx, END_HOLD, type EndKind } from './endfx';
 import { pixelRatio } from '../orient';
-import type { AtelierSkin } from './atelier';
+import { OPP_SHIFT, type AtelierSkin } from './atelier';
 import { TW, TH, type PlayInfo, type PlateStyle, type PlayMods } from './frame';
 import { BIG_SCALE, clearTextCache, drawCachedText, drawAny, drawBalloon, drawNoteHead, isBig, outlinedText } from './notes';
 
@@ -1151,7 +1151,7 @@ export class Renderer {
       best: this.prevBest,
       doron: this.doron,
       mods: this.mods,
-      counts: this.opponents.length ? [game.stats.good, game.stats.ok, game.stats.bad] : null,
+      counts: this.opponents.length ? [game.stats.good, game.stats.ok, game.stats.bad, game.stats.rolls] : null,
     });
       if (!laneOnly && this.opponents.length) this.drawSkinOpps(game, course, now, wall, info);
     } catch (e) {
@@ -1174,7 +1174,7 @@ export class Renderer {
   private skinOpps = new WeakMap<Opponent, { src: Game; game: Game; states: Game['states'] }>();
   /**
    * オンライン対戦: 相手の段をアトリエの形（自分の段を縮めたもの）で、自分の段の下に並べる。
-   * 縮めても音符の間隔は自分のレーンと同じ（レーンを横に広げて、見える音符が増えないように）
+   * 2 人以上なら 1 列に 2 人ずつ、パネルは細いもの。音符の大きさも間隔も同じ割合で縮める（自分と同じ速さに見える）
    */
   private drawSkinOpps(game: Game, course: Course, now: number, wall: number, info: PlayInfo) {
     const sk = this.skin!;
@@ -1183,7 +1183,12 @@ export class Renderer {
     const rowH = 174;
     const gap = 6;
     const top0 = 364;
-    const k = Math.min(1, (720 - top0) / (opps.length * (rowH + gap)));
+    const cols = opps.length > 1 ? 2 : 1;
+    const rows = Math.ceil(opps.length / cols);
+    const colW = 1280 / cols;
+    const compact = cols > 1;
+    const k = Math.min(1, (720 - top0) / (rows * (rowH + gap)), (colW - (compact ? 4 : 0)) / (compact ? 1285 - OPP_SHIFT : 1285));
+    const clipW = compact ? colW - 4 : 0;
     for (let i = 0; i < opps.length; i++) {
       const o = opps[i];
       const tn = now - (o.delay ?? 0);
@@ -1217,23 +1222,56 @@ export class Renderer {
           now: tn,
           wall,
           info: { ...info, course: oc, level: oc === info.course ? info.level : -1 },
-          adv: (t, b, n) => (scrollAheadV(sm, t, n.bpm, n.scroll, b, tn, bn) * this.speed) / k,
-          advY: (t, b, n) => (n.scrollY ? (scrollBaseV(sm, t, n.bpm, b, tn, bn) * n.scrollY * this.speed) / k : 0),
+          adv: (t, b, n) => scrollAheadV(sm, t, n.bpm, n.scroll, b, tn, bn) * this.speed,
+          advY: (t, b, n) => (n.scrollY ? scrollBaseV(sm, t, n.bpm, b, tn, bn) * n.scrollY * this.speed : 0),
           jpos: jposAt(L.course.jpos, tn),
           labels: (n) => labels[n.sec === undefined ? L.game.branch : (n.br ?? 0)]?.get(n) ?? labels[0].get(n),
           fx: { bursts: [], flyers: [], flashes: [], judgeFx: null, rollFx: null, rainbow: null, comboPop: -1e9, gogoStart: -1e9 },
           name: o.name,
           title,
           pno: this.spectate ? i + 1 : i + 2,
-          counts: [o.good, o.ok, o.bad],
+          counts: [o.good, o.ok, o.bad, this.oppRolls(o, L.game, tn)],
           mods: null,
           branch: null,
         },
         { score: o.score, combo: o.combo, fx },
-        top0 + i * (rowH + gap) * k,
+        (i % cols) * colW,
+        top0 + Math.floor(i / cols) * (rowH + gap) * k,
         k,
+        clipW,
+        compact,
       );
     }
+    // 右下の空いた枠（相手が奇数のとき）に順位表
+    if (opps.length % 2) {
+      const st = game.stats;
+      const list = [
+        { pno: this.spectate ? 0 : 1, name: this.plate.name, score: st.score, counts: [st.good, st.ok, st.bad], me: true },
+        ...opps.map((o, i) => ({ pno: this.spectate ? i + 1 : i + 2, name: o.name, score: o.score, counts: [o.good, o.ok, o.bad], me: false })),
+      ].filter((r) => r.pno > 0);
+      const row = Math.floor(opps.length / cols);
+      const y = top0 + row * (rowH + gap) * k;
+      const h = Math.min(rowH * Math.max(k, 0.5), 716 - y);
+      if (h > 30) sk.drawRank(this.ctx, list, cols > 1 ? colW + 2 : 640, y, cols > 1 ? colW - 6 : 636, h);
+    }
+  }
+
+  /** オンライン対戦: 相手の連打の数（連打の音符の間に叩いた数。曲の時刻 tn まで） */
+  private oppRollMemo = new WeakMap<Opponent, { src: Game; spans: [number, number][]; n: number }>();
+  private oppRolls(o: Opponent, src: Game, tn: number) {
+    let m = this.oppRollMemo.get(o);
+    if (!m || m.src !== src) {
+      const spans = src.states.filter((s) => s.note.type === 'roll' || s.note.type === 'bigRoll').map((s) => [s.note.time, s.note.endTime ?? s.note.time] as [number, number]);
+      m = { src, spans, n: 0 };
+      this.oppRollMemo.set(o, m);
+    }
+    // 入力は古いものから捨てられるので、数えたものに印を付ける
+    for (const tp of (o.taps ?? []) as { t: number; r?: 1 }[]) {
+      if (tp.r || tp.t > tn) continue;
+      tp.r = 1;
+      if (m.spans.some(([a, b]) => tp.t >= a && tp.t <= b)) m.n++;
+    }
+    return m.n;
   }
 
   /** 歌詞（#LYRIC）: 画面の下に、白い文字・水色の縁で。次の #LYRIC まで出し続け、空なら消す */

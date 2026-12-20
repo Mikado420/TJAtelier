@@ -97,8 +97,8 @@ export interface PlayFrame {
   branch?: { cur: number; from: number; p: number } | null;
   /** オンライン対戦: プレイヤーの番号（ネームプレートの 1P / 2P …） */
   pno?: number;
-  /** オンライン対戦: パネルに出す良・可・不可の数 */
-  counts?: [number, number, number] | null;
+  /** オンライン対戦: パネルに出す良・可・不可・連打の数 */
+  counts?: [number, number, number, number] | null;
 }
 
 /** オンライン対戦の相手の段（自分の段と同じ形を縮めて描く） */
