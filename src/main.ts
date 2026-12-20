@@ -38,8 +38,9 @@ import { bufferChannels, isOgg, oggName, pcmToOgg } from './audio/toOgg';
 import { oggDuration } from './audio/duration';
 import { boostWithLimiter, oggSampleRate } from './audio/loudness';
 import { askKeep, dropOldData, loadAudio, loadChart } from './io/storage';
-import { listSongs, loadSongAudio, loadSongData, loadSongVideo, markPlayed, newId, repairLibrary, saveSong, saveSongJacket, saveSongVideo, loadSongJacket, saveSongBgImage, loadSongBgImage, setVideoOffset } from './io/library';
-import { Home } from './home/home';
+import { addFolder, listFolderColors, listSongs, loadSongAudio, loadSongData, loadSongVideo, markPlayed, newId, repairLibrary, saveSong, setFolderColors, saveSongJacket, saveSongVideo, loadSongJacket, saveSongBgImage, loadSongBgImage, setVideoOffset } from './io/library';
+import { Home, folderColor } from './home/home';
+import type { PlayInfo } from './play/broadcast';
 import { isZipBlob, readZip, readZipIndex, writeZip } from './io/zip';
 import { BACKUP_MANIFEST, exportBackup, importBackup } from './io/backup';
 import { isNativeHost, PlayMode } from './play/playmode';
@@ -2753,6 +2754,7 @@ async function importFiles(files: File[], mode: 'any' | 'audio') {
   files = rest;
   busy('譜面を読んでいます…');
   const r = await loadFiles(files);
+  const folder = home.visible ? home.currentFolder : '';
   // エディタで読み込んだのが音源だけ・TJA だけなら、今の曲のそれだけを置き換える
   if ((currentSongId || collab.active) && !home.visible && mode === 'any') {
     if (!r.songs.length && r.audios.length === 1) {
@@ -2781,6 +2783,7 @@ async function importFiles(files: File[], mode: 'any' | 'audio') {
   }
   // 曲は何曲か同時に入れる（音源・動画は、その曲を入れるときに 1 曲分だけ読み出す）
   const addedAt: (string | undefined)[] = [];
+  const folderMade = new Map<string, Promise<unknown>>();
   let done = 0;
   const total = r.songs.length;
   const step = () => { if (total > 1) busy(`曲を入れています… ${done} / ${total}`, done / total); };
@@ -2810,7 +2813,13 @@ async function importFiles(files: File[], mode: 'any' | 'audio') {
     }
     if (sng.video && !sng.chart.extra.some(([k]) => k.toUpperCase() === 'BGMOVIE')) setBgMovie(sng.chart, sng.video.name);
     const id = newId();
-    await saveSong(id, { chart: sng.chart, courseIndex: 0 }, a, len);
+    // genre.ini があれば、そのジャンル名のフォルダに入れる
+    const f = sng.genre ? sng.genre.split('/').map((x) => x.slice(0, 40)).join('/') : folder;
+    if (sng.genre) {
+      if (!folderMade.has(f)) folderMade.set(f, addFolder(f).catch(() => {}));
+      await folderMade.get(f);
+    }
+    await saveSong(id, { chart: sng.chart, courseIndex: 0 }, a, len, f);
     a = null;
     if (sng.video) {
       if (total <= 1) busy(`「${sng.chart.title || sng.video.name}」の動画を入れています…`);
@@ -2840,6 +2849,8 @@ async function importFiles(files: File[], mode: 'any' | 'audio') {
     }),
   );
   const added = addedAt.filter((x): x is string => !!x);
+  // genre.ini の GenreColor・FontColor を、そのフォルダの色・文字の色にする
+  if (Object.keys(r.genreColors).length || Object.keys(r.genreFonts).length) await setFolderColors(r.genreColors, r.genreFonts).catch(() => {});
   // 譜面の無い音源: 編集中で「音源を読み込む」なら今の曲に、ほかは音源ごとに新しい曲
   for (const src of r.audios) {
     let c: { file: AudioFile; length: number };
@@ -2865,7 +2876,7 @@ async function importFiles(files: File[], mode: 'any' | 'audio') {
     chart.wave = c.file.name;
     if (vdata) setBgMovie(chart, raw.name);
     const id = newId();
-    await saveSong(id, { chart, courseIndex: 0 }, c.file, c.length);
+    await saveSong(id, { chart, courseIndex: 0 }, c.file, c.length, folder);
     if (vdata) await saveSongVideo(id, { name: raw.name, data: vdata, fromAudio: false });
     added.push(id);
   }
@@ -3165,6 +3176,7 @@ async function startTest(fromStart = lastTestFromStart) {
     sub: ed.chart.subtitle,
     maker: hdrOf(ed.chart, 'MAKER') || hdrOf(ed.chart, `NOTESDESIGNER${Math.max(0, (COURSE_NAMES as readonly string[]).indexOf(ed.course.name))}`) || undefined,
     jacket: currentJacket?.url,
+    folder: currentSongId ? await folderOf(currentSongId).catch(() => undefined) : undefined,
     stage: stageNo,
   });
 }
@@ -3350,6 +3362,16 @@ function audioLength(a: AudioFile): Promise<number> {
 
 /** この起動で、曲えらびから遊んだ曲の数（プレイ画面の「○曲目」） */
 let stageNo = 0;
+/** 曲のフォルダ: 曲えらびで開いているフォルダ。すべての一覧からなら、曲が入っている最初のフォルダ */
+async function folderOf(id: string): Promise<PlayInfo['folder']> {
+  const e = (await listSongs()).find((x) => x.id === id);
+  const open = home.currentFolder;
+  const key = open && e?.folders.includes(open) ? open : e?.folders[0];
+  const colors = await listFolderColors().catch(() => ({}) as Record<string, string>);
+  if (!key) return { name: '未分類', color: '#5a6670', custom: false };
+  return { name: key.split('/').pop()!, color: folderColor(key, colors), custom: !!colors[key] };
+}
+
 /** 一覧の曲をエディタで開く（play ならそのままテストプレイ） */
 async function openSong(id: string, mode: 'edit' | 'play', course?: string) {
   const data = await loadSongData(id);
@@ -3431,9 +3453,9 @@ async function refreshVideo(id: string | null) {
 }
 
 /** 新しい曲を一覧に作って開く */
-async function createSong(chart: EChart) {
+async function createSong(chart: EChart, folder = '') {
   const id = newId();
-  await saveSong(id, { chart, courseIndex: 0 }, null, 0);
+  await saveSong(id, { chart, courseIndex: 0 }, null, 0, folder);
   // 作った曲は「最近遊んだ曲」に入れる
   await markPlayed(id).catch(() => {});
   await openSong(id, 'edit');
@@ -3465,7 +3487,7 @@ const home = new Home({
     if (k === 'speed') applyPlayZoom();
   },
   importFiles: (at) => pickFiles('any', at),
-  create: () => createSong(newChart()),
+  create: (folder) => createSong(newChart(), folder),
   settings: () => openSheet('settings'),
   online: () => online.open(),
   analyze: (id, course) => void (async () => {

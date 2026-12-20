@@ -1,6 +1,6 @@
 /**
- * 最初の画面（曲選択）。左にロゴと集めた王冠、真ん中に「最近遊んだ曲」の帯（タップで下に曲が開く）。ほかの曲は検索で探す。
- * 選んだ曲の帯には試聴・エディタ・譜面情報・「この曲にする」。
+ * 最初の画面（曲選択）。左にロゴと集めた王冠、真ん中にフォルダの帯（タップで下に中の曲が開く）。
+ * 選んだフォルダの帯には名前の変更・削除、選んだ曲の帯には試聴・エディタ・譜面情報・「この曲にする」。
  */
 import { stepIndex } from './stepIndex';
 import { plateHtml } from '../ui/atelierPlate';
@@ -8,8 +8,12 @@ import type { AudioEngine } from '../audio/audio';
 import { closeCurtain, holdCurtain, openCurtain } from '../ui/curtain';
 import { uiScale } from '../orient';
 import { starSlots } from '../chart/stars';
+import { nameColor } from './folderColor';
 import type { PlateStyle } from '../render/frame';
-import { deleteSong, listSongs, loadSongAudio, loadSongJacket, markPlayed, recentSongs, type SongEntry } from '../io/library';
+import {
+  addFolder, addToFolder, deleteFolder, deleteSong, folderParents, inFolderTree, listFolderColors,
+  listFolderFonts, listFolders, listSongs, loadSongAudio, loadSongJacket, markPlayed, recentSongs, removeFromFolder, renameFolder, type SongEntry,
+} from '../io/library';
 import { esc } from '../ui/esc';
 
 /** 演奏オプション */
@@ -32,7 +36,7 @@ export interface HomeHost {
   /** ファイルを選んで読み込む（読み込んだ曲は一覧に入る） */
   importFiles(at?: { x: number; y: number; w: number; h: number }): void;
   /** 新しい譜面を作って開く */
-  create(): Promise<void>;
+  create(folder: string): Promise<void>;
   settings(): void;
   /** オンライン対戦の画面を開く */
   online(): void;
@@ -96,12 +100,30 @@ function rememberCourse(id: string, c: string) {
   } catch { /* 保存できない */ }
 }
 
-/** 「最近遊んだ曲」の帯を表す値 */
-const ALL = '\uE000recent'; // HTML の属性に入れても変わらない文字（\u0000 は属性に入れると別の文字に置き換わる）
-/** ポップアップの行の色の印（色・字下げ・✓） */
+/** 「未分類」（どのフォルダにも入っていない曲）を表す、フォルダ名には使えない値 */
+const UNCAT = '\uE000uncat'; // HTML の属性に入れても変わらない文字（\u0000 は属性に入れると別の文字に置き換わる）
+/** 「最近遊んだ曲」の帯を表す値（「すべて」の帯は無くした） */
+const ALL = '\uE000all';
+/** フォルダごとの色（すべては青、未分類は灰色、ほかは名前から決まる） */
+/** ポップアップのフォルダの行（色・階層の深さ・入っているか） */
 type PopFolder = { color: string; depth: number; on: boolean };
-/** 帯の色 */
-const BAR_COLOR = '#4d9fbe';
+
+export function folderColor(key: string, custom?: Record<string, string>) {
+  if (key === ALL) return '#4d9fbe';
+  if (key === UNCAT) return '#5a6670';
+  // genre.ini の GenreColor で決まった色
+  if (custom?.[key]) return custom[key];
+  return nameColor(key);
+}
+/** 明るい色か（その上の文字を黒にする） */
+function isLight(hex: string) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const lin = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return L > 0.45;
+}
 /** 曲の行に出す王冠: 王冠のある難易度のうち、いちばん難しいもの（かんたん→ふつう→むずかしい→おに→裏おに） */
 function topCrown(m: Record<string, { crown: Crown }>, s: SongEntry): Crown | null {
   let r: Crown | null = null;
@@ -153,15 +175,22 @@ export class Home {
   private readonly list: HTMLElement;
   private readonly foldersEl: HTMLElement;
   private songs: SongEntry[] = [];
-  /** 「最近遊んだ曲」の帯を開いて、下に曲を並べているか */
+  private folders: string[] = [];
+  /** フォルダの色（genre.ini の GenreColor） */
+  private colors: Record<string, string> = {};
+  /** フォルダの帯（選んだとき）の文字の色（genre.ini の FontColor） */
+  private fonts: Record<string, string> = {};
+  /** 中の曲を見ているフォルダ（null は「すべて」、UNCAT は「未分類」） */
+  private folder: string | null = null;
+  /** folder の帯を開いて、下に曲を並べているか */
   private open = false;
   /** 合作の帯を開いているか */
   private collabOpen = false;
   /** 選んでいる帯（フォルダの帯なら 'folder'、曲なら 'song'） */
   private focus: 'folder' | 'song' = 'folder';
-  /** 選んでいる帯 */
+  /** 選んでいるフォルダの帯（ALL・UNCAT・フォルダ名） */
   private fbar = ALL;
-  /** 曲を選んでまとめて消すとき（選んでいる曲） */
+  /** 曲を選んでまとめてフォルダに入れる・外すとき（選んでいる曲） */
   private picking: Set<string> | null = null;
   /** 自動で鳴らせなかったので、次のタップで鳴らす */
   private pendingPreview = false;
@@ -203,7 +232,19 @@ export class Home {
     }, true);
   }
 
-  /** 最近遊んだ曲（新しい順） */
+  /** 今見ているフォルダ（すべて・未分類なら ''）。読み込んだ曲を入れる */
+  get currentFolder() {
+    return this.folder && this.folder !== UNCAT ? this.folder : '';
+  }
+
+  /** 曲が今見ているフォルダに出るか */
+  private inView(e: SongEntry) {
+    if (this.folder === null) return this.recent().some((x) => x.id === e.id);
+    if (this.folder === UNCAT) return !e.folders.length;
+    return e.folders.includes(this.folder);
+  }
+
+  /** 最近遊んだ曲（新しい順に 30 曲） */
   private recent() {
     return recentSongs(this.songs);
   }
@@ -220,6 +261,7 @@ export class Home {
     if (select) {
       const e = this.songs.find((x) => x.id === select);
       if (e) {
+        if (!this.inView(e)) this.folder = null;
         this.sel = e.id;
         this.openOn();
       }
@@ -238,15 +280,24 @@ export class Home {
 
   async reload() {
     this.songs = await listSongs();
+    this.folders = await listFolders();
+    this.colors = await listFolderColors();
+    this.fonts = await listFolderFonts();
+    // 曲が入っているのに一覧に無いフォルダも出す
+    for (const s of this.songs) for (const f of s.folders) if (!this.folders.includes(f)) this.folders.push(f);
+    // フォルダの中のフォルダ: 親のフォルダも出す
+    for (const f of [...this.folders]) for (const p of folderParents(f)) if (!this.folders.includes(p)) this.folders.push(p);
+    if (this.folder && this.folder !== UNCAT && !this.folders.includes(this.folder)) this.folder = null;
     if (this.picking) for (const id of [...this.picking]) if (!this.songs.some((x) => x.id === id)) this.picking.delete(id);
   }
 
-  /** 読み込んだ・作った曲を選ぶ（「最近遊んだ曲」の先頭に入れる） */
+  /** 読み込んだ・作った曲を選ぶ */
   async select(id: string) {
     await markPlayed(id).catch(() => {});
     await this.reload();
     const e = this.songs.find((x) => x.id === id);
     if (e) {
+      if (!this.inView(e)) this.folder = null;
       this.sel = id;
       this.openOn();
     }
@@ -254,12 +305,12 @@ export class Home {
     if (e) void this.startPreview(e);
   }
 
-  /** 読み込んだ曲: 「最近遊んだ曲」に入れて一覧を読み直す（帯を開いていれば選ぶ） */
+  /** 読み込んだ曲: 一覧を読み直すだけ（フォルダは開いている所のまま。今のフォルダに見えていれば選ぶ） */
   async added(id: string) {
     await markPlayed(id).catch(() => {});
     await this.reload();
     const e = this.songs.find((x) => x.id === id);
-    if (e && this.open) {
+    if (e && this.open && this.inView(e)) {
       this.sel = id;
       this.focus = 'song';
     }
@@ -270,7 +321,25 @@ export class Home {
   private openOn() {
     this.open = true;
     this.focus = 'song';
-    this.fbar = ALL;
+    this.fbar = this.folder === null ? ALL : this.folder;
+  }
+
+  private keyOf(f: string | null) { return f === null ? ALL : f; }
+  /** 帯に出す名前（フォルダの中のフォルダは、いちばん下の名前） */
+  private folderName(key: string) { return key === ALL ? '最近遊んだ曲' : key === UNCAT ? '未分類' : key.split('/').pop()!; }
+  /** フォルダ（中のフォルダも含む）に入っている曲 */
+  private folderSongs(key: string) {
+    return key === ALL ? this.recent() : key === UNCAT ? this.songs.filter((x) => !x.folders.length) : this.songs.filter((x) => x.folders.some((f) => inFolderTree(f, key)));
+  }
+  /** すぐ下のフォルダ */
+  private childFolders(key: string) {
+    return this.folders.filter((f) => f.startsWith(`${key}/`) && !f.slice(key.length + 1).includes('/')).sort((a, b) => a.localeCompare(b, 'ja'));
+  }
+  /** 開いているフォルダと、その親たち */
+  private openChain(): Set<string> {
+    if (!this.open) return new Set();
+    const k = this.keyOf(this.folder);
+    return new Set(k === ALL || k === UNCAT ? [k] : [...folderParents(k), k]);
   }
 
   private sorted(list: SongEntry[]) {
@@ -287,7 +356,9 @@ export class Home {
       const q = this.query.toLowerCase();
       return this.sorted(this.songs.filter((s) => `${s.title} ${s.subtitle}`.toLowerCase().includes(q)));
     }
-    return this.recent();
+    // 最近遊んだ曲は、いつも新しい順
+    if (this.folder === null) return this.recent();
+    return this.sorted(this.songs.filter((s) => this.inView(s)));
   }
 
   private render(scrollToSel = false, listToo = true) {
@@ -299,6 +370,7 @@ export class Home {
 
     const pk = this.picking;
     if (listToo) {
+      const tags = (s: SongEntry) => (this.folder === null || this.query ? s.folders : s.folders.filter((f) => f !== this.folder));
       const songRow = (s: SongEntry, inner: string) => {
         const cs = sortCourses(s.courses);
         const top = cs.length ? Math.max(...cs.map((c) => c.level)) : 0;
@@ -306,7 +378,7 @@ export class Home {
         // 詳しいところ（難易度・操作のボタン）は、選んでいる曲の帯にだけ入れる（曲が多くても軽いように）
         const on = s.id === this.sel && this.focus === 'song' && !pk;
         const d = on ? this.rowDetail(s, bm) : { x: '', acts: '' };
-        return `<div class="hr ${inner ? 'in' : ''} ${on ? 'on' : ''} ${pk?.has(s.id) ? 'pk' : ''}" data-song="${s.id}" ${inner ? `style="--fc:${inner}"` : ''}>${pk ? `<i class="hr-ck">${pk.has(s.id) ? '✓' : ''}</i>` : (cr ? crownIcon(cr, 'hr-crn') : '<i class="hr-mk"></i>')}<div class="hr-t"><b>${esc(s.title)}${s.video ? VIDEO_ICON : ''}${this.host.collab?.sharedOf(s.id) ? '<i class="hr-share" title="オンライン作業の部屋あり">👥</i>' : ''}</b><small>${esc(s.subtitle || ' ')}</small>${d.x}</div><span class="hr-bpm">${top ? `★${top}` : ''}</span>${d.acts}</div>`;
+        return `<div class="hr ${inner ? 'in' : ''} ${on ? 'on' : ''} ${pk?.has(s.id) ? 'pk' : ''}" data-song="${s.id}" ${inner ? `style="--fc:${inner}"` : ''}>${pk ? `<i class="hr-ck">${pk.has(s.id) ? '✓' : ''}</i>` : (cr ? crownIcon(cr, 'hr-crn') : '<i class="hr-mk"></i>')}<div class="hr-t"><b>${esc(s.title)}${s.video ? VIDEO_ICON : ''}${this.host.collab?.sharedOf(s.id) ? '<i class="hr-share" title="オンライン作業の部屋あり">👥</i>' : ''}</b><small>${esc(s.subtitle || ' ')}${tags(s).length ? ` <span class="hr-tags">${tags(s).map((f) => `<em>${esc(f.replace(/\//g, ' › '))}</em>`).join('')}</span>` : ''}</small>${d.x}</div><span class="hr-bpm">${top ? `★${top}` : ''}</span>${d.acts}</div>`;
       };
       const rows: string[] = [];
       if (this.query) {
@@ -314,14 +386,25 @@ export class Home {
         for (const x of songs) rows.push(songRow(x, ''));
         if (!rows.length) rows.push('<div class="hr-empty">見つかりませんでした</div>');
       } else {
-        // 「最近遊んだ曲」の帯。開いていれば下に曲
-        const bar = () => {
-          const col = BAR_COLOR;
-          const on = this.focus === 'folder' && !pk;
-          rows.push(`<div class="hr hfb ${on ? 'on' : ''} ${this.open ? 'open' : ''}" data-fbar="${ALL}" style="--fc:${col};--ft:#fff;--dp:0"><svg class="hfb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="hfb-n">最近遊んだ曲</span><small>${this.recent().length}<span> 曲</span></small><i class="hfb-ar" aria-hidden="true"></i></div>`);
-          if (!this.open) return;
-          for (const x of songs) rows.push(songRow(x, col).replace('data-song=', 'data-dp="1" data-song=').replace('style="--fc:', 'style="--dp:1;--fc:'));
-          if (!songs.length) rows.push(`<div class="hr-empty in" style="--fc:${col};--dp:1">まだ遊んだ曲がありません</div>`);
+        // フォルダの帯（すべて・未分類・作ったフォルダ）。開いている帯の下に、中のフォルダと曲（フォルダの中のフォルダは字下げ）
+        const chain = this.openChain();
+        const deepest = this.open ? this.keyOf(this.folder) : '';
+        const bar = (k: string, dp: number) => {
+          const n = this.folderSongs(k).length;
+          const col = folderColor(k, this.colors);
+          // 選んだときの帯の上の文字: genre.ini の FontColor。無ければ、明るい色の帯は黒・それ以外は白
+          const ft = this.fonts[k] ?? (isLight(col) ? '#1b1f23' : '#fff');
+          const isOpen = chain.has(k);
+          const on = this.focus === 'folder' && k === this.fbar && !pk;
+          const user = k !== ALL && k !== UNCAT;
+          const acts = !pk && user ? `<button class="hfb-more" data-fmore="${esc(k)}" aria-label="フォルダのメニュー">…</button>` : '';
+          rows.push(`<div class="hr hfb ${on ? 'on' : ''} ${isOpen ? 'open' : ''} ${k === UNCAT ? 'hf-uncat' : ''}" data-fbar="${esc(k)}" style="--fc:${col};--ft:${ft};--dp:${dp}"><svg class="hfb-ic" viewBox="0 0 24 24" aria-hidden="true">${k === ALL ? '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>' : '<path d="M3 6.5h6l2 2h10v10H3z"/>'}</svg><span class="hfb-n">${esc(this.folderName(k))}</span><small>${n}<span> 曲</span></small>${acts}<i class="hfb-ar" aria-hidden="true"></i></div>`);
+          if (!isOpen) return;
+          const kids = user ? this.childFolders(k) : [];
+          for (const c of kids) bar(c, dp + 1);
+          if (k !== deepest) return;
+          for (const x of songs) rows.push(songRow(x, col).replace('data-song=', `data-dp="${dp + 1}" data-song=`).replace('style="--fc:', `style="--dp:${dp + 1};--fc:`));
+          if (!songs.length && !kids.length) rows.push(`<div class="hr-empty in" style="--fc:${col};--dp:${dp + 1}">${k === UNCAT ? '未分類の曲はありません' : k === ALL ? 'まだ遊んだ曲がありません' : 'このフォルダには曲がありません'}</div>`);
         };
         // 合作: 参加しているプロジェクト（タップで開く）
         const cl = this.host.collab?.list() ?? [];
@@ -336,7 +419,8 @@ export class Home {
             rows.push(`<div class="hr hfb hfb-add" data-collabjoin style="--dp:1"><span class="hfb-n">＋ 部屋をさがす・作る</span></div>`);
           }
         }
-        bar();
+        for (const k of [ALL, UNCAT, ...this.folders.filter((f) => !f.includes('/')).sort((a, b) => a.localeCompare(b, 'ja'))]) bar(k, 0);
+        if (!pk) rows.push('<div class="hr hfb hfb-add" data-h="folder"><span class="hfb-n">＋ 新しいフォルダ</span></div>');
       }
       this.list.innerHTML = rows.join('');
       this.list.classList.toggle('picking', !!pk);
@@ -347,13 +431,16 @@ export class Home {
     bar.classList.toggle('hidden', !pk);
     if (pk) {
       const allOn = songs.length > 0 && songs.every((x) => pk.has(x.id));
+      const inFolder = this.folder !== null && this.folder !== UNCAT && !this.query;
       const off = pk.size ? '' : 'disabled';
-      // 見出しの所に出す: ✕（完了）・何曲・すべて・削除
+      // 見出しの所に出す: ✕（完了）・何曲・すべて・フォルダへ・未分類へ（フォルダの中なら 移す・外す）・削除
       bar.innerHTML = `
         <button data-pk="done" class="pk-x" aria-label="完了"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         <span class="pk-hint"><b>${pk.size}</b> 曲</span>
         <span class="sp"></span>
         <button data-pk="all" class="pk-all ${allOn ? 'on' : ''}">すべて</button>
+        <button data-pk="add" ${off}>フォルダへ</button>
+        ${inFolder ? `<button data-pk="move" ${off}>移す</button><button data-pk="remove" ${off}>外す</button>` : `<button data-pk="clear" ${off}>未分類へ</button>`}
         <button data-pk="delete" class="bad" ${off}>削除</button>`;
     }
     this.el.classList.toggle('home-picking', !!pk);
@@ -364,8 +451,9 @@ export class Home {
     (document.getElementById('homeSort') as HTMLElement).textContent = SORT_LABEL[this.sort];
     const path = document.getElementById('homePath') as HTMLElement;
     if (this.query) path.textContent = `「${this.query}」`;
-    else path.textContent = '最近遊んだ曲';
-    (document.getElementById('homeCount') as HTMLElement).textContent = `${songs.length} 曲`;
+    else if (this.open) path.innerHTML = `<span class="hp-dim">フォルダ ›</span> ${esc(this.folderName(this.keyOf(this.folder)))}`;
+    else path.textContent = 'フォルダ';
+    (document.getElementById('homeCount') as HTMLElement).textContent = this.query || this.open ? `${songs.length} 曲` : `${this.folders.length + 2} フォルダ`;
     // 端の曲もまんなかまで来られるよう、上下に余白
     const pad = `${Math.max(0, this.list.clientHeight / 2 - 26)}px`;
     // 検索中は先頭から出す（上に余白を空けない）
@@ -619,15 +707,52 @@ export class Home {
 
   /** フォルダの帯を開く・閉じる（ほかの帯は閉じる） */
   private toggleFolder(key: string) {
-    const isOpen = this.open;
+    const isOpen = this.openChain().has(key);
     this.fbar = key;
     this.focus = 'folder';
     this.host.audio.playUi('folder');
     // フォルダを選んでいるあいだは曲を鳴らさない
     this.stopPreview();
-    this.open = !isOpen;
+    if (isOpen) {
+      // 閉じる: 親のフォルダがあれば、そこを開いたままにする
+      const parent = key === ALL || key === UNCAT ? undefined : folderParents(key).pop();
+      if (parent) this.folder = parent;
+      else this.open = false;
+    } else {
+      this.folder = key === ALL ? null : key;
+      this.open = true;
+    }
     this.render(false);
     this.centerSel(true);
+  }
+
+  private async deleteFolderAsk(name: string) {
+    const kids = this.folders.some((f) => f.startsWith(`${name}/`));
+    if (!confirm(`フォルダ「${name.replace(/\//g, ' › ')}」を消しますか？（${kids ? '中のフォルダもいっしょに消えます。' : ''}曲は消えず、フォルダから外れるだけです）`)) return;
+    await deleteFolder(name);
+    if (this.folder && inFolderTree(this.folder, name)) {
+      const parent = folderParents(name).pop();
+      this.folder = parent ?? null;
+      this.open = !!parent;
+    }
+    this.fbar = this.folder ?? ALL;
+    this.focus = 'folder';
+    await this.reload();
+    this.render(true);
+  }
+
+  /** フォルダの中に新しいフォルダを作る */
+  private async newSubfolder(parent: string) {
+    const name = await this.askName(`「${this.folderName(parent)}」の中に新しいフォルダ`, '', '作る');
+    if (!name) return;
+    const path = `${parent}/${name}`;
+    await addFolder(path);
+    await this.reload();
+    this.folder = parent;
+    this.open = true;
+    this.fbar = path;
+    this.focus = 'folder';
+    this.render(true);
   }
 
   // ---------- 難易度えらび ----------
@@ -922,7 +1047,19 @@ export class Home {
     if ((x = d('[data-collabopen]')) || (x = d('[data-collab]'))) { this.stopPreview(); this.host.collab?.open((x.dataset.collabopen ?? x.dataset.collab)!); return; }
     if (d('[data-stat]')) { this.nextStat(); return; }
     if ((x = d('[data-fopen]'))) { this.toggleFolder(x.dataset.fopen!); return; }
-    if ((x = d('[data-pk]'))) { void this.pickAction(x.dataset.pk!); return; }
+    if ((x = d('[data-fmore]'))) {
+      const k = x.dataset.fmore!;
+      this.popup(x, [
+        ['フォルダを作る', () => this.newSubfolder(k)],
+        ['名前を変える', () => this.renameFolderAsk(k)],
+        ['消す', () => this.deleteFolderAsk(k), true],
+      ]);
+      return;
+    }
+    if ((x = d('[data-fsub]'))) { void this.newSubfolder(x.dataset.fsub!); return; }
+    if ((x = d('[data-frename]'))) { void this.renameFolderAsk(x.dataset.frename!); return; }
+    if ((x = d('[data-fdel]'))) { void this.deleteFolderAsk(x.dataset.fdel!); return; }
+    if ((x = d('[data-pk]'))) { void this.pickAction(x.dataset.pk!, x); return; }
     if ((x = d('[data-h]'))) { void this.action(x.dataset.h!); return; }
     if ((x = d('[data-fbar]'))) { this.toggleFolder(x.dataset.fbar!); return; }
     if ((x = d('[data-song]'))) {
@@ -988,7 +1125,7 @@ export class Home {
       this.stopPreview();
       const id = this.sel ?? this.songs[0]?.id;
       if (id) void this.host.open(id, 'edit');
-      else void this.host.create();
+      else void this.host.create('');
     }
   }
 
@@ -998,10 +1135,22 @@ export class Home {
     else if (a === 'online') { this.stopPreview(); this.host.online(); }
     else if (a === 'new') {
       this.stopPreview();
-      await this.host.create();
+      const f = this.focus === 'folder' && !this.query ? this.fbar : this.folder ?? '';
+      await this.host.create(f === ALL || f === UNCAT ? '' : f);
+    }
+    else if (a === 'folder') {
+      const name = await this.askName('新しいフォルダ', '', '作る');
+      if (!name) return;
+      await addFolder(name);
+      await this.reload();
+      this.folder = name;
+      this.fbar = name;
+      this.focus = 'folder';
+      this.open = false;
+      this.render(true);
     } else if (a === 'pick') {
-      // 曲を選ぶので、帯を開いておく
-      if (!this.picking && !this.open && !this.query) this.open = true;
+      // 曲を選ぶので、選んでいるフォルダを開いておく
+      if (!this.picking && !this.open && !this.query) { this.folder = this.fbar === ALL ? null : this.fbar; this.open = true; }
       this.picking = this.picking ? null : new Set();
       this.render(!this.picking);
     } else if (a === 'sort') {
@@ -1215,10 +1364,13 @@ export class Home {
   private songMenu(id: string, anchor: HTMLElement) {
     const s = this.songs.find((x) => x.id === id);
     if (!s) return;
+    const inFolder = this.folder !== null && this.folder !== UNCAT && s.folders.includes(this.folder);
     const shared = this.host.collab?.sharedOf(id);
     const joined = shared && this.host.collab?.list().some((p) => p.id === shared);
     this.popup(anchor, [
       ...(this.host.collab ? [[joined ? 'この曲の作業部屋を開く' : 'オンライン作業の部屋を作る…', () => { this.stopPreview(); if (joined) this.host.collab!.open(shared!); else this.host.collab!.share(id); }] as [string, () => void]] : []),
+      ...(inFolder ? [[`「${this.folder}」から外す`, async () => { await removeFromFolder([id], this.folder!); await this.reload(); this.render(); }] as [string, () => Promise<void>]] : []),
+      ['入れるフォルダを選ぶ…', () => this.folderPicker([id], anchor)],
       ['この曲を消す', async () => {
         if (!confirm(`「${s.title}」を消しますか？（譜面と音源がこのブラウザから消えます）`)) return;
         this.stopPreview();
@@ -1231,8 +1383,48 @@ export class Home {
     ]);
   }
 
+  /**
+   * 入れるフォルダを選ぶ（いくつでも。✓ が入っているフォルダ）。ids の曲を、押したフォルダに入れる・外す。
+   * move を渡すと、そのフォルダから外して移す
+   */
+  private folderPicker(ids: string[], anchor: HTMLElement, move?: string) {
+    const has = (f: string) => ids.every((id) => this.songs.find((x) => x.id === id)?.folders.includes(f));
+    const names = [...this.folders].sort((a, b) => a.localeCompare(b, 'ja')).filter((f) => f !== move);
+    const done = async (msg: string) => { await this.reload(); this.render(); this.host.toast(msg); };
+    this.popup(anchor, [
+      ...names.map((f) => [f.split('/').pop()!, async () => {
+        if (move) {
+          await addToFolder(ids, f);
+          await removeFromFolder(ids, move);
+          await done(`${ids.length} 曲を「${f}」へ移しました`);
+        } else if (has(f)) {
+          await removeFromFolder(ids, f);
+          await done(`${ids.length} 曲を「${f}」から外しました`);
+        } else {
+          await addToFolder(ids, f);
+          await done(`${ids.length} 曲を「${f}」に入れました`);
+        }
+      }, false, { color: folderColor(f, this.colors), depth: f.split('/').length - 1, on: has(f) && !move }] as [string, () => Promise<void>, boolean, PopFolder]),
+      ['＋ 新しいフォルダ…', async () => {
+        const name = await this.askName('新しいフォルダ', '', '作って入れる');
+        if (!name) return;
+        await addToFolder(ids, name);
+        if (move) await removeFromFolder(ids, move);
+        await done(`${ids.length} 曲を「${name}」に${move ? '移しました' : '入れました'}`);
+      }],
+    ]);
+    // スクロールの位置は、アプリを開き直すまで前と同じ所に
+    const pop = this.el.querySelector<HTMLElement>('.home-pop');
+    if (pop) {
+      pop.scrollTop = this.pickerTop;
+      pop.addEventListener('scroll', () => (this.pickerTop = pop.scrollTop), { passive: true });
+    }
+  }
+  /** 入れるフォルダの一覧のスクロールの位置（アプリを開いている間だけ覚える） */
+  private pickerTop = 0;
+
   /** 曲を選んでいるときの操作 */
-  private async pickAction(a: string) {
+  private async pickAction(a: string, anchor: HTMLElement) {
     const pk = this.picking;
     if (!pk) return;
     const ids = [...pk];
@@ -1245,7 +1437,15 @@ export class Home {
       return;
     }
     if (!ids.length) return;
-    if (a === 'delete') {
+    if (a === 'add') this.folderPicker(ids, anchor);
+    else if (a === 'move' && this.folder) this.folderPicker(ids, anchor, this.folder);
+    else if (a === 'remove' && this.folder) {
+      await removeFromFolder(ids, this.folder);
+      pk.clear();
+      await this.reload();
+      this.render();
+      this.host.toast(`${ids.length} 曲を「${this.folder}」から外しました`);
+    } else if (a === 'delete') {
       const names = this.songs.filter((x) => pk.has(x.id)).map((x) => `・${x.title}`);
       const shown = names.slice(0, 8).join('\n') + (names.length > 8 ? `\nほか ${names.length - 8} 曲` : '');
       if (!confirm(`${ids.length} 曲を削除しますか？\n${shown}\n\n譜面と音源がこのブラウザから消えます。元に戻せません。`)) return;
@@ -1255,6 +1455,72 @@ export class Home {
       await this.reload();
       this.render();
       this.host.toast(`${ids.length} 曲を削除しました`);
+    } else if (a === 'clear') {
+      if (!confirm(`${ids.length} 曲を、入っているフォルダから全部外しますか？`)) return;
+      for (const f of this.folders) await removeFromFolder(ids, f);
+      await this.reload();
+      this.render();
+      this.host.toast(`${ids.length} 曲をフォルダから外しました`);
     }
+  }
+
+  /**
+   * フォルダの名前を入れてもらう（画面の上のほうに大きな入力欄を出す。下はキーボードで隠れるので）。
+   * やめたら null。使えない名前は入れられない
+   */
+  private askName(title: string, initial: string, ok: string): Promise<string | null> {
+    return new Promise((resolve) => {
+      this.el.querySelector('.home-ask')?.remove();
+      const box = document.createElement('div');
+      box.className = 'home-ask';
+      box.innerHTML = `<div class="ha-box" role="dialog" aria-label="${esc(title)}">
+          <h3>${esc(title)}</h3>
+          <input class="ha-in" type="text" maxlength="40" value="${esc(initial)}" placeholder="フォルダの名前" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <p class="ha-err"></p>
+          <div class="ha-btns"><button class="ha-cancel">やめる</button><button class="ha-ok">${esc(ok)}</button></div>
+        </div>`;
+      this.el.appendChild(box);
+      const input = box.querySelector<HTMLInputElement>('.ha-in')!;
+      const okBtn = box.querySelector<HTMLButtonElement>('.ha-ok')!;
+      const err = box.querySelector<HTMLElement>('.ha-err')!;
+      const check = () => {
+        const v = input.value.trim();
+        const bad = !v ? '' : v === UNCAT || v === 'すべて' || v === '未分類' ? 'その名前は使えません' : v.includes('/') ? '「/」は使えません' : '';
+        err.textContent = bad;
+        okBtn.disabled = !v || !!bad || v === initial;
+        return okBtn.disabled ? null : v;
+      };
+      const close = (v: string | null) => {
+        box.remove();
+        resolve(v);
+      };
+      input.addEventListener('input', check);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); const v = check(); if (v) close(v); }
+        else if (e.key === 'Escape') close(null);
+      });
+      okBtn.addEventListener('click', () => { const v = check(); if (v) close(v); });
+      box.querySelector('.ha-cancel')!.addEventListener('click', () => close(null));
+      box.addEventListener('pointerdown', (e) => { if (e.target === box) close(null); });
+      check();
+      input.focus();
+      input.select();
+    });
+  }
+
+  /** フォルダの名前を変える（同じ名前のフォルダがあるときは、まとめてよいか聞く） */
+  private async renameFolderAsk(from: string) {
+    const parent = folderParents(from).pop();
+    const nm = await this.askName('フォルダの名前を変える', from.split('/').pop()!, '変える');
+    if (!nm) return;
+    const to = parent ? `${parent}/${nm}` : nm;
+    if (this.folders.includes(to) && !confirm(`「${nm}」はすでにあります。2 つのフォルダをまとめますか？`)) return;
+    await renameFolder(from, to);
+    const mv = (f: string) => (inFolderTree(f, from) ? to + f.slice(from.length) : f);
+    if (this.folder) this.folder = mv(this.folder);
+    this.fbar = mv(this.fbar);
+    await this.reload();
+    this.render();
+    this.host.toast(`フォルダの名前を「${to}」にしました`);
   }
 }
