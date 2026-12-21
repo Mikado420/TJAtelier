@@ -5,7 +5,7 @@ import { CLEAR_LINE, type Game, type HitKind, type Judge, type JudgeEvent, type 
 import { starSlots, STAR_RED } from '../chart/stars';
 import { drawEndFx, END_HOLD, type EndKind } from './endfx';
 import { pixelRatio } from '../orient';
-import { OPP_SHIFT, type AtelierSkin } from './atelier';
+import type { AtelierSkin } from './atelier';
 import { TW, TH, type PlayInfo, type PlateStyle, type PlayMods } from './frame';
 import { BIG_SCALE, clearTextCache, drawCachedText, drawAny, drawBalloon, drawNoteHead, isBig, outlinedText } from './notes';
 
@@ -1183,14 +1183,11 @@ export class Renderer {
     const rowH = 174;
     const gap = 6;
     const top0 = 364;
-    // 枠: 相手 1 人は大きい 1 段＋下の段。2 人以上は 1 列に 2 人ずつ。右下は必ず順位表、残りはダミーのレーン
-    const cols = opps.length > 1 ? 2 : 1;
-    const slots = opps.length > 1 ? opps.length + 1 : 1;
-    const rows = Math.ceil(slots / cols);
-    const colW = 1280 / cols;
-    const compact = cols > 1;
-    const k = Math.min(1, (720 - top0) / ((rows + (compact ? 0 : 1)) * (rowH + gap)) * (compact ? 1 : 2), (colW - (compact ? 4 : 0)) / (compact ? 1285 - OPP_SHIFT : 1285));
-    const clipW = compact ? colW - 4 : 0;
+    // 枠: 人数によらず 1 列に 2 人ずつ・4 段（8 人のときと同じ）。右下は順位表、人のいない枠はダミーのレーン
+    const rows = Math.max(4, Math.ceil((opps.length + 1) / 2));
+    const colW = 640;
+    const k = Math.min(1, (720 - top0) / (rows * (rowH + gap)), (colW - 4) / 1285);
+    const clipW = colW - 4;
     for (let i = 0; i < opps.length; i++) {
       const o = opps[i];
       const tn = now - (o.delay ?? 0);
@@ -1237,27 +1234,17 @@ export class Renderer {
           branch: null,
         },
         { score: o.score, combo: o.combo, fx },
-        (i % cols) * colW,
-        top0 + Math.floor(i / cols) * (rowH + gap) * k,
+        (i % 2) * colW,
+        top0 + Math.floor(i / 2) * (rowH + gap) * k,
         k,
         clipW,
-        compact,
       );
     }
     // ダミーのレーンと、右下の順位表
     const dF = { game, course, now, wall, info, adv: () => 0, advY: () => 0, jpos: 0, labels: () => undefined, fx: { bursts: [], flyers: [], flashes: [], judgeFx: null, rollFx: null, rainbow: null, comboPop: -1e9, gogoStart: -1e9 }, mods: null, branch: null } as unknown as Parameters<AtelierSkin['drawDummy']>[1];
     const sy = (r: number) => top0 + r * (rowH + gap) * k;
-    let rx: number, ry: number, rw: number, rh: number;
-    if (compact) {
-      for (let i = opps.length; i < rows * 2 - 1; i++) sk.drawDummy(this.ctx, dF, (i % 2) * colW, sy(Math.floor(i / 2)), k, clipW);
-      rx = colW + 2; ry = sy(rows - 1); rw = colW - 6; rh = rowH * k;
-    } else {
-      ry = sy(1);
-      rh = 716 - ry;
-      const kd = Math.min(1, rh / 176);
-      sk.drawDummy(this.ctx, dF, 0, ry, kd, 636);
-      rx = 642; rw = 636;
-    }
+    for (let i = opps.length; i < rows * 2 - 1; i++) sk.drawDummy(this.ctx, dF, (i % 2) * colW, sy(Math.floor(i / 2)), k, clipW);
+    const rx = colW + 2, ry = sy(rows - 1), rw = colW - 6, rh = rowH * k;
     {
       const st = game.stats;
       const list = [
