@@ -134,9 +134,13 @@ export class OnlineClient {
   on: Partial<Handlers> = {};
   /** サーバーの時計 − この端末の performance.now()（ms）。Date.now() は飛ぶことがあるので使わない */
   private offset = 0;
-  /** 時計合わせの記録（往復の時間とずれ）。往復が速かったものほど正確なので、速い 3 つの真ん中を使う */
-  private clockSamples: { rtt: number; off: number }[] = [];
+  /** 時計合わせの記録（往復の時間・ずれ・測った時刻）。往復が速かったものほど正確なので、最近の速い 3 つの真ん中を使う */
+  private clockSamples: { rtt: number; off: number; at: number }[] = [];
   private syncTimer = 0;
+  /** 端末が眠った・裏へ回ったのを見張る（performance.now() が止まって、サーバーの時計とずれるので合わせ直す） */
+  private jumpTimer = 0;
+  private wallGap = 0;
+  private onVisible = () => { if (!document.hidden && this.connected) this.syncClock(); };
   /** 今のカウントダウンで時計を合わせたか */
   private cdSynced = false;
   private pingTimer = 0;
@@ -239,6 +243,8 @@ export class OnlineClient {
     this.pending = [];
     clearInterval(this.pingTimer);
     clearInterval(this.syncTimer);
+    clearInterval(this.jumpTimer);
+    document.removeEventListener('visibilitychange', this.onVisible);
     try { this.ws?.close(1000); } catch { /* 閉じ済み */ }
     this.ws = null;
   }
@@ -278,6 +284,32 @@ export class OnlineClient {
     // つながっているかの確認は文字の 'ping'（サーバーは眠ったまま 'pong' を返すので、部屋のサーバーを起こさない）。
     // 時計は入ったとき・次の曲が決まったとき・カウントダウンが始まったときに細かく合わせ直す
     this.pingTimer = window.setInterval(() => { if (this.connected) this.ws!.send('ping'); }, 10000);
+    // 眠っていたあいだ performance.now() が止まる端末がある。Date.now() との差が変わったら、古い記録を捨てて合わせ直す
+    clearInterval(this.jumpTimer);
+    this.wallGap = Date.now() - performance.now();
+    this.jumpTimer = window.setInterval(() => {
+      const gap = Date.now() - performance.now();
+      if (Math.abs(gap - this.wallGap) > 100 && this.connected) {
+        this.clockSamples = [];
+        this.syncClock();
+      }
+      this.wallGap = gap;
+    }, 2000);
+    document.removeEventListener('visibilitychange', this.onVisible);
+    document.addEventListener('visibilitychange', this.onVisible);
+  }
+
+  /**
+   * 始まる直前に時計を確かめる（最後に測ってから時間がたっていれば測り直し、少し待つ）。
+   * 部屋主が「すぐ始める」とカウントダウンが無いので、ここで合わせる
+   */
+  async resync() {
+    const last = this.clockSamples.length ? Math.max(...this.clockSamples.map((x) => x.at)) : -Infinity;
+    if (performance.now() - last < 15000) return;
+    const n = this.clockSamples.length;
+    this.syncClock();
+    const until = performance.now() + 900;
+    while (performance.now() < until && this.clockSamples.length < n + 5 && this.connected) await new Promise((r) => setTimeout(r, 50));
   }
 
   /** 時計を細かく合わせる（入ったとき・次の曲が決まったとき・カウントダウンが始まったとき） */
@@ -298,9 +330,11 @@ export class OnlineClient {
         const rtt = now - c;
         if (!Number.isFinite(rtt) || rtt < 0 || rtt > 5000) break;
         // 行きと帰りが同じ時間だとして、送ってから返事までの真ん中の時刻にサーバーの時計が m.s だった
-        this.clockSamples.push({ rtt, off: Number(m.s) - (c + rtt / 2) });
+        this.clockSamples.push({ rtt, off: Number(m.s) - (c + rtt / 2), at: now });
         if (this.clockSamples.length > 16) this.clockSamples.shift();
-        const best = [...this.clockSamples].sort((a, b) => a.rtt - b.rtt).slice(0, 3).map((x) => x.off).sort((a, b) => a - b);
+        // 2 分より前の記録は、その後に端末の時計がずれていることがあるので、最近のものがあればそちらを使う
+        const recent = this.clockSamples.filter((x) => now - x.at < 120000);
+        const best = [...(recent.length ? recent : this.clockSamples)].sort((a, b) => a.rtt - b.rtt).slice(0, 3).map((x) => x.off).sort((a, b) => a - b);
         this.offset = best[Math.floor(best.length / 2)];
         break;
       }

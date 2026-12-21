@@ -583,6 +583,10 @@ export class OnlineScreen {
     }
     if (a === 'settings') { this.modal = 'settings'; this.renderModal(); return; }
     if (a === 'standings') { this.modal = 'standings'; this.renderModal(); return; }
+    if (a === 'ok' || a === 'start') {
+      // タップしたときに音を出せる状態にしておく（iPhone はタップの中でないと音を出し直せない。始まりが遅れないように）
+      void this.host.audio.resume().catch(() => {});
+    }
     if (a === 'ok') {
       const mine = this.roster.players.find((p) => p.p === this.me);
       c.send({ t: 'ok', on: !mine?.ok });
@@ -720,7 +724,7 @@ export class OnlineScreen {
         o.score = Number(s.s) || 0;
         o.combo = Number(s.c) || 0;
         o.gauge = Number(s.g) || 0;
-        // 判定・入力は、その時刻になったら画面に出す（renderer が相手のレーンを少し遅らせて描き、時刻どおりに当てる）
+        // 判定・入力は、その時刻になったら画面に出す（相手のレーンは自分と同じ時刻で描き、届いたものから当てる）
         const q = (o.queue ??= []);
         for (const e of s.j) {
           const [i, j, tms] = e as [number, number, number?];
@@ -1022,6 +1026,9 @@ export class OnlineScreen {
     }
     if (spectate && !opps.length) { this.host.toast('観戦できる人がいません'); return; }
     this.playingNow = true;
+    // 最後に時計を測ってから時間がたっていれば、始まる前に測り直す（始まるまで 4.5 秒あるので、その中で）
+    await c.resync();
+    if (this.client !== c) return;
     clearInterval(this.cdTimer);
     this.hide();
     try {

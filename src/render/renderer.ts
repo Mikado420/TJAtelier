@@ -123,7 +123,7 @@ export interface Opponent {
   /** パネルに出す説明（無ければ「オンライン対戦」） */
   tag?: string;
   /**
-   * オンライン: 届いた判定（曲の時刻つき）。その時刻になったら（delay 遅らせて描く）印・光・数を当てる。
+   * オンライン: 届いた判定（曲の時刻つき）。その時刻になったら印・光・数を当てる。
    * t が無い（前の版の相手）ときはすぐ当てる
    */
   queue?: { i: number; j: number; t?: number }[];
@@ -133,6 +133,8 @@ export interface Opponent {
   delay?: number;
   /** 届いたときの遅れの記録（秒） */
   lags?: number[];
+  /** 判定枠を過ぎた音符を、判定が届くまで消しておく長さ（秒。届くまでの遅れに合わせる） */
+  hold?: number;
   /** 自分と違う難易度で遊んでいるとき: その難易度の譜面（音符の位置はこれで求める） */
   lane?: { game: Game; course: Course; vis: number[]; bars: number[] };
 }
@@ -1524,7 +1526,7 @@ export class Renderer {
         const long = n.type === 'roll' || n.type === 'bigRoll' || n.type === 'balloon';
         if ((m === 1 || m === 2) && !long) continue;
         // 判定枠を過ぎて、まだ判定が届いていない音符は消しておく（届くまでの遅れの間、枠を通り過ぎて見えないように）
-        if (!m && !long && opp.queue && now >= n.time && now - n.time < 0.4) continue;
+        if (!m && !long && opp.queue && now >= n.time && now - n.time < (opp.hold ?? 0.4)) continue;
         x = vis[q * 3 + 1];
         endX = vis[q * 3 + 2];
         if (x > right + 120) continue;
@@ -1597,8 +1599,9 @@ export class Renderer {
    * 左のパネル（2P・3P・4P の色）・レーン・判定の演出まで自分と同じ。2 人までは同じ大きさ、3 人のときは段ごと縮める
    */
   /**
-   * 相手のレーンを何秒遅らせて描くか。新しく届いた判定・入力の遅れ（今の時刻 − その時刻）を記録し、
-   * 遅れの大きい方（9 割が入る値）に合わせる。急に変えるとレーンが跳ねるので、少しずつ動かす
+   * 相手のレーンを何秒遅らせて描くか（今は遅らせない: 0）。
+   * 新しく届いた判定・入力の遅れ（今の時刻 − その時刻）を記録し、遅れの大きい方（9 割が入る値）から、
+   * 判定枠を過ぎた音符を判定が届くまで消しておく長さ（hold）を決める
    */
   private oppDelay(o: Opponent, now: number) {
     const lags = (o.lags ??= []);
@@ -1610,6 +1613,12 @@ export class Renderer {
     for (const q of o.queue ?? []) if (!(q as { s?: 1 }).s) { (q as { s?: 1 }).s = 1; seen(q.t); }
     // 叩いた入力は、届いた時刻から光らせる（届くまでに消えてしまわないように）
     for (const tp of o.taps ?? []) if (!(tp as { s?: 1 }).s) { (tp as { s?: 1; a?: number }).s = 1; (tp as { a?: number }).a = now; seen(tp.t); }
+    if (lags.length >= 5) {
+      const p90 = [...lags].sort((a, b) => a - b)[Math.floor(lags.length * 0.9)];
+      const want = Math.min(1.5, Math.max(0.4, p90 + 0.1));
+      // 急に変えると音符が出たり消えたりするので、少しずつ動かす
+      o.hold = o.hold === undefined ? want : o.hold + (want - o.hold) * 0.05;
+    }
     // 自分のレーンと相手のレーンの音符がずれないよう、相手のレーンも同じ時刻で描く（遅らせない）
     o.delay = 0;
     return 0;
