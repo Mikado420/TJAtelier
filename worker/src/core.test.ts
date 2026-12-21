@@ -138,12 +138,155 @@ describe('部屋（予約・音源を配る・準備OK・入り直し）', () =>
     expect(last(ca, 'upload')?.key).toBe(key);
   });
 
-  it('つながりが残っていない人は、戻したときに抜けたことにする', () => {
-    const { ca, A, room } = setup();
+  it('つながりが残っていない人は、戻したときに 20 秒は席を残し、入り直さなければ抜けたことにする', () => {
+    const { ca, A, B, room } = setup();
     const back = new RoomCore('R', () => {});
     back.restore(room.snapshot().state, () => '', new Map([[A.id, ca]]));
     expect(back.player(A.id)).toBeTruthy();
+    expect(back.player(B.id)?.conn).toBeNull();
+    vi.advanceTimersByTime(25000);
     expect(back.snapshot().state.players.length).toBe(1);
+  });
+
+  it('サーバーが入れ替わってだれもつながっていなくても、同じ端末なら元の席に戻れる', () => {
+    const { A, room } = setup();
+    const back = new RoomCore('R', () => {});
+    back.restore(room.snapshot().state, () => '', new Map());
+    expect(back.empty).toBe(false);
+    const A2 = back.join(conn(), { name: 'A', create: false, title: '', pass: '', cid: 'a' });
+    expect(typeof A2 !== 'string' && A2.id).toBe(A.id);
+  });
+
+  it('プレイ中にサーバーが入れ替わっても、同じプレイを続けて結果を出せる', () => {
+    const { ca, cb, A, B, send, room } = setup();
+    send(A, { t: 'reserve', meta: meta('曲1') });
+    const key = (last(ca, 'next')!.meta as Msg).key;
+    for (const x of [A, B]) { send(x, { t: 'have', key }); send(x, { t: 'ok', on: true }); }
+    vi.advanceTimersByTime(3100);
+    expect(last(ca, 'start')).toBeDefined();
+    send(A, { t: 'fin', r: { score: 500 } });
+    const { state, items } = room.snapshot();
+    const tja = new Map(items.map((it) => [it.qid, it.meta.tja]));
+    const back = new RoomCore('R', () => {});
+    back.restore(JSON.parse(JSON.stringify(state)), (q) => tja.get(q) ?? '', new Map());
+    const cb2 = conn();
+    const B2 = back.join(cb2, { name: 'B', create: false, title: '', pass: '', cid: 'b' });
+    if (typeof B2 === 'string') throw new Error('join');
+    back.message(B2, JSON.stringify({ t: 'fin', r: { score: 300 } }));
+    const res = last(cb2, 'results')!;
+    expect((res.list as Msg[]).map((r) => r.score)).toEqual([500, 300]);
+    void cb;
+  });
+
+  it('プレイ中に切れた人は、席を残すあいだは抜けたことにしない（入り直せば続けられる）', () => {
+    const { ca, cb, A, B, send, room } = setup();
+    send(A, { t: 'reserve', meta: meta('曲1') });
+    const key = (last(ca, 'next')!.meta as Msg).key;
+    for (const x of [A, B]) { send(x, { t: 'have', key }); send(x, { t: 'ok', on: true }); }
+    vi.advanceTimersByTime(3100);
+    room.disconnect(B, cb);
+    for (let i = 0; i < 6; i++) { vi.advanceTimersByTime(3000); send(A, { t: 'st', s: 1, c: 1, g: 1, j: [] }); }
+    expect(ca.got.some((m) => m.t === 'quit')).toBe(false);
+    const B2 = room.join(conn(), { name: 'B', create: false, title: '', pass: '', cid: 'b' });
+    if (typeof B2 === 'string') throw new Error('join');
+    expect(B2.inGame).toBe(true);
+  });
+
+  it('最後の人が抜けたら、保存してある様子も消す', () => {
+    let saved = 0;
+    const room = new RoomCore('R', () => {});
+    room.onChange = () => { saved++; };
+    const c = conn();
+    const A = room.join(c, { name: 'A', create: true, title: '', pass: '', cid: 'a' });
+    if (typeof A === 'string') throw new Error('join');
+    const before = saved;
+    room.leave(A);
+    expect(room.empty).toBe(true);
+    expect(saved).toBeGreaterThan(before);
+  });
+
+  it('音源を送っている人が入り直したら、送りかけを捨てて最初から送り直してもらう', () => {
+    const { ca, cb, A, B, send, room } = setup();
+    send(B, { t: 'reserve', meta: meta('曲1', 10, 'h1') });
+    const key = (last(cb, 'next')!.meta as Msg).key;
+    send(B, { t: 'have', key });
+    send(A, { t: 'need', key });
+    send(B, { t: 'upStart', key });
+    room.message(B, new ArrayBuffer(4));
+    room.disconnect(B, cb);
+    const cb2 = conn();
+    const B2 = room.join(cb2, { name: 'B', create: false, title: '', pass: '', cid: 'b' });
+    if (typeof B2 === 'string') throw new Error('join');
+    // A には「次の曲」がもう一度届き、頼み直すと B にもう一度「送って」が届く
+    expect(ca.got.filter((m) => m.t === 'next').length).toBe(2);
+    room.message(A, JSON.stringify({ t: 'need', key }));
+    expect(last(cb2, 'upload')?.key).toBe(key);
+    room.message(B2, JSON.stringify({ t: 'upStart', key }));
+    room.message(B2, new ArrayBuffer(10));
+    room.message(B2, JSON.stringify({ t: 'songEnd', key }));
+    expect(last(cb2, 'err')).toBeUndefined();
+    expect(last(ca, 'songEnd')?.key).toBe(key);
+  });
+
+  it('受け取っている人が入り直しても、同じかけらを二重に送らない', () => {
+    const { ca, cb, A, B, send, room } = setup();
+    send(B, { t: 'reserve', meta: meta('曲1', 10, 'h1') });
+    const key = (last(cb, 'next')!.meta as Msg).key;
+    send(B, { t: 'have', key });
+    send(A, { t: 'need', key });
+    room.message(B, new ArrayBuffer(4));
+    room.disconnect(A, ca);
+    const ca2 = conn();
+    const A2 = room.join(ca2, { name: 'A', create: false, title: '', pass: '', cid: 'a' });
+    if (typeof A2 === 'string') throw new Error('join');
+    room.message(B, new ArrayBuffer(3));
+    expect(ca2.bin.length).toBe(0);
+    room.message(A2, JSON.stringify({ t: 'need', key }));
+    room.message(A2, JSON.stringify({ t: 'need', key }));
+    room.message(B, new ArrayBuffer(3));
+    expect(ca2.bin.map((b) => b.byteLength)).toEqual([4, 3, 3]);
+  });
+
+  it('取り消した曲の送りかけのかけらは、次の曲に混ぜない', () => {
+    const { ca, cb, A, B, send, room } = setup();
+    send(B, { t: 'reserve', meta: meta('曲1', 10, 'h1') });
+    send(B, { t: 'reserve', meta: meta('曲2', 6, 'h2') });
+    const k1 = (last(cb, 'next')!.meta as Msg).key;
+    send(B, { t: 'have', key: k1 });
+    send(A, { t: 'need', key: k1 });
+    send(B, { t: 'upStart', key: k1 });
+    room.message(B, new ArrayBuffer(4));
+    send(A, { t: 'skip' });
+    const k2 = (last(cb, 'next')!.meta as Msg).key;
+    send(A, { t: 'need', key: k2 });
+    room.message(B, new ArrayBuffer(4)); // 前の曲の残り
+    send(B, { t: 'upStart', key: k2 });
+    room.message(B, new ArrayBuffer(6));
+    send(B, { t: 'songEnd', key: k2 });
+    expect(last(cb, 'err')).toBeUndefined();
+    expect(last(ca, 'songEnd')?.key).toBe(k2);
+  });
+
+  it('動画を流している途中で欲しいと言った人には、流し終えてからもう一度流す', () => {
+    const { ca, cb, A, B, send, room } = setup();
+    const cc = conn();
+    const C = room.join(cc, { name: 'C', create: false, title: '', pass: '', cid: 'c' });
+    if (typeof C === 'string') throw new Error('join');
+    send(B, { t: 'reserve', meta: meta('動画', 0, '', 20) });
+    const key = (last(cb, 'next')!.meta as Msg).key;
+    send(A, { t: 'vneed', key });
+    expect(cb.got.filter((m) => m.t === 'vupload').length).toBe(1);
+    room.message(B, new ArrayBuffer(10));
+    send(C, { t: 'vneed', key });
+    room.message(B, new ArrayBuffer(10));
+    send(B, { t: 'vend', key });
+    expect(cc.bin.length).toBe(0);
+    expect(cb.got.filter((m) => m.t === 'vupload').length).toBe(2);
+    room.message(B, new ArrayBuffer(20));
+    send(B, { t: 'vend', key });
+    expect(cc.bin.map((b) => b.byteLength)).toEqual([20]);
+    expect(last(cc, 'vend')?.key).toBe(key);
+    expect(ca.bin.map((b) => b.byteLength)).toEqual([10, 10]);
   });
 
   it('ロビーへは、部屋の様子が変わったときだけ知らせる', () => {

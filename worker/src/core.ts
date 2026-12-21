@@ -55,6 +55,8 @@ interface Player {
   chatAt?: number;
   /** プレイ中の様子が最後に届いた時刻 */
   lastSt?: number;
+  /** 音源・動画を送り始めた曲（新しい版の端末だけが知らせる。前の曲の送りかけのかけらを混ぜないように） */
+  upKey?: string;
 }
 
 export interface SongMeta {
@@ -104,7 +106,12 @@ export interface RoomState {
   chatLog: { p: string; name: string; x: string; at: number }[];
   standings: [string, { name: string; total: number; wins: number; plays: number }][];
   history: { title: string; course: string; level: number; at: number; list: (Result & { p: string })[] }[];
+  /** プレイ中（サーバーが入れ替わっても、同じプレイを続けて結果を出せるように） */
+  play?: { zero: number; in: string[]; results: [string, Result][]; round: [string, RoundRow][] };
 }
+
+/** 今のプレイに参加した人の様子（判定の記録 j は保存しない） */
+export interface RoundRow { name: string; course: string; s: number; c: number; g: number; status: '' | 'fin' | 'quit' | 'lost' }
 
 export interface RoomSettings {
   /** 曲を選べる人: 選曲担当・部屋主だけ・全員・全員（順番に）・全員（ランダム） */
@@ -161,6 +168,8 @@ export class RoomCore {
     item: QItem; key: string; uploading: boolean; done: boolean; chunks: ArrayBuffer[]; received: number; need: Set<string>;
     /** 背景の動画（ためずに流すだけ。欲しい人がいるときだけ、予約した人に送ってもらう） */
     vuploading: boolean; vreceived: number; vneed: Set<string>;
+    /** 動画を流している途中で欲しいと言った人（途中からでは受け取れないので、流し終えてからもう一度流す） */
+    vwait: Set<string>;
   } | null = null;
   /** 最後に遊んだ曲（「もう一回」用） */
   private last: QItem | null = null;
@@ -172,7 +181,7 @@ export class RoomCore {
   private results = new Map<string, Result>();
   private finishTimer: ReturnType<typeof setTimeout> | null = null;
   /** 今のプレイに参加した人の様子（途中から入った人が観戦できるように、判定をためておく） */
-  private round = new Map<string, { name: string; course: string; s: number; c: number; g: number; j: [number, number][]; status: '' | 'fin' | 'quit' | 'lost' }>();
+  private round = new Map<string, RoundRow & { j: [number, number][] }>();
   private seq = 0;
   private qseq = 0;
   /** チャット（新しい 40 件。後から入った人にも送る） */
@@ -232,11 +241,24 @@ export class RoomCore {
         chatLog: this.chatLog,
         standings: [...this.standings.entries()],
         history: this.history,
+        ...(this.phase === 'play'
+          ? {
+            play: {
+              zero: this.zero,
+              in: [...this.players.values()].filter((o) => o.inGame).map((o) => o.id),
+              results: [...this.results.entries()],
+              round: [...this.round.entries()].map(([id, { j: _j, ...r }]) => [id, r] as [string, RoundRow]),
+            },
+          }
+          : {}),
       },
     };
   }
 
-  /** 保存した中身から戻す。conns: 席の番号 → つながり（つながりが無い人は抜けたことにする） */
+  /**
+   * 保存した中身から戻す。conns: 席の番号 → つながり。
+   * つながりが無い人（サーバーが入れ替わって切れたなど）は、切れたときと同じく 20 秒は席を残して入り直しを待つ
+   */
   restore(st: RoomState, tja: (qid: string) => string, conns: Map<string, Conn>) {
     const fill = (x: QItem): QItem => ({ ...x, meta: { ...x.meta, tja: tja(x.qid) } });
     this.hostId = st.hostId;
@@ -254,16 +276,29 @@ export class RoomCore {
     this.history = st.history;
     this.phase = 'wait';
     // 音源のかけらは残っていないので、必要になったらもう一度送ってもらう
-    this.current = st.current ? { item: fill(st.current.item), key: st.current.key, uploading: false, done: st.current.item.meta.size === 0, chunks: [], received: 0, need: new Set(), vuploading: false, vreceived: 0, vneed: new Set() } : null;
+    this.current = st.current ? { item: fill(st.current.item), key: st.current.key, uploading: false, done: st.current.item.meta.size === 0, chunks: [], received: 0, need: new Set(), vuploading: false, vreceived: 0, vneed: new Set(), vwait: new Set() } : null;
+    for (const o of this.players.values()) if (o.awayTimer) clearTimeout(o.awayTimer);
     this.players.clear();
+    const inGame = new Set(st.play?.in ?? []);
     for (const o of st.players) {
-      const conn = conns.get(o.id);
-      if (!conn) continue;
-      this.players.set(o.id, { ...o, conn, inGame: false, rate: 0, rateAt: this.now() });
+      const conn = conns.get(o.id) ?? null;
+      const p: Player = { ...o, conn, inGame: !!st.play && inGame.has(o.id), rate: 0, rateAt: this.now() };
+      if (!conn) p.awayTimer = setTimeout(() => this.leave(p), AWAY_MS);
+      this.players.set(o.id, p);
     }
     if (!this.players.has(this.hostId)) this.hostId = this.players.keys().next().value ?? '';
     if (!this.players.has(this.pickerId)) this.pickerId = this.hostId;
-    if (!this.players.size) this.reset();
+    if (!this.players.size) { this.reset(); return; }
+    if (st.play && this.current) {
+      // プレイの途中: 続けられるように戻す（届いていない様子は入り直した人がまた送る）
+      this.phase = 'play';
+      this.zero = st.play.zero;
+      this.results = new Map(st.play.results);
+      this.round = new Map(st.play.round.map(([id, r]) => [id, { ...r, j: [] }]));
+      for (const o of this.players.values()) if (o.inGame) o.lastSt = this.now();
+      this.startWatchdog();
+      this.maybeFinish();
+    }
   }
 
   /** 入る。だめなら理由（文字）を返す。cid が同じ人が席にいれば、その席に戻る */
@@ -279,6 +314,10 @@ export class RoomCore {
       try { back.conn?.close(4002, 'replaced'); } catch { /* 閉じ済み */ }
       back.conn = conn;
       back.name = name;
+      back.upKey = undefined;
+      // プレイ中なら、切れていたあいだを「様子が届かない」と数えない
+      if (back.inGame) back.lastSt = this.now();
+      this.rejoinTransfer(back);
       this.welcome(back);
       return back;
     }
@@ -299,6 +338,40 @@ export class RoomCore {
     this.welcome(p);
     this.cancelCountdown();
     return p;
+  }
+
+  /**
+   * 入り直した人の、受け取り・送りの途中をやり直す。
+   * - 受け取っていた人: 入り直した端末は最初から受け取り直すので、届け先から外す（「need」でまた頼まれる）
+   * - 送っていた人（予約した人）: 送りかけは届かないので捨て、受け取っていた人に最初から頼み直してもらう
+   */
+  private rejoinTransfer(p: Player) {
+    const cur = this.current;
+    if (!cur) return;
+    cur.need.delete(p.id);
+    cur.vneed.delete(p.id);
+    cur.vwait.delete(p.id);
+    if (cur.item.by !== p.id) return;
+    const waiting = new Set<string>();
+    if (cur.uploading && !cur.done) {
+      for (const id of cur.need) waiting.add(id);
+      cur.uploading = false;
+      cur.chunks = [];
+      cur.received = 0;
+      cur.need.clear();
+    }
+    if (cur.vuploading) {
+      for (const id of [...cur.vneed, ...cur.vwait]) waiting.add(id);
+      cur.vuploading = false;
+      cur.vreceived = 0;
+      cur.vneed.clear();
+      cur.vwait.clear();
+    }
+    // 「次の曲」をもう一度知らせると、受け取り途中の端末は最初から受け取り直す
+    for (const id of waiting) {
+      const o = this.players.get(id);
+      if (o) this.sendTo(o, { t: 'next', meta: { ...cur.item.meta, key: cur.key }, by: cur.item.by });
+    }
   }
 
   private reset() {
@@ -351,7 +424,13 @@ export class RoomCore {
       this.reset();
       this.cancelCountdown();
       if (this.finishTimer) clearTimeout(this.finishTimer);
+      this.finishTimer = null;
+      if (this.watchdog) { clearInterval(this.watchdog); this.watchdog = null; }
+      this.round.clear();
+      this.results.clear();
       this.report(null);
+      // 保存してある様子も消す（残すと、次に起きたときに抜けた人の席が戻ってしまう）
+      this.onChange();
       return;
     }
     // 今の曲を予約した人が、音源を送りきる前に抜けた: その曲は飛ばす
@@ -503,9 +582,14 @@ export class RoomCore {
           this.roster();
         }
         break;
+      case 'upStart':
+        // 予約した人: ここから送るかけらは、この曲のもの
+        p.upKey = String(m.key ?? '');
+        break;
       case 'need':
         // 今の曲の音源を持っていない: 予約した人に送ってもらう（もう届いていれば、ためてある分を送る）
-        if (!cur || m.key !== cur.key) return;
+        // すでに届け先にいる人がもう一度頼んでも、同じかけらを二重には送らない
+        if (!cur || m.key !== cur.key || cur.need.has(p.id)) return;
         cur.need.add(p.id);
         for (const c of cur.chunks) this.sendRaw(p, c);
         if (cur.done) this.sendTo(p, { t: 'songEnd', key: cur.key });
@@ -525,15 +609,19 @@ export class RoomCore {
         break;
       case 'vneed':
         // 背景の動画を持っていない（欲しい）: 予約した人に送ってもらう（音源を送り終えてから）
-        if (!cur || m.key !== cur.key || !cur.item.meta.vsize) return;
-        cur.vneed.add(p.id);
+        if (!cur || m.key !== cur.key || !cur.item.meta.vsize || cur.vneed.has(p.id)) return;
+        // 流している途中なら、途中からでは受け取れないので、流し終えてからもう一度流す
+        if (cur.vuploading) cur.vwait.add(p.id);
+        else cur.vneed.add(p.id);
         this.maybeVideoUpload();
         break;
       case 'vend':
         if (!cur || p.id !== cur.item.by || !cur.vuploading || m.key !== cur.key) return;
         cur.vuploading = false;
         for (const id of cur.vneed) { const o = this.players.get(id); if (o) this.sendTo(o, { t: 'vend', key: cur.key }); }
-        cur.vneed.clear();
+        cur.vneed = cur.vwait;
+        cur.vwait = new Set();
+        this.maybeVideoUpload();
         break;
       case 'ok':
         p.ok = !!m.on;
@@ -598,6 +686,7 @@ export class RoomCore {
         p.inGame = false;
         { const x = this.round.get(p.id); if (x) x.status = 'fin'; }
         this.broadcast({ t: 'fin', p: p.id }, p);
+        this.onChange();
         this.maybeFinish();
         break;
       }
@@ -607,6 +696,7 @@ export class RoomCore {
         p.inGame = false;
         { const x = this.round.get(p.id); if (x) x.status = 'quit'; }
         this.broadcast({ t: 'quit', p: p.id }, p);
+        this.onChange();
         this.maybeFinish();
         break;
       case 'kick': {
@@ -657,7 +747,7 @@ export class RoomCore {
     } else this.queue = this.queue.filter((x) => x.qid !== item!.qid);
     this.lastBy = item.by;
     const key = `${item.qid}-${this.now().toString(36)}`;
-    this.current = { item, key, uploading: false, done: item.meta.size === 0, chunks: [], received: 0, need: new Set(), vuploading: false, vreceived: 0, vneed: new Set() };
+    this.current = { item, key, uploading: false, done: item.meta.size === 0, chunks: [], received: 0, need: new Set(), vuploading: false, vreceived: 0, vneed: new Set(), vwait: new Set() };
     for (const o of this.players.values()) { o.ready = false; o.ok = false; o.course = item.meta.course; }
     this.broadcast({ t: 'next', meta: { ...item.meta, key }, by: item.by });
     this.roster();
@@ -678,6 +768,8 @@ export class RoomCore {
   private audioChunk(p: Player, data: ArrayBuffer) {
     const cur = this.current;
     if (!cur || p.id !== cur.item.by) return;
+    // 前の曲の送りかけ（取り消し・飛ばしの直後にまだ届くもの）は捨てる。前の版の端末は upKey を知らせないので、そのまま受ける
+    if (p.upKey !== undefined && p.upKey !== cur.key) return;
     if (!(cur.uploading && !cur.done && this.phase === 'wait')) {
       // 動画（プレイ中も流してよい。終わってから使う）
       if (!cur.vuploading || cur.vreceived + data.byteLength > cur.item.meta.vsize) return;
@@ -750,7 +842,8 @@ export class RoomCore {
       const now = this.now();
       let changed = false;
       for (const o of this.players.values()) {
-        if (!o.inGame || now - (o.lastSt ?? this.zero) < 15000) continue;
+        // 通信が切れている人は、席を残す時間（20 秒）のあいだ入り直しを待つ（抜けたら leave で片付く）
+        if (!o.inGame || !o.conn || now - (o.lastSt ?? this.zero) < 15000) continue;
         o.inGame = false;
         const r = this.round.get(o.id);
         if (r && !r.status) r.status = 'lost';

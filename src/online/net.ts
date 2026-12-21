@@ -121,6 +121,9 @@ export async function newRoomId(): Promise<string> {
   return (await r.json()).id;
 }
 
+/** 通信が切れているあいだもためておいて、入り直したら送るもの */
+const KEEP = new Set(['st', 'fin', 'quit']);
+
 /** 音源を送るときの 1 かけらの大きさ */
 const CHUNK = 192 * 1024;
 
@@ -151,6 +154,8 @@ export class OnlineClient {
   /** 入り直すときに使う（部屋・名前・あいことば） */
   private joinArgs: { id: string; name: string; pass: string } | null = null;
   private retrying = false;
+  /** 通信が切れているあいだに送ろうとしたプレイの様子・終わり・やめた（入り直したら送る。捨てると結果が残らない） */
+  private pending: string[] = [];
 
   /** 部屋に入る。入れたら解決、だめなら理由のエラー */
   connect(id: string, q: { name: string; create?: boolean; title?: string; pass?: string }): Promise<void> {
@@ -203,12 +208,14 @@ export class OnlineClient {
     this.retrying = true;
     this.on.reconnect?.('trying');
     const a = this.joinArgs;
-    for (const wait of [500, 1500, 3000, 5000, 8000]) {
+    // サーバーが席を残す 20 秒より少し長く試す
+    for (const wait of [500, 1500, 3000, 5000, 5000, 5000, 5000]) {
       await new Promise((r) => setTimeout(r, wait));
       if (this.closedByMe) { this.retrying = false; return; }
       try {
         await this.connect(a.id, { name: a.name, pass: a.pass });
         this.retrying = false;
+        this.flush();
         this.on.reconnect?.('ok');
         return;
       } catch {
@@ -216,11 +223,20 @@ export class OnlineClient {
       }
     }
     this.retrying = false;
+    this.pending = [];
     this.on.closed?.('通信が切れました');
+  }
+
+  /** 切れているあいだにためた分を送る */
+  private flush() {
+    const list = this.pending;
+    this.pending = [];
+    for (const s of list) if (this.connected) this.ws!.send(s);
   }
 
   close() {
     this.closedByMe = true;
+    this.pending = [];
     clearInterval(this.pingTimer);
     clearInterval(this.syncTimer);
     try { this.ws?.close(1000); } catch { /* 閉じ済み */ }
@@ -232,7 +248,12 @@ export class OnlineClient {
   }
 
   send(m: object) {
-    if (this.connected) this.ws!.send(JSON.stringify(m));
+    const s = JSON.stringify(m);
+    if (this.connected) this.ws!.send(s);
+    else if (!this.closedByMe && KEEP.has((m as { t?: string }).t ?? '')) {
+      this.pending.push(s);
+      if (this.pending.length > 400) this.pending.splice(0, this.pending.length - 400);
+    }
   }
 
   /** サーバーの今の時刻（ms） */
@@ -254,8 +275,9 @@ export class OnlineClient {
     this.clockSamples = [];
     this.syncClock();
     clearInterval(this.pingTimer);
-    // 4 秒ごとに時計を測り直す（つながっているかの確認も兼ねる）
-    this.pingTimer = window.setInterval(() => { if (this.connected) this.send({ t: 'ping', c: performance.now() }); }, 4000);
+    // つながっているかの確認は文字の 'ping'（サーバーは眠ったまま 'pong' を返すので、部屋のサーバーを起こさない）。
+    // 時計は入ったとき・次の曲が決まったとき・カウントダウンが始まったときに細かく合わせ直す
+    this.pingTimer = window.setInterval(() => { if (this.connected) this.ws!.send('ping'); }, 10000);
   }
 
   /** 時計を細かく合わせる（入ったとき・次の曲が決まったとき・カウントダウンが始まったとき） */
@@ -367,6 +389,8 @@ export class OnlineClient {
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN) throw new Error('つながっていません');
     const seq = ++this.upSeq;
+    // ここから送るかけらがどの曲のものか知らせる（前の曲の送りかけと混ざらないように）
+    ws.send(JSON.stringify({ t: 'upStart', key }));
     for (let i = 0; i < audio.byteLength; i += CHUNK) {
       // 送りきれていない分が多いときは待つ（回線が詰まらないように）
       while (ws.bufferedAmount > 2 * 1024 * 1024) {

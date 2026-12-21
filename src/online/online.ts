@@ -47,6 +47,8 @@ const courseChip = (name: string, level?: number) => {
 };
 const PICK_LABEL: Record<RoomSettings['pick'], string> = { picker: '選曲担当', host: '部屋主だけ', all: '全員', turn: '全員（順番に）', random: '全員（ランダム）' };
 const NAME_KEY = 'malody-web:onlineName';
+/** 順位（同じ値は同じ順位。list は値の大きい順に並んでいること） */
+const ranks = (vals: number[]) => vals.map((v) => 1 + vals.filter((x) => x > v).length);
 
 /** 曲を選ぶときのフォルダ（「すべて」「未分類」はフォルダ名に使えない値） */
 const ALL = 'all';
@@ -428,9 +430,10 @@ export class OnlineScreen {
 
   private standingsHtml() {
     const R = this.roster!;
-    const rows = R.standings.map((s, i) => `<tr><td class="rk">${i + 1}</td><td class="nm">${esc(s.name)}</td><td class="sc">${s.total.toLocaleString()}</td><td>${s.wins}</td><td>${s.plays}</td></tr>`).join('');
+    const rk = ranks(R.standings.map((s) => s.total));
+    const rows = R.standings.map((s, i) => `<tr><td class="rk">${rk[i]}</td><td class="nm">${esc(s.name)}</td><td class="sc">${s.total.toLocaleString()}</td><td>${s.wins}</td><td>${s.plays}</td></tr>`).join('');
     const hist = this.history.map((h) => `<details class="ol-hist"><summary><b>${esc(h.title)}</b>${courseChip(h.course, h.level)}<small>${esc(h.list[0]?.name ?? '')}</small></summary>
-      <table>${h.list.map((r, i) => `<tr><td class="rk">${i + 1}</td><td class="nm">${esc(r.name)}</td><td>${courseChip(r.course)}</td><td class="sc">${r.score.toLocaleString()}</td></tr>`).join('')}</table></details>`).join('');
+      <table>${h.list.map((r, i, a) => `<tr><td class="rk">${ranks(a.map((x) => x.score))[i]}</td><td class="nm">${esc(r.name)}</td><td>${courseChip(r.course)}</td><td class="sc">${r.score.toLocaleString()}</td></tr>`).join('')}</table></details>`).join('');
     return `<div class="ol-modal"><div class="ol-mbox ol-res">
       <h3>この部屋の成績</h3>
       <table><thead><tr><th></th><th>名前</th><th>合計スコア</th><th>1位</th><th>曲数</th></tr></thead><tbody>${rows || '<tr><td colspan="5">まだありません</td></tr>'}</tbody></table>
@@ -443,8 +446,10 @@ export class OnlineScreen {
     const me = this.me;
     const R = this.roster;
     const again = R && R.phase === 'wait' && R.last && (this.amHost || R.last.by === me);
-    const rows = (this.results ?? [])
-      .map((r, i) => `<tr class="${r.p === me ? 'me' : ''}"><td class="rk">${i + 1}</td><td class="nm">${esc(r.name)}</td><td>${courseChip(r.course)}</td><td class="sc">${r.score.toLocaleString()}</td><td>${r.good}</td><td>${r.ok}</td><td>${r.bad}</td><td>${r.maxCombo}</td><td>${r.rolls}</td></tr>`)
+    const list = this.results ?? [];
+    const rk = ranks(list.map((r) => r.score));
+    const rows = list
+      .map((r, i) => `<tr class="${r.p === me ? 'me' : ''}"><td class="rk">${rk[i]}</td><td class="nm">${esc(r.name)}</td><td>${courseChip(r.course)}</td><td class="sc">${r.score.toLocaleString()}</td><td>${r.good}</td><td>${r.ok}</td><td>${r.bad}</td><td>${r.maxCombo}</td><td>${r.rolls}</td></tr>`)
       .join('');
     return `<div class="ol-modal"><div class="ol-mbox ol-res">
       <h3>結果</h3>
@@ -625,6 +630,10 @@ export class OnlineScreen {
     this.chatLog = [];
     this.modal = '';
     this.reconnecting = false;
+    this.vtransfer = null;
+    this.video = null;
+    this.opponents.clear();
+    this.host.play.setVideo(null);
     clearInterval(this.cdTimer);
     this.view = 'lobby';
     if (this.playingNow) {
@@ -639,10 +648,21 @@ export class OnlineScreen {
   /** 部屋に入る（作る） */
   private async enter(id: string, q: { create?: boolean; title?: string; pass?: string }) {
     if (!id) { this.host.toast('サーバーにつながりません'); return; }
-    const c = new OnlineClient();
+    let c = new OnlineClient();
     this.bind(c);
     try {
-      await c.connect(id, { name: this.name, ...q });
+      // 作るとき: 部屋の番号がたまたまほかの部屋と同じなら、番号を取り直す
+      for (let n = 0; ; n++) {
+        try {
+          await c.connect(id, { name: this.name, ...q });
+          break;
+        } catch (err) {
+          if (!q.create || n >= 3 || (err as Error).message !== '同じ部屋がすでにあります') throw err;
+          id = await newRoomId();
+          c = new OnlineClient();
+          this.bind(c);
+        }
+      }
     } catch (err) {
       this.host.toast((err as Error).message || '入れませんでした');
       this.render();
@@ -661,7 +681,7 @@ export class OnlineScreen {
     c.on = {
       roster: (r) => {
         this.roster = r;
-        if (!r.song) { this.song = null; this.transfer = null; }
+        if (!r.song) { this.song = null; this.transfer = null; this.vtransfer = null; }
         // プレイ中に抜けた人
         for (const [p, o] of this.opponents) if (!r.players.some((x) => x.p === p) && !o.status) o.status = 'lost';
         if (this.view !== 'room' || this.playingNow) return;
@@ -875,7 +895,6 @@ export class OnlineScreen {
     this.nextSong = { meta, chart, by };
     // プレイ中は、終わってから準備する（遊んでいる曲の音源を差し替えないように）
     if (this.playingNow) return;
-    if (!chart.courses.some((x) => x.name === this.myCourse)) this.myCourse = meta.course;
     this.song = null;
     this.transfer = null;
     this.vtransfer = null;

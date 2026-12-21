@@ -221,7 +221,7 @@ export class Room extends DurableObject<Env> {
     }
     core.restore(st, (qid) => (tja.get(qid) ?? []).join(''), conns);
     if (core.empty) {
-      // だれもつながっていない（サーバーが入れ替わったなど）: 部屋を片付けて一覧から消す
+      // 保存した様子にだれもいない: 部屋を片付けて一覧から消す（つながりが切れた人は restore で 20 秒席を残す）
       await this.clear();
       this.ctx.waitUntil(lobbyStub(this.env).update({ id, gone: true }).catch(() => {}));
     }
