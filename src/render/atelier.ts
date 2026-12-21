@@ -969,31 +969,7 @@ export class AtelierSkin {
       }
       c.restore();
       if (compact) {
-        // 細いパネル: 左に点数・コンボ、右に良・可・不可・連打、下に番号と名前
-        const W = OPP_PANEL_W;
-        c.fillStyle = vgrad(c, 186, 350, '#1d5968', '#0f3540');
-        c.fillRect(0, 186, W, 164);
-        const pn = F.pno ?? 1;
-        const [p1, p2] = PNO_COL[(pn - 1) % PNO_COL.length];
-        c.fillStyle = vgrad(c, 306, 350, p1, p2);
-        c.fillRect(0, 306, 44, 44);
-        text(c, `${pn}P`, 22, 329, 22, '#fff');
-        c.fillStyle = '#fff';
-        c.fillRect(44, 306, W - 44, 44);
-        text(c, F.name ?? '', 44 + (W - 44) / 2, 329, 20, '#10171b', 'center', undefined, W - 56);
-        text(c, String(Math.max(0, Math.floor(o.score))), 146, 214, 30, '#fff', 'right', ['#0b1417', 4]);
-        if (o.combo >= 10) {
-          text(c, String(o.combo), 60, 268, 40, '#f4fdff', 'center', ['#0b1417', 6], 100);
-          textBaked(c, 'コンボ', 128, 276, 15, '#fff', 'center', ['#0b1417', 4]);
-        }
-        if (F.counts) {
-          const L = ['良', '可', '不可', '連打'];
-          F.counts.forEach((v, i) => {
-            const y = 203 + i * 26;
-            text(c, L[i], 160, y, 20, COUNT_COL[i], 'left', ['#0b1417', 4]);
-            text(c, String(v), W - 10, y, 22, '#fff', 'right', ['#0b1417', 4]);
-          });
-        }
+        compactPanel(c, F, o);
         return;
       }
       const E = edge();
@@ -1012,6 +988,29 @@ export class AtelierSkin {
     }
   }
 
+  /** オンライン対戦: 人のいない枠に出すダミーのレーン（音符のないレーンと、字のないパネル。透けさせない） */
+  drawDummy(c: CanvasRenderingContext2D, F: PlayFrame, left: number, top: number, k: number, clipW: number) {
+    const jx = TJX + F.jpos * K;
+    c.save();
+    c.scale(K, K);
+    c.translate(left, top);
+    c.beginPath();
+    c.rect(0, 0, clipW, 180 * k);
+    c.clip();
+    c.scale(k, k);
+    c.translate(0, -184);
+    try {
+      c.save();
+      c.translate(-OPP_SHIFT, 0);
+      drawLane(c, { ...F, bgMode: undefined, fx: { ...F.fx, flashes: [], bursts: [] }, branch: null }, false, jx / K, -1e9);
+      c.restore();
+      c.fillStyle = vgrad(c, 186, 350, '#1d5968', '#0f3540');
+      c.fillRect(0, 186, OPP_PANEL_W, 164);
+    } finally {
+      c.restore();
+    }
+  }
+
   /**
    * オンライン対戦: 空いた枠に出す順位表（1280×720 の座標の (x, y) から w×h）。
    * 点数の高い順に、順位・番号・名前・点数・良・可・不可。4 人までは 1 列、それより多ければ 2 列
@@ -1020,36 +1019,10 @@ export class AtelierSkin {
     loadFonts();
     c.save();
     c.scale(K, K);
-    c.fillStyle = vgrad(c, y, y + h, '#1d5968', '#0f3540');
-    c.fillRect(x, y, w, h);
-    const rows = [...list].sort((a, b) => b.score - a.score);
-    const cols = rows.length > 4 ? 2 : 1;
-    const per = Math.ceil(rows.length / cols);
-    const rh = h / Math.max(per, 4);
-    const cw = w / cols;
-    const fs = Math.min(15, rh * 0.62);
-    rows.forEach((r, i) => {
-      const cx = x + Math.floor(i / per) * cw;
-      const cy = y + (i % per) * rh;
-      const my = cy + rh / 2;
-      const [p1] = PNO_COL[(r.pno - 1) % PNO_COL.length];
-      if (r.me) {
-        c.fillStyle = 'rgba(255,255,255,0.16)';
-        c.fillRect(cx + 2, cy + 1, cw - 4, rh - 2);
-      }
-      text(c, String(i + 1), cx + 10, my, fs + 1, '#fff', 'center', ['#0b1417', 3]);
-      c.fillStyle = p1;
-      c.fillRect(cx + 20, cy + rh * 0.15, 24, rh * 0.7);
-      text(c, `${r.pno}P`, cx + 32, my, fs - 3, '#fff');
-      // 右から: 不可・可・良・点数
-      const nw = 34;
-      const sx = cx + cw - 6 - nw * 3;
-      r.counts.slice(0, 3).forEach((v, j) => text(c, String(v), sx + nw * (j + 1), my, fs - 1, COUNT_COL[j], 'right', ['#0b1417', 3]));
-      text(c, String(Math.floor(r.score)), sx - 4, my, fs, '#fff', 'right', ['#0b1417', 3]);
-      text(c, r.name, cx + 48, my, fs - 1, '#fff', 'left', ['#0b1417', 3], Math.max(20, sx - 4 - 62 - (cx + 48)));
-    });
+    rankTable(c, list, x, y, w, h);
     c.restore();
   }
+
 
   draw(c: CanvasRenderingContext2D, F: PlayFrame) {
     const { course, now, wall } = F;
@@ -1367,6 +1340,88 @@ function drawPanel(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame) {
   drawCombo(sk, c, F);
 }
 /** 良・可・不可・連打の字の色 */
+/** オンライン対戦: 相手が 2 人以上のときの細いパネル（左に番号の色の帯、上に点数とコンボ、中に良・可・不可・連打、下にいつものネームプレート） */
+function compactPanel(c: CanvasRenderingContext2D, F: PlayFrame, o: OppPanel) {
+  const W = OPP_PANEL_W;
+  const pn = F.pno ?? 1;
+  const [p1, p2] = PNO_COL[(pn - 1) % PNO_COL.length];
+  const L = ['良', '可', '不可', '連打'];
+  const cnt = F.counts ?? [0, 0, 0, 0];
+  const E: [string, number] = ['#0b1417', 4];
+  c.fillStyle = vgrad(c, 186, 350, '#1d5968', '#0f3540');
+  c.fillRect(0, 186, W, 164);
+  c.fillStyle = vgrad(c, 186, 276, p1, p2);
+  c.fillRect(0, 186, 14, 90);
+  text(c, String(Math.max(0, Math.floor(o.score))), 166, 206, 32, '#fff', 'right', E);
+  if (o.combo >= 10) {
+    text(c, String(o.combo), 252, 204, 30, '#f4fdff', 'right', E);
+    textBaked(c, 'コンボ', 276, 210, 13, '#fff', 'center', E);
+  }
+  c.fillStyle = 'rgba(8,20,24,0.55)';
+  c.fillRect(14, 226, W - 14, 50);
+  cnt.forEach((n, i) => {
+    const x = 18 + i * 70 + 35;
+    text(c, L[i], x, 239, 14, COUNT_COL[i], 'center', ['#0b1417', 3]);
+    text(c, String(n), x, 262, 21, '#fff', 'center', E);
+  });
+  const sc = (W - 2) / 330;
+  drawPlate(c, F, -4, 350 - 79 * sc, sc);
+}
+/** オンライン対戦の順位表: 点数の高い順。行の後ろに点数に合わせた長さの棒（番号の色）。1 位の行は大きく */
+function rankTable(c: CanvasRenderingContext2D, list: { pno: number; name: string; score: number; counts: number[]; me: boolean }[], x: number, y: number, w: number, h: number) {
+  const rows = [...list].sort((a, b) => b.score - a.score);
+  const cols = rows.length > 4 ? 2 : 1;
+  const per = Math.ceil(rows.length / cols);
+  const TOP = 1.5;
+  const cw = w / cols;
+  const E3: [string, number] = ['#0b1417', 3];
+  const best = Math.max(1, rows[0]?.score ?? 1);
+  c.fillStyle = vgrad(c, y, y + h, '#1d5968', '#0f3540');
+  c.fillRect(x, y, w, h);
+  for (let col = 0; col < cols; col++) {
+    const cx = x + col * cw;
+    const rh = h / Math.max(per - 1 + (col === 0 ? TOP : 1), 4);
+    const nw = 34;
+    const sx = cx + cw - 6 - nw * 3;
+    let cy = y;
+    for (let r = 0; r < per; r++) {
+      const i = col * per + r;
+      const it = rows[i];
+      if (!it) break;
+      const big = i === 0;
+      const hh = big ? rh * TOP : rh;
+      const my = cy + hh / 2;
+      const fs = Math.min(big ? 21 : 15, hh * 0.62);
+      const [p1, p2] = PNO_COL[(it.pno - 1) % PNO_COL.length];
+      c.fillStyle = p1;
+      c.globalAlpha = 0.38;
+      c.fillRect(cx + 2, cy + 2, (cw - 4) * Math.max(0, it.score) / best, hh - 4);
+      c.globalAlpha = 1;
+      if (it.me) {
+        c.fillStyle = 'rgba(255,255,255,0.16)';
+        c.fillRect(cx + 2, cy + 1, cw - 4, hh - 2);
+      }
+      const tw = big ? 34 : 22;
+      if (big) {
+        c.fillStyle = vgrad(c, cy, cy + hh, '#ffe27a', '#d9a21c');
+        oct(c, cx + 3, cy + 3, tw, hh - 6, 5);
+        c.fill();
+        text(c, '1', cx + 3 + tw / 2, my, fs + 1, '#3a2600');
+      } else text(c, String(i + 1), cx + 3 + tw / 2, my, fs + 1, '#fff', 'center', E3);
+      const bx = cx + tw + 7;
+      const bw = big ? 34 : 24;
+      c.fillStyle = vgrad(c, cy, cy + hh, p1, p2);
+      c.fillRect(bx, cy + hh * 0.15, bw, hh * 0.7);
+      text(c, `${it.pno}P`, bx + bw / 2, my, fs - 3, '#fff');
+      it.counts.slice(0, 3).forEach((n, j) => text(c, String(n), sx + nw * (j + 1), my, fs - 1, COUNT_COL[j], 'right', E3));
+      const st = String(Math.floor(it.score));
+      text(c, st, sx - 4, my, fs, '#fff', 'right', E3);
+      const nx = bx + bw + 5;
+      text(c, it.name, nx, my, fs - 1, '#fff', 'left', E3, Math.max(20, sx - 12 - st.length * fs * 0.8 - nx));
+      cy += hh;
+    }
+  }
+}
 const COUNT_COL = ['#ffd23a', '#ffffff', '#9db4ff', '#ff9a4a'];
 /** オンライン対戦: 良・可・不可・連打の数（難易度の右） */
 function drawCounts(c: CanvasRenderingContext2D, [good, ok, bad, roll]: [number, number, number, number]) {
@@ -1415,13 +1470,13 @@ function panelBase(c: CanvasRenderingContext2D, F: PlayFrame, drum: HTMLCanvasEl
   if (drum) c.drawImage(drum, 207, 205, 120, 133);
 }
 /** ネームプレート（TNDE と同じ所・同じ並び。形は ui/atelierPlate.ts の HTML 版と同じ。330×81 の座標で描いて 220×54 に縮める） */
-function drawPlate(c: CanvasRenderingContext2D, F: PlayFrame) {
+function drawPlate(c: CanvasRenderingContext2D, F: PlayFrame, px = -4, py = 295.67, ps = 2 / 3) {
   const p = plateStyle(F.profile);
   const [t1, t2] = plateTitleColors(p);
   const dan = plateDan(p);
   c.save();
-  c.translate(-4, 295.67);
-  c.scale(2 / 3, 2 / 3);
+  c.translate(px, py);
+  c.scale(ps, ps);
   // 白い板
   oct(c, 5, 3, 321, 75, 11);
   c.fillStyle = '#f8fbfc';
