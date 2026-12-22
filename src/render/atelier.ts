@@ -1164,6 +1164,18 @@ function gaugeBase(c: CanvasRenderingContext2D, lit: number) {
 /** 分岐ごとのレーンの色（TNDE と同じ: 普通はそのまま、玄人は青緑、達人は赤紫） */
 const BRANCH_TINT = ['', 'rgba(43,82,103,0.9)', 'rgba(119,36,102,0.9)'];
 const BRANCH_NAME = ['NORMAL', 'EXPERT', 'MASTER'];
+/**
+ * 分岐の色の重ね方（下から順に [色, 濃さ]）。
+ * 上がるときは前の色の上に新しい色を濃くしていく。下がるときはその逆で、新しい色の上に前の色を重ねて薄くしていく
+ */
+export function branchLayers(from: number, cur: number, p: number): [string, number][] {
+  const out: [string, number][] = [];
+  const add = (b: number, a: number) => { if (BRANCH_TINT[b] && a > 0) out.push([BRANCH_TINT[b], a]); };
+  if (p >= 1 || from === cur) add(cur, 1);
+  else if (cur > from) { add(from, 1); add(cur, p); }
+  else { add(cur, 1); add(from, 1 - p); }
+  return out;
+}
 /** 分岐の名前（レーンの右端。前の名前は上へ抜けて消え、新しい名前は下から入る） */
 function branchLabel(c: CanvasRenderingContext2D, F: PlayFrame) {
   const br = F.branch;
@@ -1193,11 +1205,10 @@ function drawLane(c: CanvasRenderingContext2D, F: PlayFrame, gogo: boolean, jx: 
   c.fillRect(333, 186, (LANE_R - 333), 140);
   const br = F.branch;
   if (br) {
-    if (br.p < 1 && BRANCH_TINT[br.from]) { c.fillStyle = BRANCH_TINT[br.from]; c.globalAlpha *= 1; c.fillRect(333, 186, (LANE_R - 333), 140); }
-    if (br.p > 0 && BRANCH_TINT[br.cur]) {
+    for (const [tint, a] of branchLayers(br.from, br.cur, br.p)) {
       c.save();
-      c.globalAlpha *= br.p;
-      c.fillStyle = BRANCH_TINT[br.cur];
+      c.globalAlpha *= a;
+      c.fillStyle = tint;
       c.fillRect(333, 186, (LANE_R - 333), 140);
       c.restore();
     }
