@@ -884,12 +884,3 @@ body.at:not(.at-dark) .side #rateLabel { color: #0a0d0f; }
 body.at:not(.at-dark) .grid-step #divMid { background: #f7fafb; }
 /* ライトのエディタ: 見本とレーン以外の地（下のツールの周り）も帯のまわりと同じ白 */
 body.at:not(.at-dark) .stage { background: #f2f5f6; }
-/* ---------- 動く背景（src/ui/atelierBg.ts）: 奥・中・手前の層を違う速さで左へ流す ---------- */
-body.at :is(#home, #home .at-mode, #result, #sheet.settings, .ol, .clobby) { isolation: isolate; }
-body.at .at-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
-body.at .at-scene i { position: absolute; left: 0; top: 0; height: 100%; width: calc(var(--at-tw, 3556px) * 2); background-repeat: repeat-x; background-position: 0 0; background-size: var(--at-tw, 3556px) 100%; will-change: transform; animation: at-scroll 300s linear infinite; }
-body.at .at-scene .far { background-image: var(--at-far, none); }
-body.at .at-scene .mid { background-image: var(--at-mid, none); }
-body.at .at-scene .near { background-image: var(--at-near, none); }
-@keyframes at-scroll { to { transform: translate3d(calc(-1 * var(--at-tw, 3556px)), 0, 0); } }
-@media (prefers-reduced-motion: reduce) { body.at .at-scene i { animation: none; } }
