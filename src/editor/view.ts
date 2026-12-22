@@ -936,7 +936,7 @@ export class EditorView {
     this.draw();
   }
   /** 字 */
-  private readonly ff = `'Makinas 4 Flat', sans-serif`;
+  private readonly ff = `'Atelier ACS', 'Makinas 4 Flat', sans-serif`;
 
   private draw() {
     const { ctx, ed } = this;

@@ -335,7 +335,7 @@ function drawArrHeads(HH: number) {
     ctx.fillStyle = on ? '#ffffff' : col.solid;
     hs.forEach((v, k) => ctx.fillRect(cx - 9 + k * 2.2, cy - hm * v, 1.4, hm * v * 2));
     if (L.laneH >= 60) {
-      ctx.font = '800 11px "Makinas 4 Flat", sans-serif';
+      ctx.font = '800 11px "Atelier ACS", "Makinas 4 Flat", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = on ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.45)';
       ctx.fillText(String(i + 1), cx, cy + hm + 14);
@@ -437,7 +437,7 @@ function drawArr(playhead = -1) {
     ctx.rect(xa, y0, Math.max(0, xb - xa), ch);
     ctx.clip();
     ctx.fillStyle = on ? '#1d2023' : '#fff';
-    ctx.font = '700 11px "Makinas 4 Flat", sans-serif';
+    ctx.font = '700 11px "Atelier ACS", "Makinas 4 Flat", sans-serif';
     const nm = c.srcId ? `${arrSources[c.srcId]?.name ?? ''} ` : '';
     if (nm) ctx.fillText(nm, Math.max(xa, 0) + 6, y0 + 12);
     ctx.fillStyle = col.wave;
@@ -568,7 +568,7 @@ function drawArr(playhead = -1) {
     ctx.stroke();
     ctx.setLineDash([]);
     const label = ready ? '✂ ここで切る' : a.cutDrag > A_RULER + 10 ? 'クリップなし' : '✂';
-    ctx.font = '800 13px "Makinas 4 Flat", sans-serif';
+    ctx.font = '800 13px "Atelier ACS", "Makinas 4 Flat", sans-serif';
     const lw = ctx.measureText(label).width + 16;
     const lx = Math.max(4, Math.min(W - lw - 4, mx + 10));
     const ly = Math.min(HH - 30, Math.max(A_RULER + 6, a.cutDrag - 14));

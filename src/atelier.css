@@ -68,7 +68,7 @@ body.at .at-sq, body.at .at-card, body.at .at-btns button, body.at #home .cst, b
 body.at #result .res-card, body.at #result button, body.at #result .res-rec, body.at #result .res-tim { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 /* 英数字は ACS。Makinas はアトリエでは字の形を太らせた版になる（main.ts の useMakinas） */
 body.at #home, body.at #result { font-family: var(--at-font); }
-body.at #home, body.at #result, body.at #homeDiff, body.at #pauseMenu { --fd: var(--at-font); --ff: var(--at-font); }
+body.at { --fd: var(--at-font); --ff: var(--at-font); }
 /* 太字の指定があっても、ブラウザが字を太らせない（太さは太らせた Makinas の太さにそろえる） */
 body.at { font-synthesis: none; }
 body.at #home input { -webkit-text-stroke: 0; }
