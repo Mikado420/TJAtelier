@@ -884,3 +884,9 @@ body.at:not(.at-dark) .side #rateLabel { color: #0a0d0f; }
 body.at:not(.at-dark) .grid-step #divMid { background: #f7fafb; }
 /* ライトのエディタ: 見本とレーン以外の地（下のツールの周り）も帯のまわりと同じ白 */
 body.at:not(.at-dark) .stage { background: #f2f5f6; }
+/* ---------- 動く背景（src/ui/atelierBg.ts）: 絵と左右反転を並べた 1 枚をゆっくり左へ流す ---------- */
+body.at :is(#home, #home .at-mode, #result, #sheet.settings, .ol, .clobby) { isolation: isolate; }
+body.at .at-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
+body.at .at-scene i { position: absolute; left: 0; top: 0; height: 100%; width: calc(var(--at-tw, 2276px) * 2); background: var(--at-tile, none) 0 0 / var(--at-tw, 2276px) 100% repeat-x; will-change: transform; animation: at-scroll 116s linear infinite; }
+@keyframes at-scroll { to { transform: translate3d(calc(-1 * var(--at-tw, 2276px)), 0, 0); } }
+@media (prefers-reduced-motion: reduce) { body.at .at-scene i { animation: none; } }
