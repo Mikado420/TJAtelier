@@ -1,7 +1,7 @@
 import { paintMesh } from '../ui/mesh';
 import { beatAt, jposAt, lyricAt, scrollAheadV, scrollBaseV, type Course, type Note } from '../chart/types';
 import { jposRange, plainScroll, VisibleIndex } from './visible';
-import { CLEAR_LINE, type Game, type HitKind, type Judge, type JudgeEvent, type NoteState } from '../engine/game';
+import { clearLine, type Game, type HitKind, type Judge, type JudgeEvent, type NoteState } from '../engine/game';
 import { starSlots, STAR_RED } from '../chart/stars';
 import { drawEndFx, END_HOLD, type EndKind } from './endfx';
 import { pixelRatio } from '../orient';
@@ -1086,7 +1086,7 @@ export class Renderer {
     if (this.opponents.length) {
       this.drawLayer('own-counts', `${st.good}|${st.ok}|${st.bad}`, 150, LANE_TOP + 60, 190, 116, () => this.paintCounts(st.good, st.ok, st.bad));
     }
-    if (!bc && !pv) this.drawGauge(st.gauge, wall);
+    if (!bc && !pv) this.drawGauge(st.gauge, wall, game.clearLine);
     this.drawRollBubble(wall, bc);
     this.drawJudgeText(wall);
     if (!bc) {
@@ -1782,6 +1782,7 @@ export class Renderer {
     roundRect(ctx, gx, LANE_TOP + 14, gw, 20, 10);
     ctx.fill();
     const v = Math.max(0, Math.min(1, o.gauge / 100));
+    const CLEAR_LINE = o.lane?.game.clearLine ?? clearLine(o.course);
     if (v > 0) {
       ctx.fillStyle = o.gauge >= CLEAR_LINE ? '#ffd23f' : '#ff5a3c';
       roundRect(ctx, gx + 3, LANE_TOP + 17, Math.max(14, (gw - 6) * v), 14, 7);
@@ -2281,7 +2282,7 @@ export class Renderer {
     outlinedText(ctx, 'コンボ', x, y + 44, '#fff', '#1c2638', 6);
   }
 
-  private drawGauge(gauge: number, wall: number) {
+  private drawGauge(gauge: number, wall: number, CLEAR_LINE: number) {
     const ctx = this.ctx;
     const G = GAUGE;
     const B = GAUGE_BASE;

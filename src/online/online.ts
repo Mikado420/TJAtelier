@@ -1058,7 +1058,7 @@ export class OnlineScreen {
       let lane: Opponent['lane'];
       if (pe !== ec) {
         const pc = toPlayable(chart, pe);
-        lane = { game: new Game(pc.notes), course: pc, vis: [], bars: [] };
+        lane = { game: new Game(pc.notes, { name: pc.name, level: pc.level }), course: pc, vis: [], bars: [] };
       }
       const n = lane ? lane.course.notes.length : course.notes.length;
       const o: Opponent = { id: p.p, name: p.name, score: p.s ?? 0, combo: p.c ?? 0, gauge: p.g ?? 0, good: 0, ok: 0, bad: 0, marks: new Uint8Array(n), fx: null, status: p.status ?? '', lane, course: pe.name };

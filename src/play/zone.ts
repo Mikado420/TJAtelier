@@ -9,7 +9,7 @@ export interface ZoneSample {
 /**
  * プレイの記録から「どこを叩いたら何のつもりだったか」を集める。
  * - 判定された打撃: 叩いた色がそのまま狙った色
- * - 色違いで見逃した音符: その音符の近く（114ms 以内）の別の色の打撃は、本当は音符の色を狙っていた
+ * - 色違いで見逃した音符: その音符の近く（108ms 以内）の別の色の打撃は、本当は音符の色を狙っていた
  */
 export function zoneSamples(log: readonly LogEntry[], donWidth: number): ZoneSample[] {
   type Tap = Extract<LogEntry, { e: 'tap' }>;

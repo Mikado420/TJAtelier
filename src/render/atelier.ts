@@ -1069,7 +1069,7 @@ function drawAtelier(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame,
     if (dim > 0.001) { c.fillStyle = `rgba(0,0,0,${dim})`; c.fillRect(0, 0, 1280, 720); }
   }
   if (all) drawTitle(c, F);
-  if (all) drawGauge(c, st.gauge, F.wall);
+  if (all) drawGauge(c, st.gauge, F.wall, F.game.clearLine);
   drawLane(c, F, gogo, jx / K, sk.gogoAt);
   drawNotes(sk, c, F, jx);
   drawPanel(sk, c, F);
@@ -1110,16 +1110,21 @@ function paintTitle(c: CanvasRenderingContext2D, t: string, g: string) {
   text(c, g, 1155, 79, 14, '#fff', 'center', undefined, 170);
 }
 
-function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
+/**
+ * 魂ゲージ（50 マス）。クリアの線（％）の 1 マス手前から黄色い高いマスになる（OpenTaiko と同じ。80% なら 40 マス目から）
+ */
+function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number, line = CLEAR_LINE) {
   const E = edge();
   const lit = Math.floor(gauge / 2);
   const full = gauge >= 100;
   const glow = full ? 0.5 + 0.5 * Math.sin(wall / 120) : 0;
+  const n0 = Math.max(1, Math.min(48, Math.round(line / 2) - 1));
+  const xs = 494 + 14 * n0;
   // 枠と赤いマス（点いている数が変わったときだけ作り直す）
-  bake(c, `gauge|${Math.min(lit, 39)}|${E.key}`, 0, 0, [480, 128, 1292, 196], (g) => gaugeBase(g, lit));
-  for (let k = 0; k < 11; k++) {
-    const i = 39 + k;
-    const x = 1040.5 + 14 * k;
+  bake(c, `gauge|${n0}|${Math.min(lit, n0)}|${E.key}`, 0, 0, [480, 128, 1292, 196], (g) => gaugeBase(g, lit, n0));
+  for (let k = 0; k < 50 - n0; k++) {
+    const i = n0 + k;
+    const x = xs + 0.5 + 14 * k;
     c.beginPath();
     if (k === 0) { c.moveTo(x, 187.5); c.lineTo(x, 162.5); c.lineTo(x + 11, 151.5); c.lineTo(x + 11, 187.5); }
     else if (k === 1) { c.moveTo(x, 187.5); c.lineTo(x, 148.5); c.lineTo(x + 4, 144.5); c.lineTo(x + 11, 144.5); c.lineTo(x + 11, 187.5); }
@@ -1131,20 +1136,21 @@ function drawGauge(c: CanvasRenderingContext2D, gauge: number, wall: number) {
     c.strokeStyle = E.c;
     c.stroke();
   }
-  const clear = gauge >= CLEAR_LINE;
-  bake(c, `gaugeText|${clear ? 1 : 0}`, 0, 0, [1034, 118, 1272, 202], (g) => {
+  const clear = gauge >= line;
+  bake(c, `gaugeText|${clear ? 1 : 0}|${n0}`, 0, 0, [1034 - 14 * (39 - n0), 118, 1272, 202], (g) => {
     g.save();
     g.shadowColor = 'rgba(10,13,15,0.55)';
     g.shadowBlur = 3;
     g.shadowOffsetY = 1;
-    text(g, 'CLEAR', 1046, 157, 15, '#fff', 'left', ['#0a0d0f', 4]);
+    text(g, 'CLEAR', xs + 6, 157, 15, '#fff', 'left', ['#0a0d0f', 4]);
     g.restore();
     text(g, '魂', 1224, 165, 58, clear ? '#8fe7ff' : '#4aaac4', 'center', ['#000', 2]);
   });
 }
-function gaugeBase(c: CanvasRenderingContext2D, lit: number) {
+function gaugeBase(c: CanvasRenderingContext2D, lit: number, n0 = 39) {
+  const xs = 494 + 14 * n0;
   c.beginPath();
-  c.moveTo(485, 191); c.lineTo(485, 160); c.lineTo(1038, 160); c.lineTo(1062, 136); c.lineTo(1285, 136); c.lineTo(1285, 191);
+  c.moveTo(485, 191); c.lineTo(485, 160); c.lineTo(xs - 2, 160); c.lineTo(xs + 22, 136); c.lineTo(1285, 136); c.lineTo(1285, 191);
   c.closePath();
   c.fillStyle = '#0c1518';
   c.fill();
@@ -1152,7 +1158,7 @@ function gaugeBase(c: CanvasRenderingContext2D, lit: number) {
   c.lineWidth = 3 * E.w;
   c.strokeStyle = E.c;
   if (E.w > 0) c.stroke();
-  for (let i = 0; i < 39; i++) {
+  for (let i = 0; i < n0; i++) {
     c.fillStyle = i < lit ? '#f2442b' : '#5a1612';
     c.fillRect(494 + 14 * i, 166, 12, 22);
     c.lineWidth = 1;

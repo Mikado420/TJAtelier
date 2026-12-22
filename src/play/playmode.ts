@@ -2,7 +2,7 @@ import { plateHtml } from '../ui/atelierPlate';
 import { FrameCap } from './frameCap';
 import type { AudioEngine } from '../audio/audio';
 import type { Course } from '../chart/types';
-import { CLEAR_LINE, Game } from '../engine/game';
+import { Game } from '../engine/game';
 import { bindInput } from '../input';
 import { Renderer, type Opponent } from '../render/renderer';
 import { GlBlur } from './glblur';
@@ -251,7 +251,7 @@ export class PlayMode {
     this.lastSentKey = '';
     this.lastArgs = null;
     this.hidePause();
-    const game = new Game(course.notes);
+    const game = new Game(course.notes, { name: course.name, level: course.level });
     const index = new Map(game.states.map((st, i) => [st.note, i]));
     const CODE = { good: 0, ok: 1, bad: 2 } as const;
     game.onJudge = (e) => {
@@ -628,7 +628,7 @@ export class PlayMode {
         this.endWall = performance.now();
         const st = game.stats;
         const fc = st.bad === 0 && game.totalHitNotes > 0;
-        const kind = fc && st.ok === 0 ? 'allgood' : fc ? 'fc' : st.gauge >= CLEAR_LINE ? 'clear' : 'fail';
+        const kind = fc && st.ok === 0 ? 'allgood' : fc ? 'fc' : st.gauge >= game.clearLine ? 'clear' : 'fail';
         this.endHold = this.renderer.showEnd(kind, (this.cur?.tailEnd ?? 0) > 0);
         // アトリエ: 板が開く瞬間（0.35 秒）にジングルのいちばん大きい所（頭から 0.15 秒）が来るように鳴らす。Failed... は鳴らさない
         if (this.renderer.atelierEnd && kind !== 'fail') setTimeout(() => this.audio.playUi('at-end'), 200);
@@ -1367,7 +1367,7 @@ export class PlayMode {
     this.compare = (list ?? []).slice(0, 3).map((c, k) => ({
       o: {
         id: `cmp${k}`, name: c.name, tag: '見比べ（オート）', score: 0, combo: 0, gauge: 0, good: 0, ok: 0, bad: 0, marks: new Uint8Array(c.course.notes.length), fx: null, status: '' as const,
-        course: c.course.name, lane: { game: new Game(c.course.notes), course: c.course, vis: [], bars: [] },
+        course: c.course.name, lane: { game: new Game(c.course.notes, { name: c.course.name, level: c.course.level }), course: c.course, vis: [], bars: [] },
       },
       ev: buildAutoEvents(c.course.notes), sidx: 0, nidx: 0, pan: c.pan,
     }));
@@ -1478,7 +1478,7 @@ export class PlayMode {
       const s = g.stats;
       // 自分で叩いて最後まで遊んだときは、王冠も渡す（記録に残す）
       const fc = s.bad === 0 && g.totalHitNotes > 0;
-      const crown = !o.spectate && !this.auto ? (fc && s.ok === 0 ? 'allgood' : fc ? 'fc' : s.gauge >= CLEAR_LINE ? 'clear' : 'fail') as Crown : undefined;
+      const crown = !o.spectate && !this.auto ? (fc && s.ok === 0 ? 'allgood' : fc ? 'fc' : s.gauge >= g.clearLine ? 'clear' : 'fail') as Crown : undefined;
       o.onFinish({ score: s.score, good: s.good, ok: s.ok, bad: s.bad, maxCombo: s.maxCombo, rolls: s.rolls, crown });
       return;
     }
@@ -1486,7 +1486,7 @@ export class PlayMode {
     const total = g.totalHitNotes || 1;
     const acc = ((s.good + s.ok * 0.5) / total) * 100;
     // 叩いたタイミングのずれ（オートのときは出さない）。
-    // 判定幅の外だった打撃も含めて中央値を取るので、端末の音の遅れが 114ms より大きくても調整できる
+    // 判定幅の外だった打撃も含めて中央値を取るので、端末の音の遅れが 108ms より大きくても調整できる
     const calib = this.result.querySelector<HTMLElement>('.calib')!;
     calib.classList.add('hidden');
     this.paintTimingBar(this.auto ? [] : [...g.deltas, ...g.outside]);
@@ -1585,7 +1585,7 @@ export class PlayMode {
     const R = this.result;
     const s = g.stats;
     const info = this.cur?.info ?? { title: '', course: '', level: 0 };
-    const cleared = s.gauge >= CLEAR_LINE;
+    const cleared = s.gauge >= g.clearLine;
     const fc = s.bad === 0 && g.totalHitNotes > 0;
     const allGood = fc && s.ok === 0;
     const rank = allGood ? 'allgood' : fc ? 'fc' : cleared ? 'clear' : 'fail';
@@ -1645,8 +1645,8 @@ export class PlayMode {
     gi.style.backgroundSize = gv > 0 ? `${10000 / gv}% 100%` : '';
     gi.classList.toggle('full', gv >= 100);
     const ge = R.querySelector<HTMLElement>('.res-gauge');
-    ge?.style.setProperty('--cl', `${CLEAR_LINE}%`);
-    R.querySelector<HTMLElement>('.res-gauge em')!.style.left = `${CLEAR_LINE}%`;
+    ge?.style.setProperty('--cl', `${g.clearLine}%`);
+    R.querySelector<HTMLElement>('.res-gauge em')!.style.left = `${g.clearLine}%`;
     R.querySelector('.res-acc')!.textContent = `精度 ${acc.toFixed(2)}%`;
     R.querySelector('.res-rank')!.textContent = { allgood: '全良', fc: 'フルコンボ', clear: 'クリア', fail: '' }[rank];
     const targets: [HTMLElement, number][] = [[R.querySelector<HTMLElement>('#resScore')!, s.score]];

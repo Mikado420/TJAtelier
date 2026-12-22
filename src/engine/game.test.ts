@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '../chart/types';
 import { buildAutoEvents } from '../play/auto';
-import { BIG_WAIT, CLEAR_LINE, Game, WINDOW, scoreBase } from './game';
+import { BIG_WAIT, Game, WINDOW, clearLine, gaugeRule, scoreBase } from './game';
 
 const note = (type: Note['type'], time: number, extra: Partial<Note> = {}): Note =>
   ({ type, time, bpm: 120, scroll: 1, gogo: false, ...extra });
@@ -26,27 +26,76 @@ function play(notes: Note[], split = -Infinity) {
 }
 
 describe('点数とゲージ', () => {
-  it('初項 = (100 万 − 風船の総打数 × 100) ÷ 最大コンボ数 を 10 の位で切り上げ', () => {
+  it('初項 = (100 万 − 風船の打数 × 100 − 連打の秒数 × 16.6 × 100) ÷ 音符の数 を 10 の位で切り上げ', () => {
     expect(scoreBase(3, 0)).toBe(333340);
     // (1,000,000 − 2,000) ÷ 800 = 1247.5 → 1250
     expect(scoreBase(800, 20)).toBe(1250);
+    // (1,000,000 − 0 − 2 × 16.6 × 100) ÷ 500 = 1993.36 → 2000
+    expect(scoreBase(500, 0, 2)).toBe(2000);
   });
 
-  it('全部「良」で 最大コンボ × 初項 ＋ 風船の打数 × 100', () => {
-    const notes = [note('don', 1), note('ka', 1.5), note('balloon', 2, { endTime: 3, hits: 10 }), note('don', 4)];
+  it('全部「良」で 最大コンボ × 初項 ＋ 風船の打数 × 100。初項は連打の長さと風船を見込む', () => {
+    const notes = [note('don', 1), note('ka', 1.5), note('balloon', 2, { endTime: 3, hits: 10 }), note('roll', 3.5, { endTime: 4 }), note('don', 4.5)];
     const g = play(notes);
+    expect(g.base).toBe(scoreBase(3, 10, 0.5));
     expect(g.stats.maxCombo).toBe(3);
-    expect(g.stats.score).toBe(3 * g.base + 10 * 100);
+    expect(g.stats.score).toBe(3 * g.base + 10 * 100 + g.stats.rolls * 100);
   });
 
-  it('全部「良」なら 6 割でクリア、7.5 割で満タン', () => {
+  it('風船の打数は、決められた打数と 1 秒 16.6 打 × 長さの小さいほう', () => {
+    const g = new Game([note('don', 1), note('balloon', 2, { endTime: 2.5, hits: 30 })]);
+    expect(g.base).toBe(scoreBase(1, 8));
+  });
+
+  it('大連打も 1 打 100 点', () => {
+    const g = new Game([note('bigRoll', 1, { endTime: 2 })]);
+    g.update(1.5);
+    g.hit('don', 1.5);
+    expect(g.stats.score).toBe(100);
+  });
+
+  it('クリアの線は難易度で決まる（★11 以上は★で上がる）', () => {
+    expect([clearLine('Easy', 5), clearLine('Normal', 7), clearLine('Hard', 8), clearLine('Oni', 10), clearLine('Edit', 9)]).toEqual([60, 70, 70, 80, 80]);
+    expect([clearLine('Oni', 11), clearLine('Oni', 12), clearLine('Oni', 13), clearLine('Oni', 15)]).toEqual([88, 92, 96, 96]);
+    expect(new Game([], { name: 'Easy', level: 3 }).clearLine).toBe(60);
+  });
+
+  it('★9 以上: 全部「良」なら音符の 75% ほどで満タン、不可は良の 2 倍減る', () => {
+    expect(gaugeRule(10)).toEqual({ fullAt: 75, damage: 2 });
     const notes = Array.from({ length: 100 }, (_, i) => note('don', 1 + i * 0.25));
-    const g = new Game(notes);
-    for (let i = 0; i < 100; i++) {
-      g.hit('don', notes[i].time);
-      if (i === 59) expect(g.stats.gauge).toBeCloseTo(CLEAR_LINE, 6);
-      if (i === 74) expect(g.stats.gauge).toBe(100);
-    }
+    const g = new Game(notes, { name: 'Oni', level: 9 });
+    // 1 つ 1.3333（小数第 4 位で切り捨て）なので、75 個では 99.9975 で、76 個目で満タン
+    for (let i = 0; i < 75; i++) g.hit('don', notes[i].time);
+    expect(g.stats.gauge).toBe(99.9975);
+    g.hit('don', notes[75].time);
+    expect(g.stats.gauge).toBe(100);
+    g.update(notes[76].time + 0.2);
+    expect(g.stats.gauge).toBeCloseTo(100 - 2.6666, 4);
+  });
+
+  it('★8 以下: 70.7%（★8 は 70%）で満タン、不可は良の 0.625 倍', () => {
+    expect(gaugeRule(5)).toEqual({ fullAt: 70.7, damage: 0.625 });
+    expect(gaugeRule(8)).toEqual({ fullAt: 70, damage: 0.625 });
+    const notes = Array.from({ length: 100 }, (_, i) => note('don', 1 + i * 0.25));
+    const g = new Game(notes, { name: 'Normal', level: 6 });
+    g.hit('don', notes[0].time);
+    const unit = g.stats.gauge;
+    expect(unit).toBeCloseTo(100 / 70.7, 3);
+    g.update(notes[1].time + 0.2);
+    expect(g.stats.gauge).toBeCloseTo(unit - unit * 0.625, 3);
+  });
+
+  it('分岐: 初項は達人の道で、ゲージは叩いた音符の分岐の道の音符の数で数える', () => {
+    const notes = [
+      note('don', 1), note('don', 1.5),
+      ...[0, 1].map((i) => note('don', 3 + i * 0.5, { sec: 0, br: 0 })),
+      ...[0, 1, 2, 3, 4, 5].map((i) => note('don', 3 + i * 0.25, { sec: 0, br: 2 })),
+    ];
+    const g = new Game(notes, { name: 'Oni', level: 10, branches: [{ start: 3, end: 5, judge: 2, type: 'p', x: 101, y: 102 }] });
+    expect(g.base).toBe(scoreBase(8, 0));
+    g.hit('don', 1);
+    // 普通の道は 4 個 → 1 つ 100 ÷ (4 × 0.75)
+    expect(g.stats.gauge).toBeCloseTo(33.3333, 4);
   });
 
   it('途中から始めても、最後のコンボ・点数・ゲージは最初からと同じ', () => {
@@ -81,7 +130,7 @@ describe('判定幅の境界', () => {
     [0, 'good'],
     [0.031, 'good'], [0.032, 'good'], [0.033, 'ok'],
     [0.074, 'ok'], [0.075, 'ok'], [0.076, 'bad'],
-    [0.113, 'bad'], [0.114, 'bad'], [0.115, 'none'],
+    [0.107, 'bad'], [0.108, 'bad'], [0.109, 'none'],
   ];
   for (const [d, want] of cases) {
     for (const sign of [1, -1]) {
@@ -100,8 +149,8 @@ describe('判定幅の境界', () => {
     }
   }
 
-  it('幅は ±32 / 75 / 114ms', () => {
-    expect(WINDOW).toEqual({ good: 0.032, ok: 0.075, bad: 0.114 });
+  it('幅は ±32 / 75 / 108ms', () => {
+    expect(WINDOW).toEqual({ good: 0.032, ok: 0.075, bad: 0.108 });
   });
 });
 

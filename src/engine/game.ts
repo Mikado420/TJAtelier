@@ -10,7 +10,7 @@ const EPS = 1e-6;
 /** 大音符の両手打ちを待つ時間（秒）。TNDE の BigNotesWaitTime と同じ 50ms */
 export const BIG_WAIT = 0.05;
 
-export const WINDOW = { good: 0.032, ok: 0.075, bad: 0.114 } as const;
+export const WINDOW = { good: 0.032, ok: 0.075, bad: 0.108 } as const;
 
 /**
  * 見逃し（不可）にするまでの猶予（秒）。
@@ -49,7 +49,8 @@ export interface NoteState {
 }
 
 /** 譜面分岐（toPlayable の branches・sections・holds）。fixed があれば、いつもその分岐 */
-export type BranchInfo = Pick<Course, 'branches' | 'sections' | 'holds'> & { fixed?: number };
+/** 分岐の情報と、ゲージの決まりに使う難易度・★ */
+export type BranchInfo = Pick<Course, 'branches' | 'sections' | 'holds'> & Partial<Pick<Course, 'name' | 'level'>> & { fixed?: number };
 
 export interface JudgeEvent {
   judge: Judge;
@@ -70,20 +71,47 @@ export interface Stats {
   gauge: number;
 }
 
+/** クリアの線（難易度が分からないとき） */
 export const CLEAR_LINE = 80;
-/** 全部「良」のとき、音符の何割を叩き終えたらゲージが満タンになるか（クリアは 0.75 × 0.8 = 6 割） */
-const GAUGE_FULL_AT = 0.75;
 /** 風船（くす玉も）1 打の点数 */
 export const BALLOON_HIT_SCORE = 100;
-/** 最大スコア（全部「良」・連打なし） */
+/** 連打（大連打も）1 打の点数 */
+export const ROLL_HIT_SCORE = 100;
+/** 最大スコア（全部「良」・連打と風船を 1 秒 16.6 打で叩いたとき） */
 export const MAX_SCORE = 1_000_000;
+/** 点数の計算で見込む、連打・風船を叩く速さ（1 秒の打数）。OpenTaiko と同じ */
+const HITS_PER_SEC = 16.6;
 
 /**
- * 初項（「良」1 つの点数）。最大コンボ数 × 初項 ＋ 風船の総打数 × 100 ＝ 100 万点 になるように決め、10 の位で切り上げる
+ * クリアの線（％）。OpenTaiko と同じく難易度で決め、★11 以上は★で上げる
  */
-export function scoreBase(maxCombo: number, balloonHits: number): number {
+export function clearLine(name?: string, level = 0): number {
+  const lv = Math.min(13, level);
+  if (lv >= 11) return ({ 11: 88, 12: 92, 13: 96 } as Record<number, number>)[lv];
+  switch ((name ?? '').toLowerCase()) {
+    case 'easy': return 60;
+    case 'normal': case 'hard': return 70;
+    default: return 80;
+  }
+}
+
+/**
+ * ゲージの増え方（OpenTaiko と同じ）。全部「良」のとき音符の何割で満タンになるか（％）と、「不可」で「良」の何倍減るか
+ */
+export function gaugeRule(level = 0): { fullAt: number; damage: number } {
+  if (level <= 7) return { fullAt: 70.7, damage: 0.625 };
+  if (level === 8) return { fullAt: 70, damage: 0.625 };
+  return { fullAt: 75, damage: 2 };
+}
+
+/**
+ * 初項（「良」1 つの点数）。OpenTaiko（真打）と同じく、
+ * (100 万 − 風船の打数 × 100 − 連打の長さ × 16.6 打 × 100) ÷ 音符の数 を 10 の位で切り上げる
+ */
+export function scoreBase(maxCombo: number, balloonHits: number, rollSec = 0): number {
   if (maxCombo <= 0) return 0;
-  return Math.ceil((MAX_SCORE - balloonHits * BALLOON_HIT_SCORE) / maxCombo / 10) * 10;
+  const rest = MAX_SCORE - balloonHits * BALLOON_HIT_SCORE - HITS_PER_SEC * rollSec * ROLL_HIT_SCORE;
+  return Math.ceil(Math.round(rest * 1e6) / 1e6 / maxCombo / 10) * 10;
 }
 
 /**
@@ -147,27 +175,51 @@ export class Game {
     if (!this.br.branches?.length) for (const st of this.states) if ((st.note.br ?? 0) !== 0) { st.skip = true; st.done = true; }
     // #END の後ろの音符（飾り）: 判定しない。見逃した音符と同じく、そのまま流れていく
     for (const st of this.states) if (st.note.dummy) { st.done = true; st.missed = true; }
-    const count = (pick: (n: Note) => boolean) => {
-      const per = new Map<number, number[]>();
-      let common = 0;
-      let balloon = 0;
-      for (const n of notes) {
-        if (!pick(n) || n.dummy) continue;
-        if (n.sec === undefined) {
-          if (isHitNote(n.type)) common++;
-          else if (n.type === 'balloon') balloon += Math.max(1, n.hits ?? 5);
-          continue;
-        }
-        const a = per.get(n.sec) ?? [0, 0, 0];
-        if (isHitNote(n.type)) a[n.br ?? 0]++;
-        per.set(n.sec, a);
-      }
-      return { hits: common + [...per.values()].reduce((x, a) => x + Math.max(...a), 0), balloon };
-    };
-    const c = count((n) => n.br === undefined || !!this.br.branches?.length || n.br === 0);
-    this.hitCount = c.hits;
-    this.base = scoreBase(c.hits, c.balloon);
+    const branched = !!this.br.branches?.length;
+    // 分岐のある譜面で数える道（共通の音符＋その分岐の音符）。分岐の情報が無いときは普通譜面だけ
+    const onRoute = (n: Note, b: number) => !n.dummy && (n.br === undefined || (branched ? n.br === b : n.br === 0));
+    // 点数の初項は、達人の道で数える（OpenTaiko と同じ）
+    let notesTop = 0;
+    let balloon = 0;
+    let rollSec = 0;
+    const top = branched ? 2 : 0;
+    for (const n of notes) {
+      if (!onRoute(n, top)) continue;
+      if (isHitNote(n.type)) notesTop++;
+      else if (n.type === 'balloon') {
+        const dur = Math.max(0, (n.endTime ?? n.time) - n.time);
+        balloon += Math.min(Math.max(1, n.hits ?? 5), Math.floor(HITS_PER_SEC * dur));
+      } else rollSec += Math.max(0, (n.endTime ?? n.time) - n.time);
+    }
+    this.base = scoreBase(notesTop, balloon, rollSec);
+    // ゲージは、叩いた音符の分岐の道の音符の数で増える（OpenTaiko と同じ）
+    const rule = gaugeRule(this.br.level ?? 0);
+    this.clearLine = clearLine(this.br.name, this.br.level ?? 0);
+    // 良・可・不可で増える量（分岐ごと）。OpenTaiko と同じく、それぞれ小数第 4 位で切り捨てる
+    const cut = (v: number) => Math.trunc(v * 1e4) / 1e4;
+    this.gaugeStep = [0, 1, 2].map((b) => {
+      let c = 0;
+      for (const n of notes) if (onRoute(n, b) && isHitNote(n.type)) c++;
+      const u = 100 / Math.max(1, (c * rule.fullAt) / 100);
+      return { good: cut(u), ok: cut(u * 0.5), bad: cut(-u * rule.damage) };
+    });
+    // 判定の分母: 共通の音符＋区間ごとにいちばん多い分岐
+    const per = new Map<number, number[]>();
+    let common = 0;
+    for (const n of notes) {
+      if (n.dummy || !isHitNote(n.type) || !(n.br === undefined || branched || n.br === 0)) continue;
+      if (n.sec === undefined) { common++; continue; }
+      const a = per.get(n.sec) ?? [0, 0, 0];
+      a[n.br ?? 0]++;
+      per.set(n.sec, a);
+    }
+    this.hitCount = common + [...per.values()].reduce((x, a) => x + Math.max(...a), 0);
   }
+
+  /** 良・可・不可で増える（減る）ゲージ（分岐ごと） */
+  private readonly gaugeStep: Record<Judge, number>[];
+  /** クリアの線（％） */
+  readonly clearLine: number;
 
   /** その音符を、今の分岐で叩く・描くか */
   active(n: Note): boolean {
@@ -326,7 +378,7 @@ export class Game {
         ls.count++;
         this.rollHits++;
         this.stats.rolls++;
-        this.stats.score += n.type === 'bigRoll' ? 200 : 100;
+        this.stats.score += ROLL_HIT_SCORE;
       }
       this.onRoll(ls);
       return { type: 'roll' };
@@ -378,11 +430,10 @@ export class Game {
       // 大音符・ゴーゴータイムでも点数は同じ（初項だけ）
       st.score += judge === 'good' ? this.base : Math.floor(this.base / 2 / 10) * 10;
     }
-    // 全部「良」なら音符の 6 割でクリア、7.5 割で満タン。「可」は半分、「不可」は 2 倍減る
-    const unit = 100 / Math.max(1, this.hitCount * GAUGE_FULL_AT);
-    const dg = judge === 'good' ? unit : judge === 'ok' ? unit * 0.5 : -unit * 2;
-    st.gauge = Math.min(100, Math.max(0, st.gauge + dg));
-    if (st.gauge > 100 - 1e-6) st.gauge = 100; // 小数の誤差で満タンにならないのを防ぐ
+    // 「良」で 1 つ分、「可」は半分、「不可」は★で決めた倍だけ減る
+    const step = this.gaugeStep[s.note.br ?? this.branch] ?? this.gaugeStep[0];
+    // OpenTaiko と同じく、足すたびに小数第 5 位で丸める
+    st.gauge = Math.min(100, Math.max(0, Math.round((st.gauge + step[judge]) * 1e5) / 1e5));
     this.onJudge({ judge, note: s.note, delta, missed: !!s.missed });
   }
 }
