@@ -73,7 +73,7 @@ body.at { --fd: var(--at-font); --ff: var(--at-font); }
 body.at { font-synthesis: none; }
 body.at #home input { -webkit-text-stroke: 0; }
 /* 背景の上にじかに出る字: 白い字＋黒い縁＋黒い影（ライト・ダーク共通） */
-body.at #home .home-mh #homePath, body.at #home .home-mh #homePath *, body.at #home .home-mh #homeCount, body.at .at-crowns b{
+body.at .at-crowns b{
   color: #fff !important; -webkit-text-stroke: 3px #0a0d0f; paint-order: stroke fill;
   text-shadow: 0 2px 3px rgba(10, 13, 15, 0.55), 0 0 5px rgba(10, 13, 15, 0.55);
 }
@@ -893,3 +893,29 @@ body.at .at-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden;
 body.at .at-scene i { position: absolute; left: 0; top: 0; height: 100%; width: calc(var(--at-tw, 2276px) * 2); background: var(--at-tile, none) 0 0 / var(--at-tw, 2276px) 100% repeat-x; will-change: transform; animation: at-scroll 116s linear infinite; }
 @keyframes at-scroll { to { transform: translate3d(calc(-1 * var(--at-tw, 2276px)), 0, 0); } }
 @media (prefers-reduced-motion: reduce) { body.at .at-scene i { animation: none; } }
+
+/* ---------- 曲えらびの上の欄（L5）: 場所の札はフォルダの色・字の色（角を削った四角。上に小さく「フォルダ ›」、下に名前。
+   入りきらないときは字を小さくする）。曲の数は白い札（ダークは黒）。選択・並べ替えのボタンはアイコンの下に字 ---------- */
+body.at #home .home-mh { margin-top: 8px; height: 44px; gap: 6px; }
+body.at #home .home-mh #homePath {
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; line-height: 1.1;
+  flex: 1 1 0; min-width: 0; height: 40px; padding: 0 14px; overflow: hidden; font-size: 16px;
+  background: var(--hc, var(--ac-accent)); color: var(--ht, #fff) !important; --k: 8px;
+  clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
+}
+body.at #home .home-mh #homePath * { color: var(--ht, #fff) !important; -webkit-text-stroke: 0; text-shadow: none; }
+body.at #home .home-mh #homePath .hp-dim { font-size: 10px; opacity: 0.8; }
+body.at #home .home-mh #homePath .hp-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 場所の札は、ボタンまでの幅をいつも使う（名前の長さで大きさを変えない）。曲の数の札は「999 曲」まで入る幅 */
+body.at #home .home-mh > .sp { display: none; }
+body.at #home .home-mh #homeCount {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 78px; height: 40px; padding: 0 8px; overflow: hidden; white-space: nowrap; font-size: 15px;
+  background: var(--ac-win); color: var(--ac-ink) !important; --k: 8px;
+  clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k));
+}
+/* 上の欄の札・ボタンは、どれも高さ 40・角の削り 8 にそろえる */
+body.at #home .home-mh button { flex: none; height: 40px; min-width: 40px; --k: 8px; }
+body.at #home .home-mh :is(.at-back, [data-h="search"]) { width: 40px; padding: 0; }
+body.at #home .home-mh :is(.home-pickbtn, .home-sort) { flex-direction: column; gap: 1px; width: 48px; min-width: 48px; padding: 0 !important; }
+body.at #home .home-mh :is(.home-pickbtn, .home-sort) svg { width: 18px; height: 18px; }
+body.at #home .home-mh :is(.home-pickbtn, .home-sort) small { font-size: 10px; line-height: 1; }

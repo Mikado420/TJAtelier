@@ -239,7 +239,7 @@ export class Home {
     });
     this.bindSongMenu();
     // 画面の向き・大きさが変わると、ジャケットの下の欄の幅も変わる
-    window.addEventListener('resize', () => { if (this.diffSong) this.fitDiffStats(); });
+    window.addEventListener('resize', () => { if (this.diffSong) this.fitDiffStats(); this.fitPath(); });
     this.list.addEventListener('scroll', () => this.onListScroll(), { passive: true });
     this.bindStepScroll();
     // 指・ホイール・キーで動かしたときだけ、止まった所の曲を選ぶ（こちらで動かしたスクロールでは選ばない）
@@ -474,11 +474,21 @@ export class Home {
     pb.querySelector('small')!.textContent = pk ? '完了' : '選択';
 
     (document.getElementById('homeSort') as HTMLElement).textContent = SORT_LABEL[this.sort];
+    // 上の欄の場所の札: 開いているフォルダの色と字の色（フォルダの外・検索中は水色に白）
     const path = document.getElementById('homePath') as HTMLElement;
-    if (this.query) path.textContent = `「${this.query}」`;
-    else if (this.open) path.innerHTML = `<span class="hp-dim">フォルダ ›</span> ${esc(this.folderName(this.keyOf(this.folder)))}`;
-    else path.textContent = 'フォルダ';
-    (document.getElementById('homeCount') as HTMLElement).textContent = this.query || this.open ? `${songs.length} 曲` : `${this.folders.length + 2} フォルダ`;
+    let hc = '';
+    let ht = '';
+    if (this.query) path.innerHTML = `<span class="hp-n">「${esc(this.query)}」</span>`;
+    else if (this.open) {
+      const k = this.keyOf(this.folder);
+      hc = folderColor(k, this.colors);
+      ht = this.fonts[k] ?? (isLight(hc) ? '#1b1f23' : '#fff');
+      path.innerHTML = `<span class="hp-dim">フォルダ ›</span><span class="hp-n">${esc(this.folderName(k))}</span>`;
+    } else path.innerHTML = '<span class="hp-n">フォルダ</span>';
+    path.style.setProperty('--hc', hc || 'var(--ac-accent, #45c3e6)');
+    path.style.setProperty('--ht', ht || '#fff');
+    (document.getElementById('homeCount') as HTMLElement).textContent = this.query || this.open ? `${songs.length} 曲` : `${this.folders.length + 2} 件`;
+    this.fitPath();
     // 端の曲もまんなかまで来られるよう、上下に余白
     const pad = `${Math.max(0, this.list.clientHeight / 2 - 26)}px`;
     // 検索中は先頭から出す（上に余白を空けない）
@@ -764,6 +774,29 @@ export class Home {
     this.focus = 'folder';
     await this.reload();
     this.render(true);
+  }
+
+  /** 上の欄の場所の名前が入りきらないときは、字を小さくする（いちばん小さくて 11px）。それでも入らなければ「…」。曲の数の札も同じ */
+  private fitPath() {
+    const n = document.querySelector<HTMLElement>('#homePath .hp-n');
+    if (!n) return;
+    n.style.fontSize = '';
+    if (!n.clientWidth) return;
+    let fs = parseFloat(getComputedStyle(n).fontSize) || 16;
+    while (n.scrollWidth > n.clientWidth + 1 && fs > 11) {
+      fs -= 0.5;
+      n.style.fontSize = `${fs}px`;
+    }
+    // 曲の数の札も、入りきらないときは字を小さくする（「999 曲」までは そのままの大きさで入る）
+    const c = document.getElementById('homeCount');
+    if (!c) return;
+    c.style.fontSize = '';
+    if (!c.clientWidth) return;
+    let cs = parseFloat(getComputedStyle(c).fontSize) || 15;
+    while (c.scrollWidth > c.clientWidth + 1 && cs > 10) {
+      cs -= 0.5;
+      c.style.fontSize = `${cs}px`;
+    }
   }
 
   /** フォルダの中に新しいフォルダを作る */
