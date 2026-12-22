@@ -54,9 +54,8 @@ describe('点数とゲージ', () => {
     expect(g.stats.score).toBe(100);
   });
 
-  it('クリアの線は難易度で決まる（★11 以上は★で上がる）', () => {
-    expect([clearLine('Easy', 5), clearLine('Normal', 7), clearLine('Hard', 8), clearLine('Oni', 10), clearLine('Edit', 9)]).toEqual([60, 70, 70, 80, 80]);
-    expect([clearLine('Oni', 11), clearLine('Oni', 12), clearLine('Oni', 13), clearLine('Oni', 15)]).toEqual([88, 92, 96, 96]);
+  it('クリアの線は難易度で決まる', () => {
+    expect([clearLine('Easy'), clearLine('Normal'), clearLine('Hard'), clearLine('Oni'), clearLine('Edit')]).toEqual([60, 70, 70, 80, 80]);
     expect(new Game([], { name: 'Easy', level: 3 }).clearLine).toBe(60);
   });
 

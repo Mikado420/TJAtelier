@@ -83,11 +83,9 @@ export const MAX_SCORE = 1_000_000;
 const HITS_PER_SEC = 16.6;
 
 /**
- * クリアの線（％）。OpenTaiko と同じく難易度で決め、★11 以上は★で上げる
+ * クリアの線（％）。OpenTaiko と同じく難易度で決める
  */
-export function clearLine(name?: string, level = 0): number {
-  const lv = Math.min(13, level);
-  if (lv >= 11) return ({ 11: 88, 12: 92, 13: 96 } as Record<number, number>)[lv];
+export function clearLine(name?: string): number {
   switch ((name ?? '').toLowerCase()) {
     case 'easy': return 60;
     case 'normal': case 'hard': return 70;
@@ -194,7 +192,7 @@ export class Game {
     this.base = scoreBase(notesTop, balloon, rollSec);
     // ゲージは、叩いた音符の分岐の道の音符の数で増える（OpenTaiko と同じ）
     const rule = gaugeRule(this.br.level ?? 0);
-    this.clearLine = clearLine(this.br.name, this.br.level ?? 0);
+    this.clearLine = clearLine(this.br.name);
     // 良・可・不可で増える量（分岐ごと）。OpenTaiko と同じく、それぞれ小数第 4 位で切り捨てる
     const cut = (v: number) => Math.trunc(v * 1e4) / 1e4;
     this.gaugeStep = [0, 1, 2].map((b) => {
