@@ -474,8 +474,9 @@ body.at .at-top { --np: 0.56px; }
 
 /* ---------- 動画用の画面（play/broadcast.ts）: アトリエの背景に、黒いすりガラスの角切りの板（ライトでも黒）。波形とシークは板なしで元のまま ---------- */
 /* 背景は ::before に敷き、設定の「動画の明るさ」で暗くし、「背景をぼかす」でぼかす。GOGO のあいだは掛け算で明るくする（--at-bri・--at-blur は playmode の applyDim） */
-body.at #play:has(.bc:not(.hidden)) { background: #000; }
-body.at #play:has(.bc:not(.hidden))::before { content: ''; position: absolute; inset: -12px; background: var(--ac-base) var(--at-bg) center / cover no-repeat; filter: blur(var(--at-blur, 0px)) brightness(var(--at-bri, 1)); transition: filter 0.12s linear; pointer-events: none; }
+body.at #play:has(.bc:not(.hidden)) { background: #000; overflow: hidden; }
+body.at #play:has(.bc:not(.hidden))::before { content: ''; position: absolute; left: -12px; top: -12px; bottom: -12px; width: calc(var(--at-tw, 2276px) * 2 + 24px); background: var(--ac-base) var(--at-tile, var(--at-bg)) 0 0 / var(--at-tw, 2276px) 100% repeat-x; filter: blur(var(--at-blur, 0px)) brightness(var(--at-bri, 1)); transition: filter 0.12s linear; pointer-events: none; will-change: transform; animation: at-scroll 116s linear infinite var(--at-delay, 0s); }
+@media (prefers-reduced-motion: reduce) { body.at #play:has(.bc:not(.hidden))::before { animation: none; } }
 body.at .play .bc { font-family: var(--at-font); }
 body.at .play .bc * { font-weight: 400 !important; }
 body.at .bc-art-none, body.at .bc-art-none + .bc-shade { display: none; }
@@ -885,7 +886,9 @@ body.at:not(.at-dark) .grid-step #divMid { background: #f7fafb; }
 /* ライトのエディタ: 見本とレーン以外の地（下のツールの周り）も帯のまわりと同じ白 */
 body.at:not(.at-dark) .stage { background: #f2f5f6; }
 /* ---------- 動く背景（src/ui/atelierBg.ts）: 絵と左右反転を並べた 1 枚をゆっくり左へ流す ---------- */
-body.at :is(#home, #home .at-mode, #result, #sheet.settings, .ol, .clobby) { isolation: isolate; }
+body.at :is(#home, #home .at-mode, #result, #sheet.settings, .ol, .clobby, .cu-dim, .spl-bg) { isolation: isolate; }
+/* 幕のダーク: 流れる背景の上に暗い膜（元の .cu-dim の暗い重ねと同じ） */
+body.at.at-dark .cu-dim > .at-scene::after { content: ''; position: absolute; inset: 0; background: rgba(6, 9, 11, 0.55); }
 body.at .at-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--ac-base) var(--at-bg) center / cover no-repeat; }
 body.at .at-scene i { position: absolute; left: 0; top: 0; height: 100%; width: calc(var(--at-tw, 2276px) * 2); background: var(--at-tile, none) 0 0 / var(--at-tw, 2276px) 100% repeat-x; will-change: transform; animation: at-scroll 116s linear infinite; }
 @keyframes at-scroll { to { transform: translate3d(calc(-1 * var(--at-tw, 2276px)), 0, 0); } }

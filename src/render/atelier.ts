@@ -1,5 +1,5 @@
 // アトリエ スキンのプレイ画面。位置と大きさは TNDE と同じ（1280×720 の座標で描いて 1.5 倍）、絵はすべて図形で描く
-import { atelierBgName } from '../ui/atelierBg';
+import { atelierBgName, bgPhase } from '../ui/atelierBg';
 import { DAN_FRAME, plateDan, plateStyle, plateTitleColors } from '../ui/atelierPlate';
 import { CLEAR_LINE, type Game } from '../engine/game';
 import { END_FADE, END_FADE_AT, END_KINDS, LANE_X, T_MEASURE, TH, TJX, TW, type OppPanel, type PlayFrame, type PlayMods, type SkinNeed } from './frame';
@@ -161,6 +161,28 @@ function raster(c: CanvasRenderingContext2D, name: string, w: number, h: number)
     cv.width = W;
     cv.height = H;
     cv.getContext('2d')?.drawImage(im, 0, 0, W, H);
+    rasters.set(key, cv);
+  }
+  return cv;
+}
+/** 絵と、その左右反転を横に並べた 1 枚（幅は w の 2 倍）。動く背景に使う */
+function rasterTile(c: CanvasRenderingContext2D, name: string, w: number, h: number) {
+  const im = pic(name);
+  if (!im) return null;
+  const m = c.getTransform();
+  const q = Math.max(0.25, Math.min(4, Math.hypot(m.a, m.b)));
+  const W = Math.ceil(w * q), H = Math.ceil(h * q);
+  const key = `tile:${name}|${W}x${H}`;
+  let cv = rasters.get(key);
+  if (!cv) {
+    for (const [k, o] of rasters) if (k.startsWith(`tile:${name}|`)) { o.width = o.height = 0; rasters.delete(k); }
+    cv = document.createElement('canvas');
+    cv.width = W * 2;
+    cv.height = H;
+    const g = cv.getContext('2d');
+    g?.drawImage(im, 0, 0, W, H);
+    g?.setTransform(-1, 0, 0, 1, W * 2, 0);
+    g?.drawImage(im, 0, 0, W, H);
     rasters.set(key, cv);
   }
   return cv;
@@ -1061,9 +1083,13 @@ function drawAtelier(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame,
   c.save();
   c.scale(K, K);
   if (all && !F.bgMode) {
-    const bg = raster(c, atelierBgName(), 1280, 720);
-    if (bg) c.drawImage(bg, 0, 0, 1280, 720);
-    else { c.fillStyle = '#050b0c'; c.fillRect(0, 0, 1280, 720); }
+    // ほかの画面と同じく、絵と左右反転を並べた 1 枚をゆっくり左へ流す（同じ時計）
+    const bg = rasterTile(c, atelierBgName(), 1280, 720);
+    if (bg) {
+      const x = bgPhase() * 2560;
+      c.drawImage(bg, -x, 0, 2560, 720);
+      if (x > 1280) c.drawImage(bg, 2560 - x, 0, 2560, 720);
+    } else { c.fillStyle = '#050b0c'; c.fillRect(0, 0, 1280, 720); }
     // 設定の「動画の明るさ」で暗くする
     const dim = 1 - Math.max(0, Math.min(1, F.bgBright ?? 1));
     if (dim > 0.001) { c.fillStyle = `rgba(0,0,0,${dim})`; c.fillRect(0, 0, 1280, 720); }

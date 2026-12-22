@@ -1,4 +1,5 @@
 import { plateHtml } from '../ui/atelierPlate';
+import { syncBgDelay } from '../ui/atelierBg';
 import { FrameCap } from './frameCap';
 import type { AudioEngine } from '../audio/audio';
 import type { Course } from '../chart/types';
@@ -805,6 +806,9 @@ export class PlayMode {
   private showBroadcast(course: Course, info: PlayInfo) {
     if (!this.renderer.broadcast) { this.bc.hide(); return; }
     const backdrop = !!this.videoMode || !!this.bgImgUrl;
+    // アトリエの背景（::before）も、ほかの画面と同じ位置から流す
+    const pl = document.getElementById('play');
+    if (pl) syncBgDelay(pl);
     this.bc.show(course, info, this.audio.buffer, this.audio.musicDuration, backdrop);
     this.bc.place(this.renderer.frame);
   }

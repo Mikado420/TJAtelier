@@ -1,6 +1,7 @@
 // アトリエの背景（skins/atelier/bg-light.webp・bg-dark.webp）。
 // - 止まった絵（--at-bg）: 画面を覆う大きさの絵に 1 度だけして使う（ライト・ダークで絵を切り替える）
-// - 動く背景（.at-scene）: 曲えらび・リザルト・設定・対戦・合作の画面の後ろに置き、ゆっくり左へ流す。
+// - 動く背景（.at-scene）: 曲えらび・リザルト・設定・対戦・合作・幕・起動のロゴの画面の後ろに置き、ゆっくり左へ流す。
+//   プレイ画面（キャンバス）も bgPhase() で同じ位置に流す。
 //   絵とその左右反転を並べた 1 枚（--at-tile）を横に繰り返すので、つなぎ目が出ない
 
 const W0 = 1280, H0 = 720;
@@ -111,9 +112,17 @@ export function applyAtelierBg(on: boolean) {
 }
 
 // ---------- 動く背景を置く画面 ----------
-const HOSTS = '#home, #home .at-mode, #result, #sheet.settings, .ol, .clobby';
+const HOSTS = '#home, #home .at-mode, #result, #sheet.settings, .ol, .clobby, .cu-dim, .spl-bg';
 /** 1 周（絵 2 枚分）の秒数。1280×720 の単位で 1 秒に約 22 動く（画面 1 枚分に約 58 秒） */
-const PERIOD = 116;
+export const PERIOD = 116;
+/** 今、背景がどれだけ流れたか（0〜1 で 1 周。どの画面も同じ時計） */
+export function bgPhase(now = performance.now()) {
+  return ((now / 1000) % PERIOD) / PERIOD;
+}
+/** 動画用の画面の背景（::before）を同じ位置から流すための遅れ（秒） */
+export function syncBgDelay(el: HTMLElement) {
+  el.style.setProperty('--at-delay', `${-(performance.now() / 1000 % PERIOD).toFixed(2)}s`);
+}
 
 function mountScene(host: HTMLElement) {
   if (host.querySelector(':scope > .at-scene')) return;
