@@ -1176,7 +1176,15 @@ export function branchLayers(from: number, cur: number, p: number): [string, num
   else { add(cur, 1); add(from, 1 - p); }
   return out;
 }
-/** 分岐の名前（レーンの右端。前の名前は上へ抜けて消え、新しい名前は下から入る） */
+/** 戻ってから加速する動き（0〜1） */
+function easeInBack(t: number) {
+  const c1 = 1.70158;
+  return (c1 + 1) * t * t * t - c1 * t * t;
+}
+/**
+ * 分岐の名前（レーンの右端）。上がるときは前の名前が上へ抜けて新しい名前が下から入り、下がるときはその逆
+ * （OpenTaiko の TYPE-B に合わせる。動きは切り替えの 8 割の時間で終える）
+ */
 function branchLabel(c: CanvasRenderingContext2D, F: PlayFrame) {
   const br = F.branch;
   if (!br) return;
@@ -1187,10 +1195,12 @@ function branchLabel(c: CanvasRenderingContext2D, F: PlayFrame) {
     text(c, BRANCH_NAME[b] ?? BRANCH_NAME[0], 1250, 254 + dy, 46, '#fff', 'right');
     c.restore();
   };
-  if (br.p >= 1) one(br.cur, 0, 1);
+  if (br.p >= 1 || br.from === br.cur) one(br.cur, 0, 1);
   else {
-    one(br.from, -20 * br.p, 1 - br.p);
-    one(br.cur, 20 * (1 - br.p), br.p);
+    const dir = br.cur > br.from ? -1 : 1;
+    const e = easeInBack(Math.min(1, br.p / 0.8));
+    one(br.from, dir * 20 * e, 1 - br.p);
+    one(br.cur, dir * 20 * (e - 1), br.p);
   }
 }
 function drawLane(c: CanvasRenderingContext2D, F: PlayFrame, gogo: boolean, jx: number, gogoAt: number) {

@@ -1108,13 +1108,13 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  /** スキンのレーンの分岐の色（分岐の区間の始まりの小節線が判定枠に来たら、0.3 秒で切り替える） */
+  /** スキンのレーンの分岐の色（分岐の区間の始まりの小節線が判定枠に来たら、0.2 秒で切り替える。OpenTaiko の TYPE-B に合わせる） */
   private skinBranch(game: Game, now: number) {
     if (!this.hasBranch) return null;
     let fx = this.branchFx;
     if (fx && (now - fx.at > 1 || game.branch !== fx.to)) fx = this.branchFx = null;
     if (!fx) return { cur: game.branch, from: game.branch, p: 1 };
-    const p = Math.max(0, Math.min(1, (now - fx.at) / 0.3));
+    const p = Math.max(0, Math.min(1, (now - fx.at) / 0.2));
     return { cur: fx.to, from: fx.from, p };
   }
 
