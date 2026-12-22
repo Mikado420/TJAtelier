@@ -124,6 +124,24 @@ export async function newRoomId(): Promise<string> {
 /** 通信が切れているあいだもためておいて、入り直したら送るもの */
 const KEEP = new Set(['st', 'fin', 'quit']);
 
+/**
+ * 切れているあいだの送りものをためる。続いた様子（st）は 1 つにまとめる:
+ * 点数などは新しいもの、判定は足していく（サーバーが 1 回に受ける 300 件まで）、叩いた入力は古いので捨てる
+ */
+export function keepWhileAway(list: Record<string, unknown>[], m: Record<string, unknown>) {
+  const last = list[list.length - 1];
+  if (m.t === 'st') {
+    const j = (m.j as unknown[] | undefined) ?? [];
+    const lj = last?.t === 'st' ? (last.j as unknown[]) : null;
+    if (lj && lj.length + j.length <= 300) {
+      list[list.length - 1] = { ...m, j: [...lj, ...j], h: [] };
+      return;
+    }
+    list.push({ ...m, h: [] });
+  } else list.push(m);
+  if (list.length > 200) list.splice(0, list.length - 200);
+}
+
 /** 音源を送るときの 1 かけらの大きさ */
 const CHUNK = 192 * 1024;
 
@@ -158,8 +176,12 @@ export class OnlineClient {
   /** 入り直すときに使う（部屋・名前・あいことば） */
   private joinArgs: { id: string; name: string; pass: string } | null = null;
   private retrying = false;
-  /** 通信が切れているあいだに送ろうとしたプレイの様子・終わり・やめた（入り直したら送る。捨てると結果が残らない） */
-  private pending: string[] = [];
+  /**
+   * 通信が切れているあいだに送ろうとしたプレイの様子・終わり・やめた（入り直したら送る。捨てると結果が残らない）。
+   * 様子は 1 秒に 66 回まで送るので、ためるときは続いた分を 1 つにまとめる（そのまま送るとサーバーの 1 秒 240 回の制限で
+   * 後ろの「終わり」が捨てられる）
+   */
+  private pending: Record<string, unknown>[] = [];
 
   /** 部屋に入る。入れたら解決、だめなら理由のエラー */
   connect(id: string, q: { name: string; create?: boolean; title?: string; pass?: string }): Promise<void> {
@@ -235,7 +257,7 @@ export class OnlineClient {
   private flush() {
     const list = this.pending;
     this.pending = [];
-    for (const s of list) if (this.connected) this.ws!.send(s);
+    for (const m of list) if (this.connected) this.ws!.send(JSON.stringify(m));
   }
 
   close() {
@@ -254,12 +276,8 @@ export class OnlineClient {
   }
 
   send(m: object) {
-    const s = JSON.stringify(m);
-    if (this.connected) this.ws!.send(s);
-    else if (!this.closedByMe && KEEP.has((m as { t?: string }).t ?? '')) {
-      this.pending.push(s);
-      if (this.pending.length > 400) this.pending.splice(0, this.pending.length - 400);
-    }
+    if (this.connected) this.ws!.send(JSON.stringify(m));
+    else if (!this.closedByMe && KEEP.has((m as { t?: string }).t ?? '')) keepWhileAway(this.pending, m as Record<string, unknown>);
   }
 
   /** サーバーの今の時刻（ms） */
