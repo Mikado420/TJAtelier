@@ -972,18 +972,11 @@ export class AtelierSkin {
     c.translate(0, -184);
     try {
       c.save();
+      // レーンが光る・判定枠が光る（drawLane）、火花、良・可・不可の字。音符が飛んでいくのと太鼓は出さない
       drawLane(c, F, gogo, jx / K, -1e9);
       drawNotes(this, c, F, jx);
-      // 判定の光（良は黄、可は白）
-      if (o.fx && o.fx.j !== 3) {
-        const i = Math.floor((F.wall - o.fx.t) / 20);
-        if (i >= 0 && i < 15) {
-          c.save();
-          c.translate(jx / K, NOTE_Y);
-          paintHitGlow(c, i, o.fx.big ? 55 : 37, o.fx.j === 1, o.fx.big);
-          c.restore();
-        }
-      }
+      drawHits(c, F, jx / K);
+      oppJudge(c, F, jx / K);
       c.restore();
       compactPanel(c, F, o);
     } finally {
@@ -1403,6 +1396,15 @@ function drawPanel(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame) {
   drawCombo(sk, c, F);
 }
 /** 良・可・不可・連打の字の色 */
+/** 相手のレーン: 良・可・不可の字（自分のレーンと同じ大きさを段と同じ割合で縮めて、判定枠とレーンの上の端のあいだに） */
+function oppJudge(c: CanvasRenderingContext2D, F: PlayFrame, jx: number) {
+  const j = F.fx.judgeFx;
+  if (!j) return;
+  const ms = F.wall - j.t;
+  if (ms < 0 || ms >= 300) return;
+  const y = 210;
+  bake(c, `jd|${j.judge}`, jx, y + 6 * Math.min(1, ms / 83), [-72, -42, 72, 42], (g) => paintJudge(g, j.judge), 4);
+}
 /** オンライン対戦のパネル: 点数とコンボの黒い枠（「コンボ」は枠の左上に小さく） */
 function scoreBoxes(c: CanvasRenderingContext2D, ink = '#93cde2', box = '#060b0c') {
   const W = OPP_PANEL_W;

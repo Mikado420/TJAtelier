@@ -6,7 +6,7 @@ import { starSlots, STAR_RED } from '../chart/stars';
 import { drawEndFx, END_HOLD, type EndKind } from './endfx';
 import { pixelRatio } from '../orient';
 import type { AtelierSkin } from './atelier';
-import { TW, TH, type PlayInfo, type PlateStyle, type PlayMods } from './frame';
+import { TW, TH, type PlayFx, type PlayInfo, type PlateStyle, type PlayMods } from './frame';
 import { BIG_SCALE, clearTextCache, drawCachedText, drawAny, drawBalloon, drawNoteHead, isBig, outlinedText } from './notes';
 
 /**
@@ -117,6 +117,8 @@ export interface Opponent {
   bad: number;
   /** 最後に判定したとき */
   fx: { j: number; t: number; i: number } | null;
+  /** アトリエの相手のレーンの演出（レーン・判定枠・火花・良可不可の字・太鼓）。t は画面の時刻 */
+  pfx?: { bursts: PlayFx['bursts']; flashes: PlayFx['flashes']; judgeFx: PlayFx['judgeFx'] };
   status: '' | 'fin' | 'quit' | 'lost';
   /** 遊んでいる難易度（パネルに出す。Easy / Normal / Hard / Oni / Edit） */
   course?: string;
@@ -1173,6 +1175,7 @@ export class Renderer {
   }
 
   /** オンライン対戦の相手の段に描く、判定を反映した音符の状態（相手ごと） */
+  private oppGame: Game | null = null;
   private skinOpps = new WeakMap<Opponent, { src: Game; game: Game; states: Game['states'] }>();
   /**
    * オンライン対戦: 相手の段をアトリエの形（自分の段を縮めたもの）で、自分の段の下に並べる。
@@ -1181,7 +1184,19 @@ export class Renderer {
   private drawSkinOpps(game: Game, course: Course, now: number, wall: number, info: PlayInfo) {
     const sk = this.skin!;
     const opps = this.opponents;
-    for (const o of opps) this.applyOpp(o, now - this.oppDelay(o, now), wall);
+    this.oppGame = game;
+    for (const o of opps) {
+      const tn = now - this.oppDelay(o, now);
+      this.applyOpp(o, tn, wall);
+      // 叩いた入力: その時刻になったら、レーンと太鼓を光らせる
+      const P = (o.pfx ??= { bursts: [], flashes: [], judgeFx: null });
+      for (const tp of (o.taps ?? []) as { t: number; k: number; f?: 1 }[]) {
+        if (tp.f || tp.t > tn) continue;
+        tp.f = 1;
+        P.flashes.push({ t: wall, kind: tp.k < 2 ? 'don' : 'ka', side: tp.k & 1 ? 'R' : 'L' });
+        if (P.flashes.length > 8) P.flashes.shift();
+      }
+    }
     const rowH = 174;
     const gap = 6;
     const top0 = 364;
@@ -1227,7 +1242,7 @@ export class Renderer {
           advY: (t, b, n) => (n.scrollY ? scrollBaseV(sm, t, n.bpm, b, tn, bn) * n.scrollY * this.speed : 0),
           jpos: jposAt(L.course.jpos, tn),
           labels: (n) => labels[n.sec === undefined ? L.game.branch : (n.br ?? 0)]?.get(n) ?? labels[0].get(n),
-          fx: { bursts: [], flyers: [], flashes: [], judgeFx: null, rollFx: null, rainbow: null, comboPop: -1e9, gogoStart: -1e9 },
+          fx: { bursts: o.pfx?.bursts ?? [], flyers: [], flashes: o.pfx?.flashes ?? [], judgeFx: o.pfx?.judgeFx ?? null, rollFx: null, rainbow: null, comboPop: -1e9, gogoStart: -1e9 },
           name: o.name,
           title,
           pno: this.spectate ? i + 1 : i + 2,
@@ -1644,6 +1659,20 @@ export class Renderer {
       o.marks[e.i] = e.j + 1;
       // 光・文字は、その判定の時刻から数える（まとめて届いても順に出る）
       o.fx = { j: e.j + 1, t: wall, i: e.i };
+      if (this.skinOn) {
+        const P = (o.pfx ??= { bursts: [], flashes: [], judgeFx: null });
+        const judge = (['good', 'ok', 'bad'] as const)[e.j];
+        const L = o.lane?.game ?? this.oppGame;
+        const big = isBig(L?.states[e.i]?.note.type ?? 'don');
+        if (e.j < 2) {
+          P.bursts.push({ t: wall, judge, big });
+          if (P.bursts.length > 6) P.bursts.shift();
+          P.judgeFx = { judge, t: wall };
+        } else if (e.t !== undefined && (o.taps ?? []).some((tp) => Math.abs(tp.t - e.t!) < 0.03)) {
+          // 不可は、叩いて不可だったときだけ字を出す（見逃しは出さない。自分のレーンと同じ）
+          P.judgeFx = { judge, t: wall };
+        }
+      }
     }
     q.length = keep;
   }
