@@ -118,7 +118,9 @@ body.at #home .home-nav { background: transparent; border-right: 0; padding: cal
 body.at #home .home-folders { padding: 0; }
 body.at #home .cst { --k: 10px; background: none; box-shadow: none; padding: 10px 12px; }
 body.at #home .cst * { color: var(--ac-ink); }
-body.at #home .at-plate { padding: 0; --np: 0.6px; }
+body.at #home .at-plate { padding: 0; --np: 0.6px; margin-right: 10px; container-type: inline-size; }
+/* ネームプレート（と予約の部屋の帯）は、左の列の幅に収める（フォルダの板にかからないように） */
+body.at #home .at-plate :is(.atnp, .at-room) { --np: min(0.6px, calc(100cqw / 330)); }
 body.at #home .home-mid { background: transparent; }
 body.at #home .home-mh { background: transparent; border-bottom: 0; padding-right: calc(12px + var(--safe-r)); }
 body.at #home .home-mh, body.at #home .home-mh b, body.at #home .home-mh span, body.at #home .home-mh small { color: var(--ac-ink); opacity: 1; }
@@ -681,8 +683,93 @@ body.at .ol.in-room { --k: initial; background: var(--ac-base) var(--at-bg) cent
 body.at .ol.in-room .ol-head { height: 54px; background: none; border: 0; }
 body.at .ol.in-room .ol-title { font-family: var(--at-font); font-size: 18px; color: var(--ac-ink); -webkit-text-stroke: 0; }
 body.at .ol.in-room .ol-sub .olr-b { height: 30px; font-size: 12px; }
-/* 部屋の中の「曲をえらぶ」「送信」などの決定は水色（消す・退出させるは赤のまま） */
-body.at .ol :is(.olr-side, .olr-say, .olr-exit) .olr-b.red { background: var(--ac-accent); }
+/* 部屋の中の「送信」などの決定は水色（消す・退出させるは赤のまま） */
+body.at .ol :is(.olr-side, .olr-say) .olr-b.red { background: var(--ac-accent); }
+
+/* ---------- オンライン対戦の部屋: 板は不透明（ライトは白に近い灰、ダークは黒）。左にプレイヤーの一覧（線で区切る）とチャット、右に曲の札・予約・準備OK ---------- */
+body.at .ol.in-room :is(.olr-box, .ol-mbox) { background: var(--ac-win); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.at .ol.in-room .ol-sub { gap: 6px; }
+body.at .ol .olr-id { display: flex; }
+body.at .ol .olr-id .olr-b:first-child { --k: 8px; clip-path: polygon(var(--k) 0, 100% 0, 100% 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); display: flex; align-items: center; gap: 8px; }
+body.at .ol .olr-id .olr-b:first-child b { font-weight: 400; letter-spacing: 1px; }
+body.at .ol .olr-id .olr-b:last-child { --k: 8px; clip-path: polygon(0 0, calc(100% - var(--k)) 0, 100% var(--k), 100% 100%, 0 100%); width: 34px; padding: 0; display: grid; place-items: center; margin-left: -1px; }
+body.at .ol .olr-id svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+/* プレイヤーの一覧: 2 列。番号の札（番号の色・白い字・左の角を切る）、ホストは札の上に王冠 */
+body.at .ol .olr-pl { padding: 12px 14px 6px; }
+body.at .ol .olr-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-content: start; }
+body.at .ol .olr-row { display: flex; align-items: center; gap: 10px; height: 42px; min-width: 0; padding: 0 4px; border-bottom: 1px solid var(--ac-line, rgba(128, 128, 128, 0.25)); font-size: 15px; }
+body.at .ol .olr-row[data-ol] { cursor: pointer; }
+body.at .ol .olr-row.empty { color: var(--ac-sub); border-bottom: 0; }
+body.at .ol .olr-row.me .olr-name { color: #1f97bd; }
+body.at.at-dark .ol .olr-row.me .olr-name { color: #8fe7ff; }
+body.at .ol .olr-no { position: relative; flex: none; width: 40px; height: 26px; display: grid; place-items: center; }
+body.at .ol .olr-no b { width: 100%; height: 100%; display: grid; place-items: center; background: var(--pc); color: #fff; font: 15px var(--at-font); clip-path: polygon(7px 0, 100% 0, 100% 100%, 7px 100%, 0 calc(100% - 7px), 0 7px); }
+body.at .ol .olr-row.empty .olr-no { visibility: hidden; }
+body.at .ol .olr-crown { position: absolute; left: 50%; top: -11px; width: 22px; height: 16px; transform: translateX(-50%); fill: #f5c242; z-index: 1; }
+body.at .ol .olr-name { flex: 1; min-width: 0; max-width: none; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.at .ol .olr-row .olr-st { flex: none; font-size: 13px; }
+body.at .ol .olr-row .olr-st.ok { font-weight: 400; }
+/* 右: 曲の札（タップで難易度えらび）・予約・すぐ始める・準備OK */
+body.at .ol .olr-side { padding: 12px 14px; gap: 8px; }
+body.at .ol .olr-card { --k: 8px; flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 10px; border: 0; text-align: left; color: var(--ac-ink); background: var(--ac-card); box-shadow: inset 0 0 0 1px var(--ac-edge); font-family: var(--at-font); clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); position: relative; }
+body.at .ol .olr-card:disabled { opacity: 1; }
+body.at .ol button.olr-card:not(:disabled):active { background: var(--accent-tint); }
+body.at .ol .olr-ct { display: block; padding-right: 22px; min-width: 0; }
+body.at .ol .olr-tt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 1.25; white-space: normal; word-break: break-all; }
+body.at .ol .olr-ct small { display: block; margin-top: 3px; font-size: 12px; color: var(--ac-sub); }
+body.at .ol .olr-chev { position: absolute; right: 10px; top: 14px; width: 10px; height: 10px; border: solid var(--ac-sub); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+body.at .ol .olr-dr { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; background: rgba(128, 128, 128, 0.12); box-shadow: inset 5px 0 0 var(--cc); font-size: 15px; }
+body.at .ol .olr-dr b { font: 18px var(--at-font); }
+body.at .ol .olr-mt { display: flex; gap: 2px; margin-left: auto; }
+body.at .ol .olr-mt i { width: 5px; height: 14px; background: rgba(128, 128, 128, 0.3); }
+body.at .ol .olr-mt i.on { background: var(--ac-ink); }
+body.at .ol .olr-card .ol-prog { display: block; height: 20px; }
+body.at .ol .olr-card .ol-prog span { line-height: 20px; }
+body.at .ol .olr-card.pick { height: 118px; flex-direction: row; align-items: center; justify-content: center; gap: 10px; font-size: 20px; color: #1f97bd; box-shadow: inset 0 0 0 2px #1f97bd; }
+body.at.at-dark .ol .olr-card.pick { color: #8fe7ff; box-shadow: inset 0 0 0 2px #8fe7ff; }
+body.at .ol .olr-card.pick .olr-chev { position: static; border-color: currentColor; margin-left: 4px; }
+body.at .ol .olr-card.wait { height: 118px; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: var(--ac-ink); }
+body.at .ol .olr-card.wait .olr-note { color: var(--ac-sub); }
+body.at .ol .olr-note { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
+body.at .ol .olr-subs { margin-top: auto; display: flex; gap: 8px; }
+body.at .ol .olr-subs:empty { display: none; }
+body.at .ol .olr-subs .olr-b { flex: 1; min-width: 0; height: 40px; font-size: 14px; padding: 0 6px; display: flex; align-items: center; justify-content: center; }
+body.at .ol .olr-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-left: 6px; background: #0a0d0f; color: #fff; font: 12px var(--at-font); }
+body.at.at-dark .ol .olr-badge { background: #fff; color: #0a0d0f; }
+body.at .ol .olr-go { flex: none; width: 100%; height: 58px; margin: 0; font-size: 20px; }
+body.at .ol .olr-subs:empty + .olr-go, body.at .ol .olr-subs:empty + .ol-cd { margin-top: auto; }
+body.at .ol .olr-side .ol-btn:disabled { background: rgba(128, 128, 128, 0.22); color: var(--ac-sub); box-shadow: none; opacity: 1; }
+body.at .ol .olr-wait { margin: auto 0 0; text-align: center; font-size: 13px; color: var(--ac-sub); }
+body.at .ol .ol-cd { flex: none; margin: 0; text-align: center; color: var(--ac-sub); font-family: var(--at-font); font-weight: 400; }
+body.at .ol .ol-cd b { font: 30px/1 var(--at-font); color: var(--ac-ink); }
+/* 予約の窓・結果の窓 */
+body.at .ol .ol-qbox { width: min(470px, 100%); }
+body.at .ol .ol-qbox .ol-queue { max-height: 180px; overflow-y: auto; }
+body.at .ol .olr-res { width: min(560px, 100%); padding: 10px 16px; gap: 6px; }
+body.at .ol .olr-res h3 { margin: 0; }
+body.at .ol .olr-res-list { display: flex; flex-direction: column; overflow-y: auto; min-height: 0; }
+body.at .ol .olr-res-row { display: flex; align-items: center; gap: 10px; min-height: 29px; padding: 2px 0; border-bottom: 1px solid var(--ac-line, rgba(128, 128, 128, 0.25)); font-size: 14px; }
+body.at .ol .olr-res-row .olr-no { width: 36px; height: 22px; }
+body.at .ol .olr-res-row .olr-no b { font-size: 13px; clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
+body.at .ol .olr-res-row .olr-crown { top: -9px; width: 18px; height: 13px; }
+body.at .ol .olr-res-row .rk { flex: none; width: 18px; text-align: right; font: 16px var(--at-font); }
+body.at .ol .olr-res-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.at .ol .olr-res-row .cs { flex: none; color: var(--ac-sub); }
+body.at .ol .olr-res-row .sc { flex: none; width: 92px; text-align: right; font: 15px var(--at-font); }
+body.at .ol .olr-res-row .ac { flex: none; width: 52px; text-align: right; font: 13px var(--at-font); }
+body.at .ol .olr-res-row.me .nm { color: #1f97bd; }
+body.at.at-dark .ol .olr-res-row.me .nm { color: #8fe7ff; }
+/* 部屋から開いた「むずかしさをえらぶ」（部屋の上に重ねる）・だれがどの難易度を選んだか */
+body.at .ol > #homeDiff { position: absolute; inset: 0; z-index: 20; }
+body.at #homeDiff .dfb-who { display: flex; align-items: center; gap: 3px; margin-left: auto; margin-right: 12px; }
+body.at #homeDiff .dfb-who:empty { display: none; }
+body.at #homeDiff .dfb-who i { width: 10px; height: 16px; background: var(--pc); box-shadow: 0 0 0 1.5px #0a0d0f; }
+body.at #homeDiff .dfb-who b { margin-left: 6px; font: 16px var(--at-font); }
+/* 予約の曲えらび: 左下のネームプレートの代わりに部屋の帯（部屋の名前・番号の札） */
+body.at #home .at-room { width: calc(330 * var(--np)); height: calc(81 * var(--np)); box-sizing: border-box; padding: 4px 8px; display: flex; flex-direction: column; justify-content: center; gap: 3px; background: var(--ac-win); color: var(--ac-ink); font-family: var(--at-font); --k: 7px; clip-path: polygon(var(--k) 0, calc(100% - var(--k)) 0, 100% var(--k), 100% calc(100% - var(--k)), calc(100% - var(--k)) 100%, var(--k) 100%, 0 calc(100% - var(--k)), 0 var(--k)); }
+body.at #home .at-room b { font-weight: 400; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.at #home .at-room span { display: flex; gap: 2px; }
+body.at #home .at-room i { flex: 1; height: 14px; display: grid; place-items: center; background: var(--pc); color: #fff; font: 9px var(--at-font); font-style: normal; clip-path: polygon(3px 0, 100% 0, 100% 100%, 3px 100%, 0 calc(100% - 3px), 0 3px); }
 
 /* ---------- 合作の部屋の一覧: 案 A。対戦のロビーと同じ一覧の画面（左にさがす・部屋を作る・一覧を更新、右に部屋の行）。入る・作るは上に出す窓 ---------- */
 .clobby {

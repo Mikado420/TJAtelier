@@ -3472,6 +3472,11 @@ const online = new OnlineScreen({
     await audio.loadMusic(a ? a.data.slice(0) : null).catch(() => {});
     await refreshVideo(currentSongId);
   })(),
+  pickSong: (room) => home.startPick(room),
+  endPick: () => home.endPick(),
+  openCourses: (s, o) => home.openCourses(s, o),
+  setCoursePicks: (picks) => home.setCoursePicks(picks),
+  closeCourses: () => home.closeCourses(),
 });
 
 mountGridBg($('result'));

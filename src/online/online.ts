@@ -3,17 +3,19 @@
  * サーバーとのやりとりは net.ts、プレイは PlayMode.startOnline。
  *
  * 部屋の中:
- * - 左: 参加者（部屋主・難易度・準備OK）とチャット
- * - 右: 今の曲（自分の難易度・準備OK・カウントダウン）と予約の一覧（＋ 曲を予約）
- * - 部屋設定（部屋主）: 曲を選べる人・1 人の予約の数・自動スタート
+ * - 上: 戻る（退出）・部屋の名前・成績・部屋設定・ルーム ID
+ * - 左: プレイヤーの一覧（番号の札・ホストは札の上に王冠・状態）とチャット
+ * - 右: 曲の札（タップで、ふだんの「むずかしさをえらぶ」）・予約（窓で一覧）・すぐ始める・準備OK
+ * - 曲をえらぶ・予約するときは、ふだんの曲えらびに移る（左下は部屋の帯）
+ * - 部屋設定（部屋主）: 曲を選べる人・1 人の予約の数・自動スタート・1 曲ごとに交代
  */
 import type { AudioEngine } from '../audio/audio';
 import { toPlayable, type EChart } from '../chart/model';
 import { parseTJA } from '../chart/tja';
 import { writeTJA } from '../chart/tjaWrite';
 import { Game } from '../engine/game';
-import { saveBest, type Crown } from '../home/home';
-import { listFolderColors, listFolders, listSongs, recentSongs, loadSongAudio, loadSongData, loadSongVideo, type SongEntry } from '../io/library';
+import { saveBest, type Crown, type HomePickRoom } from '../home/home';
+import { entryOf, listSongs, loadSongAudio, loadSongData, loadSongVideo, type SongEntry } from '../io/library';
 import type { PlayMode } from '../play/playmode';
 import type { Opponent } from '../render/renderer';
 import { getCachedAudio, getCachedVideo, putCachedAudio, putCachedVideo } from './cache';
@@ -31,6 +33,16 @@ export interface OnlineHost {
   videoOn(): boolean;
   /** オンラインの画面を閉じた（曲選択へ戻る） */
   closed(): void;
+  /** 曲を予約する: ふだんの曲えらびを出す */
+  pickSong(room: HomePickRoom): void;
+  /** 曲えらびを閉じる（プレイが始まった・部屋を出たとき） */
+  endPick(): void;
+  /** 今の曲の難易度をえらぶ: ふだんの「むずかしさをえらぶ」を parent の上に出す */
+  openCourses(s: SongEntry, o: { course: string; picks: Record<string, string[]>; parent: HTMLElement; decide(course: string): void }): void;
+  /** 開いている難易度えらびの、だれがどの難易度を選んだかを書き換える */
+  setCoursePicks(picks: Record<string, string[]>): void;
+  /** 部屋から開いた難易度えらびを閉じる */
+  closeCourses(): void;
 }
 
 const COURSE: Record<string, [string, string]> = {
@@ -40,33 +52,28 @@ const COURSE: Record<string, [string, string]> = {
   Oni: ['おに', 'var(--c-oni)'],
   Edit: ['うら', 'var(--c-edit)'],
 };
-const COURSE_ORDER = ['Easy', 'Normal', 'Hard', 'Oni', 'Edit'];
 const courseChip = (name: string, level?: number) => {
   const [label, color] = COURSE[name] ?? [name, 'var(--btn)'];
   return `<span class="ol-course" style="--cc:${color}">${esc(label)}${level !== undefined ? `<b>★${level}</b>` : ''}</span>`;
+};
+/** プレイヤーの番号の色（1P 赤・2P 青・3P 黄・4P 緑 …。プレイ画面の番号と同じ） */
+const PNO = ['#f0503c', '#4aa3dc', '#f0b93a', '#4cc27a', '#b07ae0', '#f07ab0', '#7ad0d0', '#a0a8b0'];
+const CROWN = '<svg class="olr-crown" viewBox="0 0 30 22" aria-label="ホスト"><path d="M2 21 L4 5 L10 11 L15 1 L20 11 L26 5 L28 21 Z"/></svg>';
+const NOTE = '<svg class="olr-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
+/** 番号の札（ホストは上に王冠） */
+const pnoTag = (i: number, host: boolean) => `<span class="olr-no" style="--pc:${i >= 0 ? PNO[i % PNO.length] : '#8a949a'}">${host ? CROWN : ''}<b>${i >= 0 ? `${i + 1}P` : '-'}</b></span>`;
+/** 精度（良 = 1、可 = 0.5） */
+const accuracy = (r: { good: number; ok: number; bad: number }) => {
+  const n = r.good + r.ok + r.bad;
+  return n ? `${((r.good + r.ok / 2) / n * 100).toFixed(1)}%` : '-';
 };
 const PICK_LABEL: Record<RoomSettings['pick'], string> = { picker: '選曲担当', host: '部屋主だけ', all: '全員', turn: '全員（順番に）', random: '全員（ランダム）' };
 const NAME_KEY = 'malody-web:onlineName';
 /** 順位（同じ値は同じ順位。list は値の大きい順に並んでいること） */
 const ranks = (vals: number[]) => vals.map((v) => 1 + vals.filter((x) => x > v).length);
 
-/** 曲を選ぶときのフォルダ（「すべて」「未分類」はフォルダ名に使えない値） */
-const ALL = 'all';
-const UNCAT = 'uncat';
-const FOLDER_COLORS = ['#3a7ca5', '#7b4bd0', '#c8337e', '#1fa59a', '#e8603c', '#c9a227', '#5a8f3c', '#b3477a'];
-/** genre.ini の GenreColor で決まったフォルダの色 */
-let customColors: Record<string, string> = {};
-function folderColor(key: string) {
-  if (key === ALL) return '#4d9fbe';
-  if (key === UNCAT) return '#5a6670';
-  if (customColors[key]) return customColors[key];
-  let h = 0;
-  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return FOLDER_COLORS[h % FOLDER_COLORS.length];
-}
-
 type View = 'lobby' | 'room';
-type Modal = '' | 'create' | { join: RoomInfo } | { who: string } | 'settings' | 'standings' | 'pick' | 'results';
+type Modal = '' | 'create' | { join: RoomInfo } | { who: string } | 'settings' | 'standings' | 'queue' | 'results';
 
 export class OnlineScreen {
   private root: HTMLElement;
@@ -89,10 +96,8 @@ export class OnlineScreen {
   private vtransfer: { label: string; ratio: number } | null = null;
   /** 今の曲の背景の動画（受け取ったもの。プレイで流す） */
   private video: { key: string; data: ArrayBuffer; name: string; off: number } | null = null;
-  /** 曲を選ぶ一覧 */
-  private picking: SongEntry[] | null = null;
-  private pickOpen = '';
-  private pickFolders: string[] = [];
+  /** 曲を予約するために、ふだんの曲えらびに移っている */
+  private inPick = false;
   private results: ResultRow[] | null = null;
   private history: HistoryRow[] = [];
   /** 自分がプレイを終えて、ほかの人を待っている */
@@ -218,12 +223,11 @@ export class OnlineScreen {
     const draft = this.body.querySelector<HTMLInputElement>('#olMsg')?.value ?? '';
     this.body.innerHTML = `
       <div class="olr">
-        <section class="olr-box olr-pl"><h3>プレイヤー<b id="olCount"></b></h3><div class="olr-grid" id="olPlayers"></div></section>
+        <section class="olr-box olr-pl"><div class="olr-list" id="olPlayers"></div></section>
         <section class="olr-box olr-chat"><div class="ol-log" id="olLog" aria-live="polite"></div>
           <form class="olr-say" id="olSay"><input id="olMsg" maxlength="80" autocomplete="off" enterkeyhint="send"><button class="olr-b red" type="submit">送信</button></form>
         </section>
         <section class="olr-box olr-side" id="olSong"></section>
-        <section class="olr-box olr-exit"><button class="olr-b" data-ol="back">退出</button></section>
       </div>
       <div id="olModal">${this.modalHtml()}</div>`;
     this.body.querySelector<HTMLInputElement>('#olMsg')!.value = draft;
@@ -245,7 +249,9 @@ export class OnlineScreen {
     const c = this.client;
     if (!c) return;
     const sub = this.root.querySelector('.ol-sub')!;
-    sub.innerHTML = `${this.reconnecting ? '<em class="ol-recon">つなぎ直しています…</em>' : ''}<button class="olr-b" data-ol="showid">${this.showId ? `${c.room.locked ? '🔒 ' : ''}${esc(c.room.id)}` : 'ルーム ID'}</button><button class="olr-b" data-ol="copyid">ID をコピー</button>`;
+    sub.innerHTML = `${this.reconnecting ? '<em class="ol-recon">つなぎ直しています…</em>' : ''}<button class="olr-b" data-ol="standings">成績</button><button class="olr-b" data-ol="settings">部屋設定</button>`
+      + `<span class="olr-id"><button class="olr-b" data-ol="showid">ID <b>${this.showId ? `${c.room.locked ? '🔒 ' : ''}${esc(c.room.id)}` : '••••••'}</b></button>`
+      + '<button class="olr-b" data-ol="copyid" aria-label="ID をコピー"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg></button></span>';
   }
 
   /** モーダルだけ描き直す */
@@ -329,12 +335,15 @@ export class OnlineScreen {
         <div class="ol-field"><span>自動スタート</span>
           <div class="ol-seg"><button data-set-auto="1" class="${s.auto ? 'on' : ''}" ${host ? '' : 'disabled'}>ON</button><button data-set-auto="0" class="${s.auto ? '' : 'on'}" ${host ? '' : 'disabled'}>OFF</button></div>
         </div>
+        ${s.pick === 'picker' ? `<div class="ol-field"><span>1 曲ごとに交代</span>
+          <div class="ol-seg"><button data-set-rotate="1" class="${s.rotate ? 'on' : ''}" ${host || this.roster.picker === this.me ? '' : 'disabled'}>ON</button><button data-set-rotate="0" class="${s.rotate ? '' : 'on'}" ${host || this.roster.picker === this.me ? '' : 'disabled'}>OFF</button></div>
+        </div>` : ''}
         <div class="ol-mbtn"><button class="ol-btn primary" data-ol="close">閉じる</button></div>
       </div></div>`;
     }
     if (m === 'standings' && this.roster) return this.standingsHtml();
     if (m === 'results' && this.results) return this.resultsHtml();
-    if (m === 'pick' && this.picking) return this.pickHtml();
+    if (m === 'queue' && this.roster) return this.queueHtml();
     return '';
   }
 
@@ -343,89 +352,106 @@ export class OnlineScreen {
     const R = this.roster;
     if (!el || !R) return;
     const max = R.max ?? 4;
-    const cnt = this.body.querySelector('#olCount');
-    if (cnt) cnt.textContent = `${R.players.length}/${max}`;
     const me = this.me;
     const amHost = this.amHost;
     const songOn = !!R.song;
-    const slots: string[] = R.players.map((p) => {
+    const rows = R.players.map((p, i) => {
       const st = p.away ? '接続待ち'
         : p.inGame ? 'プレイ中'
         : !songOn ? '待機中'
-        : !p.ready ? '受け取り中'
+        : !p.ready ? '受信中'
         : p.ok ? '準備OK' : '準備中';
-      return `<div class="olr-slot${p.p === me ? ' me' : ''}"${amHost && p.p !== me ? ` data-ol="pmenu" data-who="${esc(p.p)}"` : ''}>
-        <span class="olr-name">${esc(p.name)}</span>
-        <div class="olr-info"><div class="olr-tags">${p.p === R.host ? '<span class="olr-tag red">ホスト</span>' : ''}${p.p === R.picker ? '<span class="olr-tag grn">選曲担当</span>' : ''}</div>
-          <span class="olr-st${p.ok && songOn ? ' ok' : ''}">${st}</span></div>
-      </div>`;
+      return `<div class="olr-row${p.p === me ? ' me' : ''}"${amHost && p.p !== me ? ` data-ol="pmenu" data-who="${esc(p.p)}"` : ''}>
+        ${pnoTag(i, p.p === R.host)}<span class="olr-name">${esc(p.name)}</span><span class="olr-st${p.ok && songOn ? ' ok' : ''}">${st}</span></div>`;
     });
-    while (slots.length < max) slots.push('<div class="olr-slot empty"><span>空き</span></div>');
-    el.innerHTML = slots.join('');
+    if (R.players.length < max) rows.push(`<div class="olr-row empty"><span class="olr-no"></span><span class="olr-name">空き ${max - R.players.length}</span></div>`);
+    el.innerHTML = rows.join('');
   }
 
-  /** 右: 選曲担当（選曲担当の部屋）。ほかの決まりの部屋は、今の曲・予約の一覧 */
+  /** 番号の色（部屋に入った順） */
+  private pnoColor(p: string) {
+    const i = this.roster?.players.findIndex((x) => x.p === p) ?? -1;
+    return i >= 0 ? PNO[i % PNO.length] : '#8a949a';
+  }
+
+  /** 難易度ごとの、選んだ人の番号の色 */
+  private coursePicks() {
+    const out: Record<string, string[]> = {};
+    for (const p of this.roster?.players ?? []) if (p.course) (out[p.course] ??= []).push(this.pnoColor(p.p));
+    return out;
+  }
+
+  /** 右: 曲の札・予約・すぐ始める・準備OK */
   private renderSong() {
     const el = this.body.querySelector('#olSong');
     const R = this.roster;
     if (!el || !R) return;
-    if (R.settings.pick === 'picker' && !(R.song && R.phase === 'wait')) {
-      const me = this.me;
-      const isPicker = R.picker === me;
-      const can = isPicker || this.amHost;
-      const pickerName = R.players.find((p) => p.p === R.picker)?.name ?? '';
-      const tr = this.transfer;
-      el.innerHTML = R.phase === 'play'
-        ? `<h3 class="olr-h">プレイ中</h3>${this.song ? '<button class="olr-b red big" data-ol="watch">観戦する</button>' : ''}`
-        : `<h3 class="olr-h">選曲担当</h3><p class="olr-who">${esc(pickerName)}</p>
-          <button class="olr-b red big" data-ol="pick" ${isPicker ? '' : 'disabled'}>曲をえらぶ</button>
-          <button class="olr-b" data-ol="randpick" ${can ? '' : 'disabled'}>ランダムで決める</button>
-          <label class="olr-check"><input type="checkbox" data-ol="rotate" ${R.settings.rotate ? 'checked' : ''} ${can ? '' : 'disabled'}><span>1曲ごとに交代</span></label>
-          ${tr ? `<div class="ol-prog"><span>${esc(tr.label)} ${Math.round(tr.ratio * 100)}%</span><i style="width:${(tr.ratio * 100).toFixed(1)}%"></i></div>` : ''}
-          `;
-      return;
-    }
     const me = this.me;
     const amHost = this.amHost;
     const s = R.song;
     const tr = this.transfer;
     const myP = R.players.find((p) => p.p === me);
-    const canReserve = R.settings.pick !== 'host' || amHost;
+    const pickerMode = R.settings.pick === 'picker';
+    const isPicker = R.picker === me;
+    const wait = R.phase === 'wait';
     const myQ = R.queue.filter((q) => q.by === me).length;
+    const canPick = wait && (pickerMode ? isPicker && !s && !R.queue.length : (R.settings.pick !== 'host' || amHost) && myQ < R.settings.limit);
     // 自分の難易度（今の曲にある難易度から）
     const chart = s && this.nextSong?.meta.key === s.key ? this.nextSong.chart : null;
-    const courses = chart ? [...chart.courses].sort((a, b) => COURSE_ORDER.indexOf(a.name) - COURSE_ORDER.indexOf(b.name)) : [];
+    const mine = chart?.courses.find((c) => c.name === this.myCourse);
     const cd = R.countdown ? Math.max(0, Math.ceil((this.client!.toPerf(R.countdown) - performance.now()) / 1000)) : 0;
-    const again = R.phase === 'wait' && R.last && (amHost || R.last.by === me);
-    const now = s
-      ? `<div class="ol-nowbox">
-          <div class="ol-now"><b>${esc(s.title)}</b><small>${esc(s.byName)} の予約</small></div>
-          ${courses.length ? `<div class="ol-mycourse"><span>あなたの難易度</span>${courses.map((c) => `<button data-course="${esc(c.name)}" class="${c.name === this.myCourse ? 'on' : ''}" ${R.phase === 'play' ? 'disabled' : ''}>${courseChip(c.name, c.level)}</button>`).join('')}</div>` : ''}
-          ${tr ? `<div class="ol-prog"><span>${esc(tr.label)} ${Math.round(tr.ratio * 100)}%</span><i style="width:${(tr.ratio * 100).toFixed(1)}%"></i></div>` : ''}
-          ${this.vtransfer ? `<div class="ol-prog ol-vprog"><span>${esc(this.vtransfer.label)} ${Math.round(this.vtransfer.ratio * 100)}%</span><i style="width:${(this.vtransfer.ratio * 100).toFixed(1)}%"></i></div>` : ''}
-          <div class="ol-go">
-            ${this.waiting ? '<p class="ol-wait">ほかの人が終わるのを待っています…</p>'
-              : R.phase === 'play' ? (this.song ? '<button class="ol-btn primary big" data-ol="watch">観戦する</button>' : '<p class="ol-wait">プレイ中です</p>')
-              : cd ? `<p class="ol-cd">あと <b>${cd}</b></p><button class="ol-btn" data-ol="ok">準備OKを取り消す</button>`
-              : `<button class="ol-btn ${myP?.ok ? '' : 'primary'} big" data-ol="ok" ${this.song ? '' : 'disabled'}>${myP?.ok ? '準備OKを取り消す' : '準備OK'}</button>`}
-            ${R.settings.pick === 'picker' && s.by === me && R.phase === 'wait' ? '<button class="ol-mini ghost" data-ol="cancelsong">取り消す</button>' : ''}
-            ${amHost && R.phase === 'wait' && !cd ? `<span class="ol-hostbtn"><button class="ol-mini" data-ol="start" ${R.players.every((p) => p.ready || p.away) ? '' : 'disabled'}>すぐ始める</button><button class="ol-mini ghost" data-ol="skip">この曲を飛ばす</button></span>` : ''}
-          </div>
-        </div>`
-      : `<div class="ol-nowbox empty"><p class="ol-empty">${R.queue.length ? '' : '予約がありません'}</p>${again ? `<button class="ol-btn" data-ol="again">もう一回（${esc(R.last!.title)}）</button>` : ''}</div>`;
+    const prog = (t: { label: string; ratio: number } | null, cls = '') => (t ? `<span class="ol-prog${cls}"><span>${esc(t.label)} ${Math.round(t.ratio * 100)}%</span><i style="width:${(t.ratio * 100).toFixed(1)}%"></i></span>` : '');
+    let card: string;
+    if (s) {
+      const [label, color] = mine ? COURSE[mine.name] ?? [mine.name, 'var(--btn)'] : ['', ''];
+      const meter = mine ? Array.from({ length: 10 }, (_, k) => `<i class="${k < mine.level ? 'on' : ''}"></i>`).join('') : '';
+      card = `<button class="olr-card" data-ol="courses" ${wait && chart ? '' : 'disabled'}>
+          <span class="olr-ct"><span class="olr-tt">${esc(s.title)}</span><small>${esc(s.byName)} の予約</small></span>${wait && chart ? '<i class="olr-chev" aria-hidden="true"></i>' : ''}
+          ${mine ? `<span class="olr-dr" style="--cc:${color}"><span>${esc(label)}</span><b>★${mine.level}</b><em class="olr-mt">${meter}</em></span>` : ''}
+          ${prog(tr)}${prog(this.vtransfer, ' ol-vprog')}</button>`;
+    } else if (canPick) {
+      card = `<button class="olr-card pick" data-ol="pick">${NOTE}<span>曲をえらぶ</span><i class="olr-chev" aria-hidden="true"></i></button>`;
+    } else {
+      const pickerName = R.players.find((p) => p.p === R.picker)?.name ?? '';
+      card = `<div class="olr-card wait">${NOTE}<span>${pickerMode && wait ? `${esc(pickerName)} が選曲中` : wait ? '予約がありません' : 'プレイ中'}</span></div>`;
+    }
+    // 予約（窓で一覧）・ランダム・取り消す・飛ばす・もう一回・すぐ始める
+    const subs: string[] = [];
+    if (!pickerMode) subs.push(`<button class="olr-b" data-ol="queue">予約<span class="olr-badge">${R.queue.length}</span></button>`);
+    if (wait) {
+      if (pickerMode && !s && (isPicker || amHost)) subs.push('<button class="olr-b" data-ol="randpick">ランダム</button>');
+      if (pickerMode && s && s.by === me) subs.push('<button class="olr-b" data-ol="cancelsong">取り消す</button>');
+      else if (pickerMode && s && amHost) subs.push('<button class="olr-b" data-ol="skip">この曲を飛ばす</button>');
+      if (!s && R.last && (amHost || R.last.by === me)) subs.push('<button class="olr-b" data-ol="again">もう一回</button>');
+      if (s && amHost && !cd) subs.push(`<button class="olr-b" data-ol="start" ${R.players.every((p) => p.ready || p.away) ? '' : 'disabled'}>すぐ始める</button>`);
+    }
+    const go = this.waiting ? '<p class="olr-wait">ほかの人が終わるのを待っています…</p>'
+      : !wait ? (this.song ? '<button class="ol-btn primary big olr-go" data-ol="watch">観戦する</button>' : '<p class="olr-wait">プレイ中です</p>')
+      : cd ? `<p class="ol-cd">あと <b>${cd}</b></p><button class="ol-btn big olr-go" data-ol="ok">準備OKを取り消す</button>`
+      : `<button class="ol-btn ${myP?.ok ? '' : 'primary'} big olr-go" data-ol="ok" ${this.song ? '' : 'disabled'}>${myP?.ok ? '準備OKを取り消す' : '準備OK'}</button>`;
+    el.innerHTML = `${card}<div class="olr-subs">${subs.join('')}</div>${go}`;
+    // カウントダウン中は描き直す
+    clearInterval(this.cdTimer);
+    if (cd) this.cdTimer = window.setInterval(() => { if (this.view === 'room' && !this.playingNow) this.renderSong(); }, 250);
+  }
+
+  /** 予約の窓（一覧・飛ばす・曲を予約） */
+  private queueHtml() {
+    const R = this.roster!;
+    const me = this.me;
+    const amHost = this.amHost;
+    const myQ = R.queue.filter((q) => q.by === me).length;
+    const canReserve = R.phase === 'wait' && (R.settings.pick !== 'host' || amHost) && myQ < R.settings.limit;
     const q = R.queue
       .map((x, i) => `<div class="ol-q${x.by === me ? ' me' : ''}"><i>${i + 1}</i><span class="ol-qt"><b>${esc(x.title)}</b><small>${esc(x.byName)}</small></span>${courseChip(x.course, x.level)}
         ${amHost ? `<button class="ol-qb" data-move="${x.qid}" data-d="-1" ${i ? '' : 'disabled'} aria-label="上へ">↑</button><button class="ol-qb" data-move="${x.qid}" data-d="1" ${i < R.queue.length - 1 ? '' : 'disabled'} aria-label="下へ">↓</button>` : ''}
         ${amHost || x.by === me ? `<button class="ol-qb" data-unq="${x.qid}" aria-label="予約を取り消す">×</button>` : ''}</div>`)
       .join('');
-    el.innerHTML = `
-      <h3>いまの曲<span class="ol-h3b"><button class="ol-mini ghost" data-ol="standings">成績</button><button class="ol-mini ghost" data-ol="settings">${amHost ? '部屋設定' : esc(PICK_LABEL[R.settings.pick])}</button></span></h3>
-      ${now}
-      <h3>予約 <small>${R.queue.length}</small>${canReserve ? `<button class="ol-mini" data-ol="pick" ${myQ >= R.settings.limit ? 'disabled' : ''}>＋ 曲を予約</button>` : ''}</h3>
-      <div class="ol-queue">${q}</div>`;
-    // カウントダウン中は描き直す
-    clearInterval(this.cdTimer);
-    if (cd) this.cdTimer = window.setInterval(() => { if (this.view === 'room' && !this.playingNow) this.renderSong(); }, 250);
+    return `<div class="ol-modal"><div class="ol-mbox ol-qbox">
+      <h3>予約</h3>
+      <div class="ol-queue">${q || '<p class="ol-empty">予約がありません</p>'}</div>
+      <div class="ol-mbtn">${amHost && R.song && R.phase === 'wait' ? '<button class="ol-btn" data-ol="skip">この曲を飛ばす</button>' : ''}<button class="ol-btn" data-ol="close">閉じる</button>${canReserve ? '<button class="ol-btn primary" data-ol="pick">＋ 曲を予約</button>' : ''}</div>
+    </div></div>`;
   }
 
   private standingsHtml() {
@@ -449,36 +475,15 @@ export class OnlineScreen {
     const list = this.results ?? [];
     const rk = ranks(list.map((r) => r.score));
     const rows = list
-      .map((r, i) => `<tr class="${r.p === me ? 'me' : ''}"><td class="rk">${rk[i]}</td><td class="nm">${esc(r.name)}</td><td>${courseChip(r.course)}</td><td class="sc">${r.score.toLocaleString()}</td><td>${r.good}</td><td>${r.ok}</td><td>${r.bad}</td><td>${r.maxCombo}</td><td>${r.rolls}</td></tr>`)
+      .map((r, i) => {
+        const n = R?.players.findIndex((x) => x.p === r.p) ?? -1;
+        return `<div class="olr-res-row${r.p === me ? ' me' : ''}"><b class="rk">${rk[i]}</b>${pnoTag(n, !!R && r.p === R.host)}<span class="nm">${esc(r.name)}</span><span class="cs">${esc(COURSE[r.course]?.[0] ?? r.course)}</span><b class="sc">${r.score.toLocaleString()}</b><span class="ac">${accuracy(r)}</span></div>`;
+      })
       .join('');
-    return `<div class="ol-modal"><div class="ol-mbox ol-res">
-      <h3>結果</h3>
-      <table><thead><tr><th></th><th>名前</th><th></th><th>スコア</th><th>良</th><th>可</th><th>不可</th><th>最大コンボ</th><th>連打</th></tr></thead><tbody>${rows || '<tr><td colspan="9">記録がありません</td></tr>'}</tbody></table>
+    return `<div class="ol-modal"><div class="ol-mbox ol-res olr-res">
+      <h3>${esc(R?.last?.title ?? '結果')}</h3>
+      <div class="olr-res-list">${rows || '<p class="ol-empty">記録がありません</p>'}</div>
       <div class="ol-mbtn"><button class="ol-btn" data-ol="standings">成績</button>${again ? '<button class="ol-btn" data-ol="again">もう一回</button>' : ''}<button class="ol-btn primary" data-ol="close">OK</button></div>
-    </div></div>`;
-  }
-
-  /** 曲を予約する一覧（フォルダごと。タップで開く） */
-  private pickHtml() {
-    const songs = this.picking!;
-    // 「すべて」の帯は無くし、「最近遊んだ曲」にする
-    const keys = [ALL, UNCAT, ...[...this.pickFolders].sort((x, y) => x.localeCompare(y, 'ja'))];
-    const inF = (k: string) => (k === ALL ? recentSongs(songs) : k === UNCAT ? songs.filter((x) => !x.folders.length) : songs.filter((x) => x.folders.includes(k)));
-    const rows = keys.map((k) => {
-      const list = inF(k);
-      if (k !== ALL && !list.length) return '';
-      const open = this.pickOpen === k;
-      const name = k === ALL ? '最近遊んだ曲' : k === UNCAT ? '未分類' : k.replace(/\//g, ' › ');
-      return `<button class="ol-pf${open ? ' open' : ''}" data-pf="${esc(k)}" style="--fc:${folderColor(k)}"><span>${esc(name)}</span><small>${list.length} 曲</small><i aria-hidden="true"></i></button>
-        ${open ? `<div class="ol-pfl" style="--fc:${folderColor(k)}">${list
-          .map((x) => `<div class="ol-pi"><span class="ol-pit">${esc(x.title)}${x.length ? '' : '<small>音源なし</small>'}</span><span class="ol-pic">${[...x.courses].sort((a, b) => COURSE_ORDER.indexOf(a.name) - COURSE_ORDER.indexOf(b.name))
-            .map((c) => `<button data-pick="${esc(x.id)}" data-pcourse="${esc(c.name)}">${courseChip(c.name, c.level)}</button>`)
-            .join('')}</span></div>`)
-          .join('')}</div>` : ''}`;
-    }).join('');
-    return `<div class="ol-modal"><div class="ol-mbox ol-pickbox">
-      <h3>曲を予約<button class="ol-mini" data-ol="close">閉じる</button></h3>
-      <div class="ol-pick">${songs.length ? rows : '<p class="ol-empty">曲がありません</p>'}</div>
     </div></div>`;
   }
 
@@ -486,7 +491,7 @@ export class OnlineScreen {
 
   private async onClick(e: Event) {
     const t = e.target as HTMLElement;
-    const b = t.closest<HTMLElement>('[data-ol],[data-join],[data-kick],[data-host],[data-pick],[data-pf],[data-course],[data-move],[data-unq],[data-set-pick],[data-set-limit],[data-set-auto]');
+    const b = t.closest<HTMLElement>('[data-ol],[data-join],[data-kick],[data-host],[data-move],[data-unq],[data-set-pick],[data-set-limit],[data-set-auto],[data-set-rotate]');
     if (!b) return;
     const a = b.dataset.ol;
     const c = this.client;
@@ -535,7 +540,6 @@ export class OnlineScreen {
     }
     if (a === 'pmenu') { this.modal = { who: b.dataset.who! }; this.renderModal(); return; }
     if (a === 'randpick') { c.send({ t: 'randPick' }); return; }
-    if (a === 'rotate') { c.send({ t: 'settings', s: { rotate: (b as HTMLInputElement).checked } }); return; }
     if (a === 'cancelsong') { c.send({ t: 'cancel' }); return; }
     if (b.dataset.kick) {
       const name = this.roster.players.find((p) => p.p === b.dataset.kick)?.name ?? '';
@@ -551,36 +555,15 @@ export class OnlineScreen {
       this.renderModal();
       return;
     }
-    if (b.dataset.course) {
-      this.myCourse = b.dataset.course;
-      c.send({ t: 'course', c: this.myCourse });
-      this.renderSong();
-      return;
-    }
     if (b.dataset.move) { c.send({ t: 'move', qid: b.dataset.move, d: Number(b.dataset.d) }); return; }
     if (b.dataset.unq) { c.send({ t: 'unreserve', qid: b.dataset.unq }); return; }
     if (b.dataset.setPick) { c.send({ t: 'settings', s: { pick: b.dataset.setPick } }); return; }
     if (b.dataset.setLimit) { c.send({ t: 'settings', s: { limit: this.roster.settings.limit + Number(b.dataset.setLimit) } }); return; }
     if (b.dataset.setAuto) { c.send({ t: 'settings', s: { auto: b.dataset.setAuto === '1' } }); return; }
-    if (b.dataset.pf !== undefined) {
-      const k = b.dataset.pf;
-      this.pickOpen = this.pickOpen === k ? '' : k;
-      this.host.audio.playUi('folder');
-      this.renderModal();
-      this.body.querySelector(`[data-pf="${CSS.escape(k)}"]`)?.scrollIntoView({ block: 'nearest' });
-      return;
-    }
-    if (b.dataset.pick) { await this.reserve(b.dataset.pick, b.dataset.pcourse!); return; }
-    if (a === 'pick') {
-      this.picking = (await listSongs()).filter((s) => s.courses.length);
-      const fs = new Set(await listFolders().catch(() => [] as string[]));
-      customColors = await listFolderColors().catch(() => ({}));
-      for (const x of this.picking) for (const f of x.folders) fs.add(f);
-      this.pickFolders = [...fs];
-      this.modal = 'pick';
-      this.renderModal();
-      return;
-    }
+    if (b.dataset.setRotate) { c.send({ t: 'settings', s: { rotate: b.dataset.setRotate === '1' } }); return; }
+    if (a === 'pick') { this.modal = ''; this.renderModal(); this.openPick(); return; }
+    if (a === 'queue') { this.modal = 'queue'; this.renderModal(); return; }
+    if (a === 'courses') { await this.openCourses(); return; }
     if (a === 'settings') { this.modal = 'settings'; this.renderModal(); return; }
     if (a === 'standings') { this.modal = 'standings'; this.renderModal(); return; }
     if (a === 'ok' || a === 'start') {
@@ -593,7 +576,11 @@ export class OnlineScreen {
       return;
     }
     if (a === 'start') { c.send({ t: 'start' }); return; }
-    if (a === 'skip') { if (confirm('この曲を飛ばしますか？')) c.send({ t: 'skip' }); return; }
+    if (a === 'skip') {
+      if (confirm('この曲を飛ばしますか？')) c.send({ t: 'skip' });
+      if (this.modal === 'queue') { this.modal = ''; this.renderModal(); }
+      return;
+    }
     if (a === 'again') { c.send({ t: 'again' }); this.modal = ''; this.renderModal(); return; }
     if (a === 'watch') { c.send({ t: 'watch' }); return; }
   }
@@ -627,7 +614,8 @@ export class OnlineScreen {
     this.song = null;
     this.nextSong = null;
     this.transfer = null;
-    this.picking = null;
+    this.closePick();
+    this.host.closeCourses();
     this.results = null;
     this.history = [];
     this.waiting = false;
@@ -684,8 +672,11 @@ export class OnlineScreen {
   private bind(c: OnlineClient) {
     c.on = {
       roster: (r) => {
+        const prevKey = this.roster?.song?.key;
         this.roster = r;
         if (!r.song) { this.song = null; this.transfer = null; this.vtransfer = null; }
+        if (r.song?.key !== prevKey || r.phase !== 'wait') this.host.closeCourses();
+        else this.host.setCoursePicks(this.coursePicks());
         // プレイ中に抜けた人
         for (const [p, o] of this.opponents) if (!r.players.some((x) => x.p === p) && !o.status) o.status = 'lost';
         if (this.view !== 'room' || this.playingNow) return;
@@ -781,6 +772,63 @@ export class OnlineScreen {
     } else this.renderSong();
   }
 
+  /** 曲を予約する: ふだんの曲えらびに移る（決めたら予約して部屋へ戻る） */
+  private openPick() {
+    const R = this.roster;
+    const c = this.client;
+    if (!R || !c || this.inPick) return;
+    this.inPick = true;
+    this.host.closeCourses();
+    this.hide();
+    this.host.pickSong({
+      title: c.room.title,
+      players: R.players.map((p, i) => ({ color: PNO[i % PNO.length], host: p.p === R.host })),
+      done: (id, course) => {
+        this.closePick();
+        void this.reserve(id, course);
+      },
+      cancel: () => this.closePick(false),
+    });
+  }
+
+  /** 曲えらびから部屋に戻る（notify: 曲えらびも閉じる） */
+  private closePick(notify = true) {
+    if (!this.inPick) return;
+    this.inPick = false;
+    if (notify) this.host.endPick();
+    if (this.client) {
+      this.root.classList.remove('hidden');
+      if (this.view === 'room' && !this.playingNow) this.render();
+    }
+  }
+
+  /** 今の曲の難易度をえらぶ（ふだんの「むずかしさをえらぶ」を部屋の上に出す） */
+  private async openCourses() {
+    const R = this.roster;
+    const ns = this.nextSong;
+    const s = R?.song;
+    if (!R || !s || !ns || ns.meta.key !== s.key || R.phase !== 'wait') return;
+    // 一覧に同じ曲があれば、ジャケット・自己ベストを出す（予約した人の端末、または同じ曲名の曲が 1 つだけ）
+    const songs = await listSongs().catch(() => [] as SongEntry[]);
+    let lib = songs.find((x) => x.id === ns.meta.lib);
+    if (!lib) {
+      const same = songs.filter((x) => x.title === ns.meta.title && (x.subtitle ?? '') === ns.meta.subtitle);
+      if (same.length === 1) lib = same[0];
+    }
+    const entry = entryOf(lib?.id ?? '', ns.chart, lib ?? {}, lib?.length ?? 0);
+    if (this.roster?.song?.key !== s.key) return;
+    this.host.openCourses(entry, {
+      course: this.myCourse,
+      picks: this.coursePicks(),
+      parent: this.root,
+      decide: (course) => {
+        this.myCourse = course;
+        this.client?.send({ t: 'course', c: course });
+        this.renderSong();
+      },
+    });
+  }
+
   /** 曲を予約する（譜面は TJA にして送る。音源は、ほかの人が持っていないときだけ後で送る） */
   private async reserve(id: string, courseName: string) {
     const c = this.client;
@@ -807,8 +855,6 @@ export class OnlineScreen {
         ...(await this.videoMeta(id)),
       },
     });
-    this.modal = '';
-    this.renderModal();
     if (this.roster?.settings.pick !== 'picker') this.host.toast(`「${chart.title || '（無題）'}」を予約しました`);
   }
 
@@ -994,6 +1040,9 @@ export class OnlineScreen {
       if (!spectate) c?.send({ t: 'quit' });
       return;
     }
+    // 曲えらび・難易度えらびを開いていたら閉じる
+    this.closePick();
+    this.host.closeCourses();
     const { meta, chart } = this.song;
     const courseOf = (name?: string) => chart.courses.find((x) => x.name === name) ?? chart.courses.find((x) => x.name === meta.course) ?? chart.courses[0];
     const ec = courseOf(spectate ? meta.course : this.myCourse);

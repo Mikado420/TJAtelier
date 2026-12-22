@@ -25,6 +25,25 @@ export interface PlayOpts {
   random: 'off' | 'kimagure' | 'detarame';
 }
 
+/** オンライン対戦の予約で、ふだんの曲えらびを出すとき */
+export interface HomePickRoom {
+  /** 左下のネームプレートの代わりに出す部屋の帯 */
+  title: string;
+  players: { color: string; host: boolean }[];
+  /** 曲と難易度を決めた（むずかしさをえらぶの「予約」） */
+  done(id: string, course: string): void;
+  /** 曲えらびから戻った */
+  cancel(): void;
+}
+
+/** オンライン対戦から開いた「むずかしさをえらぶ」（決定の名前・だれがどの難易度を選んだか・決めたとき） */
+interface DiffOnline {
+  go: string;
+  /** 難易度ごとの、選んだ人の番号の色 */
+  picks?: Record<string, string[]>;
+  decide(course: string): void;
+}
+
 export interface HomeHost {
   /** 曲を開く（編集・プレイ）。course を渡すとその難易度で */
   open(id: string, mode: 'edit' | 'play', course?: string): Promise<void>;
@@ -212,6 +231,12 @@ export class Home {
     const q = document.getElementById('homeQuery') as HTMLInputElement;
     q.addEventListener('input', () => { this.query = q.value.trim(); this.render(); this.list.scrollTop = 0; });
     this.el.addEventListener('click', (e) => this.onClick(e));
+    // 難易度えらびのタップは、その板で受ける（オンライン対戦の部屋の上に移して出すときも届くように）
+    document.getElementById('homeDiff')!.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (this.longPressed) { this.longPressed = false; return; }
+      void this.onDiffClick(e.target as HTMLElement);
+    });
     this.bindSongMenu();
     // 画面の向き・大きさが変わると、ジャケットの下の欄の幅も変わる
     window.addEventListener('resize', () => { if (this.diffSong) this.fitDiffStats(); });
@@ -758,6 +783,10 @@ export class Home {
   // ---------- 難易度えらび ----------
 
   private diffSong: SongEntry | null = null;
+  /** オンライン対戦から開いているとき */
+  private diffOnline: DiffOnline | null = null;
+  /** オンライン対戦の予約で、曲えらびを出しているとき */
+  private pickRoom: HomePickRoom | null = null;
   /** 選んでいる難易度（'' = まだ選んでいない） */
   private diffCourse = '';
   /** おにの枠を裏おに（Edit）にしているか */
@@ -766,11 +795,56 @@ export class Home {
   private openDiff(id: string) {
     const s = this.songs.find((x) => x.id === id);
     if (!s || !s.courses.length) { this.host.toast('譜面がありません'); return; }
+    // オンライン対戦の予約: 「はじめる」の代わりに「予約」
+    const r = this.pickRoom;
+    this.showDiff(s, r ? { go: '予約', decide: (c) => r.done(s.id, c) } : null);
+  }
+
+  /**
+   * オンライン対戦の部屋から、今の曲の難易度をえらぶ（ふだんの「むずかしさをえらぶ」を parent の上に出す）。
+   * s は一覧にある曲とは限らない（届いた譜面から作ったもの。id が空なら自己ベストは出ない）
+   */
+  openCourses(s: SongEntry, o: { course: string; picks: Record<string, string[]>; parent: HTMLElement; decide(course: string): void }) {
+    o.parent.append(document.getElementById('homeDiff')!);
+    this.showDiff(s, { go: '決定', picks: o.picks, decide: o.decide }, o.course);
+  }
+
+  /** 部屋から開いた難易度えらびの、だれがどの難易度を選んだかを書き換える */
+  setCoursePicks(picks: Record<string, string[]>) {
+    if (!this.diffSong || !this.diffOnline?.picks) return;
+    this.diffOnline.picks = picks;
+    this.refreshDiff();
+  }
+
+  /** 部屋から開いた難易度えらびを閉じる（曲が変わった・プレイが始まった） */
+  closeCourses() {
+    if (this.diffSong && this.diffOnline && !this.pickRoom) this.closeDiff();
+  }
+
+  /** オンライン対戦の予約: ふだんの曲えらびを出す（左下は部屋の帯） */
+  startPick(r: HomePickRoom) {
+    this.pickRoom = r;
+    this.modeOpen = false;
+    void this.show();
+  }
+
+  /** オンライン対戦の予約をやめる（曲えらびを閉じて、モードえらびに戻しておく） */
+  endPick() {
+    if (!this.pickRoom) return;
+    this.pickRoom = null;
+    this.stopPreview();
+    if (this.diffSong) this.closeDiff();
+    this.modeOpen = true;
+    this.render();
+  }
+
+  private showDiff(s: SongEntry, online: DiffOnline | null, course = '') {
     this.diffSong = s;
-    this.diffCourse = '';
+    this.diffOnline = online;
+    this.diffCourse = s.courses.some((c) => c.name === course) ? course : '';
     this.modsOpen = false;
-    // おにが無く裏おにだけある曲は、おにの枠に最初から裏おにを出す
-    this.diffUra = !s.courses.some((c) => c.name === 'Oni') && s.courses.some((c) => c.name === 'Edit');
+    // おにが無く裏おにだけある曲は、おにの枠に最初から裏おにを出す（裏おにを選んでいれば裏おに）
+    this.diffUra = this.diffCourse === 'Edit' || (!s.courses.some((c) => c.name === 'Oni') && s.courses.some((c) => c.name === 'Edit'));
     this.paintDiff();
     const el = document.getElementById('homeDiff')!;
     el.classList.remove('hidden');
@@ -787,8 +861,14 @@ export class Home {
   private closeDiff() {
     const el = document.getElementById('homeDiff')!;
     el.classList.remove('on');
-    setTimeout(() => { if (!el.classList.contains('on')) el.classList.add('hidden'); }, 260);
+    setTimeout(() => {
+      if (el.classList.contains('on')) return;
+      el.classList.add('hidden');
+      // オンライン対戦の部屋の上に移していたら、曲えらびの中に戻す
+      if (el.parentElement !== this.el) this.el.append(el);
+    }, 260);
     this.diffSong = null;
+    this.diffOnline = null;
   }
 
   /** 並べる枠（かんたん・ふつう・むずかしい・おに）。おにの枠は裏おにと入れ替わる */
@@ -826,9 +906,10 @@ export class Home {
         <svg class="dfb-ic" viewBox="0 0 48 48" aria-hidden="true">${ICON_D[c.name] ?? ''}</svg>
         <span class="dfb-nm">${esc(label)}</span><b class="dfb-lv">★${none ? '-' : c.level}</b><em class="dfb-meter">${meter}</em>
         ${c.slot === 'Oni' && canUra && c.name !== 'Edit' ? '<svg class="dfb-uraok" viewBox="0 0 24 24" aria-label="裏"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/></svg>' : ''}
-        <span class="dfb-rec">${crownIcon(cb?.crown, 'dfb-crn')}<b>${none ? '' : cb ? cb.score.toLocaleString() : '---'}</b></span></button>`;
+        ${this.diffOnline?.picks ? '<span class="dfb-who"></span>' : ''}<span class="dfb-rec">${crownIcon(cb?.crown, 'dfb-crn')}<b>${none ? '' : cb ? cb.score.toLocaleString() : '---'}</b></span></button>`;
     }).join('');
     const el = document.getElementById('homeDiff')!;
+    const on = this.diffOnline;
     const jk = s.jacket ? this.jkUrls.get(`${s.id}:${s.jacket}:${s.jv ?? 0}`) : undefined;
     if (s.jacket && !jk) {
       void this.jacketUrl(s).then((url) => {
@@ -845,7 +926,7 @@ export class Home {
           <div class="dfb-st">
             <span><small>BPM</small><b>${esc(fmtBpm(s))}</b></span>
             ${s.length > 0 ? `<span><small>長さ</small><b>${esc(fmtLen(s.length))}</b></span>` : ''}
-            <span class="dfb-acts"><button data-df="edit" aria-label="エディタ">${ICON_EDIT}</button><button data-df="info" aria-label="譜面情報">${ICON_INFO}</button></span>
+            ${on && (!this.pickRoom || !s.id) ? '' : `<span class="dfb-acts">${on ? '' : `<button data-df="edit" aria-label="エディタ">${ICON_EDIT}</button>`}<button data-df="info" aria-label="譜面情報">${ICON_INFO}</button></span>`}
           </div>
         </div>
         <div class="dfb-name"><b>${esc(s.title)}</b><small>${esc(s.subtitle || '')}</small></div>
@@ -855,9 +936,9 @@ export class Home {
       <div class="dfb-foot">
         <div class="dfb-opts">
           <span class="dfb-hs"><small>ハイスピード</small><button data-df="sp-" aria-label="ハイスピードを下げる">−</button><b></b><button data-df="sp+" aria-label="ハイスピードを上げる">＋</button></span>
-          <span class="dfb-row2"><button class="dfb-sw" data-df="auto">オート<i></i></button><button class="dfb-mods" data-df="mods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>オプション</button></span>
+          <span class="dfb-row2">${on ? '' : '<button class="dfb-sw" data-df="auto">オート<i></i></button>'}<button class="dfb-mods" data-df="mods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>オプション</button></span>
         </div>
-        <button class="dfb-go" data-df="go">はじめる</button>
+        <button class="dfb-go" data-df="go">${esc(on?.go ?? 'はじめる')}</button>
       </div>
       <div class="dfb-pop">
         <button class="dfb-sw" data-df="doron">ドロン<i></i></button>
@@ -922,6 +1003,15 @@ export class Home {
     el.classList.toggle('mods', this.modsOpen);
     const go = el.querySelector<HTMLButtonElement>('[data-df="go"]');
     if (go) go.disabled = !sel;
+    // オンライン対戦: 難易度ごとに、選んだ人の番号の色の札と人数
+    const picks = this.diffOnline?.picks;
+    if (picks) {
+      el.querySelectorAll<HTMLElement>('.dfb-row').forEach((r) => {
+        const w = r.querySelector('.dfb-who');
+        const cs = picks[r.dataset.dcourse ?? ''] ?? [];
+        if (w) w.innerHTML = cs.length ? `${cs.map((c) => `<i style="--pc:${c}"></i>`).join('')}<b>${cs.length}</b>` : '';
+      });
+    }
     this.fitDiffStats();
   }
 
@@ -981,7 +1071,13 @@ export class Home {
     } else if (a === 'auto') {
       this.host.setPlayOpt('auto', !o.auto);
       this.refreshDiff();
-    } else if (a === 'go' && this.diffCourse) await this.startSong();
+    } else if (a === 'go' && this.diffCourse) {
+      const on = this.diffOnline;
+      if (!on) { await this.startSong(); return; }
+      const c = this.diffCourse;
+      this.closeDiff();
+      on.decide(c);
+    }
   }
 
   private starting = false;
@@ -1021,9 +1117,10 @@ export class Home {
     const t = e.target as HTMLElement;
     const d = (sel: string) => t.closest<HTMLElement>(sel);
     let x: HTMLElement | null;
-    if (d('#homeDiff')) { void this.onDiffClick(t); return; }
     if ((x = d('[data-at]'))) { this.atAction(x.dataset.at!); return; }
     if ((x = d('[data-pickdiff]'))) { this.openDiff(x.dataset.pickdiff!); return; }
+    if (this.pickRoom && (x = d('[data-play]'))) { this.openDiff(x.dataset.play!); return; }
+    if (this.pickRoom && d('[data-edit]')) return;
     if ((x = d('[data-play]'))) { this.stopPreview(); void markPlayed(x.dataset.play!).catch(() => {}); void this.host.open(x.dataset.play!, 'play'); return; }
     if ((x = d('[data-edit]'))) { this.stopPreview(); void this.host.open(x.dataset.edit!, 'edit'); return; }
     if ((x = d('[data-analyze]'))) { this.host.analyze(x.dataset.analyze!); return; }
@@ -1087,7 +1184,10 @@ export class Home {
     const plate = plateHtml(p.name, p.title || '', p.profile);
     let pl = this.el.querySelector('.home-nav .at-plate');
     if (!pl) { pl = document.createElement('div'); pl.className = 'at-plate'; this.el.querySelector('.home-nav')!.append(pl); }
-    pl.innerHTML = plate;
+    const r = this.pickRoom;
+    pl.innerHTML = r
+      ? `<div class="at-room"><b>${esc(r.title)}</b><span>${r.players.map((x, i) => `<i style="--pc:${x.color}"${x.host ? ' class="host"' : ''}>${i + 1}</i>`).join('')}</span></div>`
+      : plate;
     if (!m) {
       m = document.createElement('div');
       m.id = 'atMode';
@@ -1118,7 +1218,11 @@ export class Home {
 
   private atAction(a: string) {
     if (a === 'play') { this.modeOpen = false; this.render(true); return; }
-    if (a === 'mode') { this.stopPreview(); this.modeOpen = true; this.render(); return; }
+    if (a === 'mode') {
+      const r = this.pickRoom;
+      if (r) { this.endPick(); r.cancel(); return; }
+      this.stopPreview(); this.modeOpen = true; this.render(); return;
+    }
     if (a === 'online') { this.stopPreview(); this.host.online(); return; }
     if (a === 'collab') { this.stopPreview(); if (this.host.collab) this.host.collab.lobby(); else this.host.online(); return; }
     if (a === 'edit') {
