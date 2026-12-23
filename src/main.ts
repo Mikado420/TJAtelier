@@ -100,8 +100,6 @@ const settings = {
   showFps: false,
   /** ひとりで遊ぶとき: パネルの上に良・可・不可・連打の数 */
   showCounts: true,
-  /** ひとりで遊ぶとき: パネルの下に拍子 */
-  showBeat: true,
   /** フレームレートを 60 にする（無制限なら画面の更新ごとに描く） */
   fps60: false,
   /** プレイ中にコマが落ちるときは、絵の細かさを自動で下げる */
@@ -2285,7 +2283,6 @@ function screenRows(heads = true) {
     ${stSwitch('bcBlur', '背景をぼかす', settings.bcBlur)}
     ${stSwitch('showFps', 'FPS を表示', settings.showFps)}
     ${stSwitch('showCounts', '判定の数を表示', settings.showCounts)}
-    ${stSwitch('showBeat', '拍子を表示', settings.showBeat)}
     <div class="st-row"><span>フレームレート</span><div class="st-seg two">${([['0', '無制限'], ['1', '60']] as const).map(([v, l]) => `<button data-fpscap="${v}" class="${(settings.fps60 ? '1' : '0') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${stSwitch('autoRes', '画質を自動で下げる', settings.autoRes)}
     ${heads ? '<h4 class="st-h">背景の動画</h4>' : ''}
@@ -2332,7 +2329,7 @@ function onSettingInput(el: HTMLInputElement, commit: boolean): boolean {
   saveSettings();
   if (key.startsWith('vol')) applyMix();
   if (key === 'speed') applyPlayZoom();
-  if (key === 'showCounts' || key === 'showBeat') play.applyHud();
+  if (key === 'showCounts') play.applyHud();
   return true;
 }
 

@@ -1,4 +1,5 @@
 import { lyricAt, type Course } from '../chart/types';
+import { measureBeat } from '../chart/beat';
 import { esc } from '../ui/esc';
 
 /** プレイの画面に出す曲の情報（動画用の画面では、ジャケット・譜面作者なども使う） */
@@ -163,6 +164,10 @@ export class Broadcast {
   private knob: HTMLElement | null = null;
   private peaks: Float32Array | null = null;
   private q = 1;
+  /** 拍子のます目（MEASURE の欄の下の縁）: 今のます目の数・今の拍・白い線の位置 */
+  private beatN = -1;
+  private beatI = -2;
+  private beatX = -1;
 
   constructor(root: HTMLElement) {
     this.el = document.createElement('div');
@@ -190,6 +195,8 @@ export class Broadcast {
   /** backdrop = 背景の動画・画像を全面に出している（そのときはジャケットの背景を敷かず、後ろが透けて見える） */
   show(course: Course, info: PlayInfo, buf: AudioBuffer | null, musicDur: number, backdrop = false) {
     this.course = course;
+    this.beatN = -1;
+    this.beatX = -1;
     const last = Math.max(0, ...course.notes.map((n) => n.endTime ?? n.time));
     this.dur = Math.max(1, musicDur > 0 ? musicDur : last + 2);
     this.peaks = peaksOf(buf, this.dur);
@@ -212,7 +219,7 @@ export class Broadcast {
       <div class="bc-stats">
         <div class="bc-pnl bc-cell"><i>BPM</i><b data-k="bpm"></b></div>
         <div class="bc-pnl bc-cell"><i>SCROLL</i><b data-k="scroll"></b></div>
-        <div class="bc-pnl bc-cell"><i>MEASURE</i><b data-k="meas"></b></div>
+        <div class="bc-pnl bc-cell"><i>MEASURE</i><b data-k="meas"></b><div class="bc-beat"><div class="bc-beat-c"></div><div class="bc-beat-l"><span></span></div></div></div>
         <div class="bc-pnl bc-cell"><i>BAR</i><b><span data-k="bar"></span><small>/ ${course.measures?.length ?? course.bars.length}</small></b></div>
       </div>
       <div class="bc-tlp bc-pnl"></div>
@@ -328,10 +335,38 @@ export class Broadcast {
     this.base.style.width = `${TL.w}px`;
   }
 
+  /** 拍子のます目: 過ぎた拍・今の拍・まだの拍の色と、小節の中を進む白い線 */
+  private updateBeat(c: Course, now: number) {
+    const box = this.inner.querySelector<HTMLElement>('.bc-beat');
+    if (!box) return;
+    const b = measureBeat(c, now);
+    const n = b ? Math.min(16, Math.max(1, Math.round(b.num))) : 0;
+    const cells = box.firstElementChild as HTMLElement;
+    if (n !== this.beatN) {
+      this.beatN = n;
+      this.beatI = -2;
+      cells.innerHTML = '<span></span>'.repeat(n);
+    }
+    const pos = b ? b.pos : -1;
+    const bi = pos < 0 ? -1 : Math.floor(pos * n);
+    if (bi !== this.beatI) {
+      this.beatI = bi;
+      Array.from(cells.children).forEach((el, i) => (el.className = i < bi ? 'past' : i === bi ? 'now' : ''));
+    }
+    const x = pos < 0 ? -1 : Math.round(pos * 1000) / 10;
+    if (x !== this.beatX) {
+      this.beatX = x;
+      const line = box.lastElementChild as HTMLElement;
+      line.style.visibility = x < 0 ? 'hidden' : '';
+      if (x >= 0) line.style.transform = `translateX(${x}%)`;
+    }
+  }
+
   /** 毎フレーム（変わった所だけ書き換える） */
   update(now: number) {
     const c = this.course;
     if (!c) return;
+    this.updateBeat(c, now);
     const ps = c.params ?? [];
     let p = ps[0];
     for (const x of ps) {

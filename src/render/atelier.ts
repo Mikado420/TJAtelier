@@ -1397,10 +1397,10 @@ function drawPanel(sk: AtelierSkin, c: CanvasRenderingContext2D, F: PlayFrame) {
   drawCombo(sk, c, F);
 }
 /**
- * ひとりで遊ぶとき: パネルの上に良・可・不可・連打（C3: 割合の棒と数）、下に拍子（B2: ます目と進む線）。
- * オンライン対戦では出さない（レーンの範囲だけを使う）
+ * ひとりで遊ぶとき: パネルの上に良・可・不可・連打（C3: 割合の棒と数）。
+ * オンライン対戦では出さない（レーンの範囲だけを使う）。拍子は動画用の画面の MEASURE の欄に出す（broadcast.ts）
  */
-function hudExtra(c: CanvasRenderingContext2D, F: PlayFrame, on: { counts: boolean; beat: boolean }) {
+function hudExtra(c: CanvasRenderingContext2D, F: PlayFrame, on: { counts: boolean }) {
   const E3: [string, number] = ['#0b1417', 3];
   const E4: [string, number] = ['#0b1417', 4];
   const glass = (x: number, y: number, w: number, h: number) => {
@@ -1436,57 +1436,6 @@ function hudExtra(c: CanvasRenderingContext2D, F: PlayFrame, on: { counts: boole
       text(c, String(n), x + 70, 164, 22, '#fff', 'right', E4);
     });
   }
-  if (on.beat) {
-    const b = beatAtNow(F);
-    if (!b) return;
-    const y0 = 366;
-    glass(4, y0, 326, 54);
-    text(c, b.meter, 46, y0 + 27, 22, '#fff', 'center', E4);
-    const x0 = 94, w = 226;
-    const n = Math.min(16, Math.max(1, Math.round(b.num)));
-    const cw = w / n;
-    const beat = Math.floor(b.pos * n);
-    for (let i = 0; i < n; i++) {
-      c.fillStyle = i < beat ? 'rgba(94,204,235,0.55)' : i === beat ? 'rgba(94,204,235,0.85)' : 'rgba(255,255,255,0.12)';
-      oct(c, x0 + cw * i + 2, y0 + 12, cw - 4, 30, Math.min(4, (cw - 4) / 3));
-      c.fill();
-    }
-    if (b.pos >= 0) {
-      c.fillStyle = '#fff';
-      c.fillRect(x0 + w * b.pos - 1.5, y0 + 6, 3, 42);
-    }
-  }
-}
-/** 今の小節の拍子と、小節の中の位置（0〜1。BPM が小節の途中で変わっても拍の長さで数える。最初の小節より前は -1） */
-function beatAtNow(F: PlayFrame): { meter: string; num: number; pos: number } | null {
-  const ms = F.course.measures;
-  if (!ms?.length) return null;
-  const now = F.now;
-  let mi = -1;
-  for (let i = 0; i < ms.length; i++) if (ms[i].time <= now + 1e-6) mi = i; else break;
-  const m = ms[Math.max(0, mi)];
-  const meter = `${+m.num.toFixed(2)}/${+m.den.toFixed(2)}`;
-  if (mi < 0) return { meter, num: m.num, pos: -1 };
-  const end = mi + 1 < ms.length ? ms[mi + 1].time : Infinity;
-  // 小節の始まりから今までの拍の数（1 拍 = den 分音符）
-  const ps = F.course.params ?? [];
-  const beatsBetween = (a: number, b: number) => {
-    let bpm = 120;
-    for (const p of ps) if (p.time <= a + 1e-9) bpm = p.bpm; else break;
-    let t = a, sum = 0;
-    for (const p of ps) {
-      if (p.time <= a + 1e-9) continue;
-      if (p.time >= b) break;
-      sum += ((p.time - t) * bpm) / 60;
-      t = p.time;
-      bpm = p.bpm;
-    }
-    sum += ((b - t) * bpm) / 60;
-    return (sum * m.den) / 4;
-  };
-  const total = Number.isFinite(end) ? beatsBetween(m.time, end) : m.num;
-  const pos = Math.max(0, Math.min(0.9999, beatsBetween(m.time, now) / Math.max(1e-6, total)));
-  return { meter, num: m.num, pos };
 }
 /** 良・可・不可・連打の字の色 */
 /** 相手のレーン: 良・可・不可の字（自分のレーンと同じ大きさを段と同じ割合で縮めて、判定枠とレーンの上の端のあいだに） */

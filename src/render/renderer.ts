@@ -194,8 +194,8 @@ export class Renderer {
   private ctx: CanvasRenderingContext2D;
   layout!: Layout;
   speed = 1;
-  /** ひとりで遊ぶとき: パネルの上の良・可・不可・連打と、下の拍子を出す（設定） */
-  hudOn = { counts: true, beat: true };
+  /** ひとりで遊ぶとき: パネルの上に良・可・不可・連打を出す（設定） */
+  hudOn = { counts: true };
   /** 演奏オプションのドロン: 自分のレーンの音符を描かない（下の文字は出す） */
   doron = false;
   /** 演奏オプション（スキンは印を出す） */
