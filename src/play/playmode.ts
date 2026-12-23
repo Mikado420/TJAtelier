@@ -85,6 +85,10 @@ export interface PlaySettings {
   pauseButton?: boolean;
   /** 左上に FPS を出す */
   showFps?: boolean;
+  /** ひとりで遊ぶとき: パネルの上に良・可・不可・連打の数を出す */
+  showCounts?: boolean;
+  /** ひとりで遊ぶとき: パネルの下に拍子を出す */
+  showBeat?: boolean;
   /**
    * フレームレートを 60 にする。絵を描く時刻を 1/60 秒の目盛りにそろえ（判定・音はそのまま）、
    * 目盛りが進んだときだけ描く（120Hz の画面なら 2 回に 1 回）。ストロボが止まって見えるように
@@ -282,6 +286,7 @@ export class PlayMode {
     this.renderer.resize();
     this.placeVideo();
     this.renderer.speed = this.settings.speed;
+    this.applyHud();
     this.applyPlate();
     this.active = true;
     postNative({ type: 'play', active: true });
@@ -492,6 +497,7 @@ export class PlayMode {
     this.placeVideo();
     this.showBroadcast(course, info);
     this.renderer.speed = this.settings.speed;
+    this.applyHud();
     this.applyPlate();
     // 音が鳴り始めるのを待つ間も、始まりの画面を出しておく（暗いまま待たせない）
     try { this.renderer.draw(game, course, from - 2, info); } catch { /* 次のコマで描く */ }
@@ -771,6 +777,11 @@ export class PlayMode {
 
   /** フレームレート 60 のときの、描くコマの決め方 */
   private readonly cap = new FrameCap();
+
+  /** 設定の「判定の数を表示」「拍子を表示」を絵に伝える（ポーズ中に変えてもすぐ効く） */
+  applyHud() {
+    this.renderer.hudOn = { counts: this.settings.showCounts !== false, beat: this.settings.showBeat !== false };
+  }
 
   /** FPS の表示（0.5 秒ごとに数え直す） */
   private fpsEl: HTMLElement | null = null;

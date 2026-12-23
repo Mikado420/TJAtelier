@@ -194,6 +194,8 @@ export class Renderer {
   private ctx: CanvasRenderingContext2D;
   layout!: Layout;
   speed = 1;
+  /** ひとりで遊ぶとき: パネルの上の良・可・不可・連打と、下の拍子を出す（設定） */
+  hudOn = { counts: true, beat: true };
   /** 演奏オプションのドロン: 自分のレーンの音符を描かない（下の文字は出す） */
   doron = false;
   /** 演奏オプション（スキンは印を出す） */
@@ -1156,6 +1158,7 @@ export class Renderer {
       doron: this.doron,
       mods: this.mods,
       counts: this.opponents.length ? [game.stats.good, game.stats.ok, game.stats.bad, game.stats.rolls] : null,
+      hud: this.opponents.length || this.spectate ? null : this.hudOn,
     });
       if (!laneOnly && this.opponents.length) this.drawSkinOpps(game, course, now, wall, info);
     } catch (e) {

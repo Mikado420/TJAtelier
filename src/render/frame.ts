@@ -99,6 +99,8 @@ export interface PlayFrame {
   pno?: number;
   /** オンライン対戦: パネルに出す良・可・不可・連打の数 */
   counts?: [number, number, number, number] | null;
+  /** ひとりで遊ぶとき: パネルの上の良・可・不可・連打と、下の拍子（設定で消せる。オンライン対戦では null） */
+  hud?: { counts: boolean; beat: boolean } | null;
 }
 
 /** オンライン対戦の相手の段（自分の段と同じ形を縮めて描く） */
